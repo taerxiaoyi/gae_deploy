@@ -2,7 +2,6 @@
 #pragma once
 
 #include "config/BaseRobotConfig.h"
-#include "types/joystickTypes.h"
 #include "utility/data_buffer.h"
 #include "hardware/listener.h"
 #include "types/CustomTypes.h"
@@ -20,7 +19,7 @@ public:
   void initState();
   virtual void stop() { running_ = false;}  
   virtual void setHeadless(bool) {}
-  virtual void setUserInputPtr(std::shared_ptr<Listener> listener, char* key, JoystickData* joy) {listenerPtr_ = listener; keyPtr_ = key; joyPtr_ = joy;}
+  virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}
 
   virtual void run() {}
   virtual void zeroTorqueState() {}
@@ -43,9 +42,7 @@ protected:
   
   // listener related
   std::shared_ptr<Listener> listenerPtr_;
-  char* keyPtr_ = nullptr;
-  JoystickData* joyPtr_ = nullptr;
-  
+
   std::string robotName_;
   int gcDim_, gvDim_, jointDim_, handsDim_, actuatorDim_;
   Eigen::VectorXf gc_, gv_, joint_torques_;

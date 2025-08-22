@@ -189,7 +189,7 @@ void G1Sim2RealEnv::zeroTorqueState() {
   Timer zeroTorqueStateTimer(control_dt_);
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
-  // while (listenerPtr_ && *listenerPtr_->getKeyInputPtr() != 's') {
+  // while (listenerPtr_ && listenerPtr_->getKeyboardInput() != 's') {
     unitree_tools::create_zero_cmd(low_cmd_);  
     sendCmd(low_cmd_);        
     zeroTorqueStateTimer.wait();
@@ -274,7 +274,7 @@ void G1Sim2RealEnv::defaultPosState() {
   int dof_size = jointDim_;
 
   while (listenerPtr_ && listenerPtr_->gamepad_.A.pressed != 1) {
-  // while (listenerPtr_ && *listenerPtr_->getKeyInputPtr() != 'a') {
+  // while (listenerPtr_ && listenerPtr_->getKeyboardInput() != 'a') {
     for (int i = 0; i < dof_size; ++i) {
       int motor_idx = i;
       low_cmd_.motor_cmd()[motor_idx].q() = default_joint_pos[motor_idx];

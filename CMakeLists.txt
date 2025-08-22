@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
-project(policy_depoly)
+project(policy_deploy)
 
 # === 编译器设置 ===
 set(CMAKE_CXX_STANDARD 17)

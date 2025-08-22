@@ -21,7 +21,6 @@ public:
                std::shared_ptr<BaseRobotConfig> cfg,
                const std::string& hands_type,
                torch::Device device,
-
                bool headless,
                const std::string& inference_engine_type,
                const std::string& precision)
@@ -39,8 +38,8 @@ public:
     listener_->start();
 
     hu_env_->setHeadless(headless); 
-    hu_env_->setUserInputPtr(listener_, listener_->getKeyInputPtr(), nullptr);
-    state_machine_->setInputPtr(listener_->getKeyInputPtr(), nullptr);
+    hu_env_->setUserInputPtr(listener_);
+    state_machine_->setInputPtr(listener_);
   }
 
   void zero_torque_state(){
@@ -84,15 +83,10 @@ void close_all_threads(int signum) {
 
 int main(int argc, char** argv) {  
   std::string exec_name = std::filesystem::path(argv[0]).filename().string();
-  std::string mode;
-  std::string config_name;
+  std::string mode, config_name, net, inference_engine_type, precision, hands_type, device_str;
   bool headless = false;
-  std::string net;
   torch::Device device = torch::kCPU;
-  std::string inference_engine_type = "libtorch";
-  std::string precision = "fp32";
-  std::string hands_type = "box";
-  
+
   try {
     cxxopts::Options options(exec_name, "Run Mujoco-based simulation Or Real for Human Legged Robot");
     options.add_options()
@@ -121,8 +115,8 @@ int main(int argc, char** argv) {
     inference_engine_type = result["engine"].as<std::string>();
     precision = result["precision"].as<std::string>();
     hands_type = result["hands_type"].as<std::string>();
+    device_str = result["device"].as<std::string>();
 
-    std::string device_str = result["device"].as<std::string>();
     std::transform(mode.begin(), mode.end(), mode.begin(), ::tolower);
     std::transform(device_str.begin(), device_str.end(), device_str.begin(), ::tolower);
     std::transform(inference_engine_type.begin(), inference_engine_type.end(), inference_engine_type.begin(), ::tolower);
@@ -215,7 +209,7 @@ int main(int argc, char** argv) {
     std::vector<std::pair<std::string, char>> registers = {
       {"CmdTask", '1'},
       {"TeleopTask", '2'},
-      {"MocapTask", '3'}
+      // {"MocapTask", '3'}
     };
     
     controller = std::make_unique<G1Controller>(net, mode, registers, config, hands_type, device, 

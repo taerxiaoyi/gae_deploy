@@ -4,12 +4,15 @@
 #include <vector>
 #include <memory>
 #include "config/BaseRobotConfig.h" 
-#include "types/joystickTypes.h"
 #include "types/system_defined.h"
 #include "types/CustomTypes.h"
 #include "utility/data_buffer.h"
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
+#include "hardware/listener.h"
+#include "utility/timer.h"
+#include "utility/tools.h"
+#include "utility/logger.h"
 
 class StateMachine {
 public:
@@ -24,10 +27,11 @@ public:
                      torch::Device device, 
                      const std::string& inference_engine_type, 
                      const std::string& precision);
+                     
     void handleKeyboardInput(char c);
     void step();
     
-    void setInputPtr(char* key, JoystickData* joy) {_jsStates = joy; _keyState = key;}
+    void setInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener; }
     std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return _robotStatusBuffer;}
     std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return _jointCMDBuffer;}
     const Eigen::MatrixXf& getTaskVisualization();
@@ -37,9 +41,8 @@ protected:
     void packJointAction();
     
     std::shared_ptr<const BaseRobotConfig> cfg_; 
-    char* _keyState = nullptr;
+    std::shared_ptr<Listener> listenerPtr_;
     std::mutex key_state_lock_;
-    JoystickData* _jsStates = nullptr;
 
     int _jointNum;
     int _handsNum;

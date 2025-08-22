@@ -1,9 +1,7 @@
 #include <thread>
 #include <chrono>
 #include "state_machine/StateMachine.h"
-#include "utility/timer.h"
-#include "utility/tools.h"
-#include "utility/logger.h"
+
 
 StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
                            torch::Device device,
@@ -62,11 +60,11 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
 
   // default activate the first task
   if (!task_name_list_.empty()) {
-      current_task_ = task_name_list_.front();  
-      FRC_HIGHLIGHT("[StateMachine.createTasks] Current active task: " << current_task_);
+    current_task_ = task_name_list_.front();  
+    FRC_HIGHLIGHT("[StateMachine.createTasks] Current active task: " << current_task_);
   } else {
-      FRC_ERROR("[StateMachine.createTasks] No tasks registered in StateMachine");
-      throw std::runtime_error("No  tasks registered in StateMachine.");
+    FRC_ERROR("[StateMachine.createTasks] No tasks registered in StateMachine");
+    throw std::runtime_error("No  tasks registered in StateMachine.");
   }
 }
 
@@ -82,7 +80,7 @@ void StateMachine::handleKeyboardInput(char c) {
       }
       {
         std::lock_guard<std::mutex> key_lock(key_state_lock_);
-        *_keyState = '\0';
+        listenerPtr_->clearKeyboardInput();
       }
       return;
     }
@@ -100,7 +98,7 @@ void StateMachine::handleKeyboardInput(char c) {
     }
     {
       std::lock_guard<std::mutex> key_lock(key_state_lock_);
-      *_keyState = '\0';
+      listenerPtr_->clearKeyboardInput();
     }
     return;
   }
@@ -114,9 +112,9 @@ void StateMachine::step() {
 
     {
       std::lock_guard<std::mutex> key_lock(key_state_lock_);
-      if (*_keyState != '\0') {
-        key = *_keyState;
-        *_keyState = '\0'; 
+      if (listenerPtr_->getKeyboardInput() != '\0') {
+        key = listenerPtr_->getKeyboardInput();
+        listenerPtr_->clearKeyboardInput();
       }
     }
 

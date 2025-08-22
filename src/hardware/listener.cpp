@@ -6,11 +6,6 @@
 #include <cctype>  // for std::tolower
 #include <stdexcept>
 
-Listener::~Listener() {
-  stop();
-  join();
-}
-
 void Listener::start() {
   if (isRunning_) return;  // 防止重复启动
   isRunning_ = true;
@@ -32,11 +27,10 @@ void Listener::listenKeyboard() {
     if (kbhit()) {
       char c = getchar();
 
-      // 转小写（安全）
+      // 转小写
       c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-
       if (c != '\n') {
-        key_input_ = c;
+        keyboard_input_ = c;
         FRC_INFO("[Listener.kbd] Pressed Button: " << c);
 
         // 如果是 'z'，先退出
@@ -62,3 +56,7 @@ void Listener::listenKeyboard() {
   FRC_INFO("[Listener.kbd] Keyboard listening thread terminated.");
 }
 
+Listener::~Listener() {
+  stop();
+  join();
+}

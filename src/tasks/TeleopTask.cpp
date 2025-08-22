@@ -40,14 +40,16 @@ TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
     for (int i = 0; i < track_keypoints_indices_.size(); ++i) {
         mask_[track_keypoints_indices_[i]] = 1.0f;
     }
-    FRC_INFO("[MocapTask.Const] mask" << mask_.transpose());
+    FRC_INFO("[MocapTask.Const] mask: " << mask_.transpose());
 
 
     motion_id_ = 0;
     count_offset_ = 0;
 
     // 3. 加载运动序列
+    FRC_INFO("[MocapTask.Const] Loading Motion data....");
     loadMotion();
+    FRC_INFO("[MocapTask.Const] Motion data load complete.");
 }
 
 void TeleopTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -58,9 +60,7 @@ void TeleopTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotDat
         start_ = false;
         count_offset_ = counter_;
         motion_id_ = (motion_id_ + 1) % task_cfg_.num_motions; 
-        FRC_HIGHLIGHT("motion_id_" << motion_id_ << "motion_id_ + 1" << motion_id_ + 1 << "num_motions" << task_cfg_.num_motions);
     }
-
     FRC_INFO("[TeleopTask.resolveKeyboardInput] TeleopTask motion_id: " << motion_id_);   
 }
 
