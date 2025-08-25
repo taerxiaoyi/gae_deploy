@@ -12,10 +12,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
         task_cfg_() 
 {
     FRC_INFO("[MocapTask.Const] MocapTask Created!");
-
-    // overwrite cfg from model cfg
-    // task_cfg_.num_samples = 1 + self.actor.cfg["task_next_obs"]["shape"][0]
-
+    
     // 1. 提取 track_keypoints 对应的下标索引
     const auto& body_names = task_cfg_.BODY_NAMES;
     const auto& track_names = task_cfg_.track_keypoints_names;
@@ -96,11 +93,10 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     int self_obs_len = 93 + 1;
-
-    MocapResult mocap = getMocap();
-    const auto& cache = mocap.teleop_obs;
-    // const auto& points = mocap.motion_state;
     
+    MocapData mocap = mocap_receiver_->subscribe();
+    const auto& cache = mocap.teleop_obs;
+
     setVisualization(mocap.visualization);
   
     // 3. 构造 task_obs（当前帧）
@@ -228,7 +224,7 @@ MocapResult MocapTask::getMocap() {
 
 CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData){
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
-    getHandsAction(robotAction);
+    // getHandsAction(robotAction);
     return robotAction;
 }
 
@@ -263,7 +259,6 @@ CustomTypes::Action MocapTask::getHandsAction(CustomTypes::Action& robotAction) 
 
     return robotAction;
 }
-
 
 void MocapTask::reset() {
     BaseTask::reset();

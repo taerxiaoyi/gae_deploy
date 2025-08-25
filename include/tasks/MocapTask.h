@@ -4,26 +4,23 @@
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
-#include "utility/json.hpp"
-
-using json = nlohmann::json;
 
 struct MocapTaskCfg : public BaseTaskCfg {
     std::string policy_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.pt";
     std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.engine";
 
     // 模型参数
-    int num_obs = 574;                       //   94 + 90 + 4x90 + 30 
+    int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 
     int num_hidden = 5704;                    //  5704  = 31 x (94 + 90)
     int num_actions = 29;
 
-    int num_samples = 1 + 4;          // 1 current + 4 next
+    int num_samples = 1 + 8;          // 1 current + 4 next
     float sample_timestep_inv = 30.0f;
 
     std::vector<std::string> track_keypoints_names = {
         "pelvis",
         "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
-        "left_elbow_link","left_wrist_yaw_link", "right_elbow_link","right_wrist_yaw_link"
+        "left_shoulder_roll_link", "left_elbow_link","left_wrist_yaw_link", "right_shoulder_roll_link", "right_elbow_link","right_wrist_yaw_link",
     };
 
     std::vector<std::string> BODY_NAMES = {

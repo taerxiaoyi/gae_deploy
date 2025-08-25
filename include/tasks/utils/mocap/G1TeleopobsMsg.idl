@@ -1,0 +1,7 @@
+// G1TeleopobsMsg.idl
+
+struct G1TeleopobsMsg {
+  float visualization[90];      // 30 * 3
+  float teleop_obs[810];        // 9*30*3
+};
+

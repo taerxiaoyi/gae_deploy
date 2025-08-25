@@ -21,14 +21,8 @@ G1Sim2RealEnv::G1Sim2RealEnv(const std::string& net_interface,
 void G1Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   
-  if(cfg_->imu_type == "torso"){
-    // h1 and h1_2 imu is on the torso
-    FRC_INFO("[G1Sim2RealEnv.updateRobotState] TODO: torso IMU type");
-    throw std::runtime_error("torso IMU type is not supported!");
-  }
-  
   FRC_INFO("[G1Sim2RealEnv.Const] net_interface: " << net_interface_);
-  ChannelFactory::Instance()->Init(0);  //, net_interface.c_str());   // initialize DDS communication
+  ChannelFactory::Instance()->Init(cfg_->domain_id);  //, net_interface.c_str());   // initialize DDS communication
 
   // add robot state and action pub / sub
   if(cfg_->msg_type == "hg"){
@@ -71,7 +65,7 @@ void G1Sim2RealEnv::initWorld() {
 
   // create keypoints visualization publisher
   {
-    dds_entity_t dds_participant_ = dds_create_participant(0, NULL, NULL);
+    dds_entity_t dds_participant_ = dds_create_participant(cfg_->domain_id, NULL, NULL);
     if (dds_participant_ < 0) {
         FRC_ERROR("Failed to create DDS participant");
     }
@@ -106,7 +100,7 @@ void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
   
   // 机器人类型模式更新
   if (mode_machine_ != msg.mode_machine()) { // 检查当前程序记录的机器人类型（mode_machine_）是否与最新状态中的不一致
-    if (mode_machine_ == 0) FRC_INFO("[G1Sim2RealEnv.LowStateHgHandler] G1 type: " << unsigned(msg.mode_machine()));
+    if (mode_machine_ == 0) FRC_INFO("[G1Sim2RealEnv.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
     mode_machine_ = msg.mode_machine(); // 因为类型是 uint8_t，用 unsigned(...) 是为了防止 char 类型被当作 ASCII 打印。
   }
   
@@ -183,13 +177,17 @@ void G1Sim2RealEnv::sendCmd(LowCmd_& cmd) {
   lowcmd_publisher_->Write(cmd);         
 }
 
+void G1Sim2RealEnv::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_) {
+  leftHandcmd_publisher_->Write(leftHand_cmd_);
+  rightHandcmd_publisher_->Write(rightHand_cmd_);
+}
+
 void G1Sim2RealEnv::zeroTorqueState() {
   FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] Enter zero torque state.");
   FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] Waiting for the start signal...");
   Timer zeroTorqueStateTimer(control_dt_);
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
-  // while (listenerPtr_ && listenerPtr_->getKeyboardInput() != 's') {
     unitree_tools::create_zero_cmd(low_cmd_);  
     sendCmd(low_cmd_);        
     zeroTorqueStateTimer.wait();
@@ -256,8 +254,7 @@ void G1Sim2RealEnv::moveToDefaultPos() {
         rightHand_cmd_.motor_cmd()[i].tau(0);
       }
     }
-    leftHandcmd_publisher_->Write(leftHand_cmd_);
-    rightHandcmd_publisher_->Write(rightHand_cmd_);
+    sendHandCmd(leftHand_cmd_, rightHand_cmd_);
   }
 
   FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] Reached default position.");
@@ -274,7 +271,6 @@ void G1Sim2RealEnv::defaultPosState() {
   int dof_size = jointDim_;
 
   while (listenerPtr_ && listenerPtr_->gamepad_.A.pressed != 1) {
-  // while (listenerPtr_ && listenerPtr_->getKeyboardInput() != 'a') {
     for (int i = 0; i < dof_size; ++i) {
       int motor_idx = i;
       low_cmd_.motor_cmd()[motor_idx].q() = default_joint_pos[motor_idx];
@@ -352,8 +348,7 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
       }
     }
 
-    leftHandcmd_publisher_->Write(leftHand_cmd_);
-    rightHandcmd_publisher_->Write(rightHand_cmd_);
+    sendHandCmd(leftHand_cmd_, rightHand_cmd_);
   }
 
   // 获取可视化数据

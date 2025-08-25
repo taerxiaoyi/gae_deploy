@@ -267,13 +267,13 @@ int main(int argc, char** argv) {
         return 0;
     }
     std::string config_name = result["config"].as<std::string>();
+    cfg = tools::loadConfig(config_name);
 
-    ChannelFactory::Instance()->Init(0);
+    ChannelFactory::Instance()->Init(cfg->domain_id);
     ChannelSubscriber<LowState_> subscriber("rt/lowstate");
     subscriber.InitChannel(Handler);
 
     try {
-      cfg = tools::loadConfig(config_name);
       MinimalMujocoViewer viewer(cfg);
       std::thread integrate_thread(&MinimalMujocoViewer::integrate, &viewer);
       viewer.renderLoop();

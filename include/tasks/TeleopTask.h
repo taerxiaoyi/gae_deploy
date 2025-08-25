@@ -12,18 +12,18 @@ struct TeleopTaskCfg : public BaseTaskCfg {
     std::string motion_json_file = std::string(PROJECT_SOURCE_DIR) + "/resources/sample_data/teleop_motion_lib_cache.json";
 
     // 模型参数
-    int num_obs = 574;                        //  94 + 90 + 4x90 + 30 
+    int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 
     int num_hidden = 5704;                    //  5704  = 31 x (94 + 90)
     int num_actions = 29;
 
     int num_motions = 3;
-    int num_samples = 1 + 4;
+    int num_samples = 1 + 8;
     float sample_timestep_inv = 30.0f;
 
     std::vector<std::string> track_keypoints_names = {
         "pelvis",
         "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
-        "left_elbow_link","left_wrist_yaw_link", "right_elbow_link","right_wrist_yaw_link"
+        "left_shoulder_roll_link", "left_elbow_link","left_wrist_yaw_link", "right_shoulder_roll_link", "right_elbow_link","right_wrist_yaw_link",
     };
 
     std::vector<std::string> BODY_NAMES = {
@@ -78,8 +78,8 @@ private:
     TeleopTaskCfg task_cfg_;
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_;
-    int motion_id_;
-    int count_offset_;
+    int motion_id_ = 0;
+    int count_offset_ = 0;
     Eigen::VectorXi motion_lib_cache_len_;
     json motion_lib_cache_;
 };

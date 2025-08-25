@@ -59,6 +59,8 @@ public:
     std::vector<std::string> env_joint_names;
     std::vector<int> actor2env;
     std::vector<int> env2actor;
+    int domain_id;
+    int mocap_domain_id;
 
     // hands
     std::unordered_map<std::string, HandConfig> hand_map;

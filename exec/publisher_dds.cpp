@@ -1,5 +1,5 @@
 #include "dds/dds.h"
-#include "tasks/utils/mocap/MocapMsg.h"  // C 接口结构体定义
+#include "tasks/utils/mocap/G1TeleopobsMsg.h"  // C 接口结构体定义
 #include <iostream>
 #include <chrono>
 #include <thread>
@@ -15,7 +15,7 @@ int main() {
 
     // 创建 Topic
     dds_entity_t topic = dds_create_topic(
-        participant, &MocapMsg_desc, "topic/mocap", NULL, NULL);
+        participant, &G1TeleopobsMsg_desc, "G1TeleopobsTopic", NULL, NULL);
     if (topic < 0) {
         std::cerr << "Failed to create topic\n";
         return -1;
@@ -42,37 +42,20 @@ int main() {
     // }
 
     // 构造消息
-    MocapMsg msg = {0};
-    msg.fps = 50.0f;
-    for (int i = 0; i < 4; ++i) msg.root_rot[i] = (i == 0) ? 1.0f : 0.0f;
-    for (int i = 0; i < 8; ++i) msg.box_rot[i] = i;
-    for (int i = 0; i < 27; ++i) msg.key_points[i] = float(i);
-    msg.teleop = 1;
-    for (int i = 0; i < 90; ++i) {
+    G1TeleopobsMsg msg = {0};
+    for (int i = 0; i < 810; ++i) {
         msg.teleop_obs[i] = 0.1f * i;
     }
-    msg.hands = 1;
-    for (int i = 0; i < 21; ++i) {
-        msg.left_hand_pos[i] = 0.1f * i;
-        msg.right_hand_pos[i] = 0.2f * i;
-    }
-    for (int i = 0; i < 4; ++i) {
-        msg.left_wrist_rot[i] = (i == 3) ? 1.0f : 0.0f;
-        msg.right_wrist_rot[i] = (i == 3) ? 1.0f : 0.0f;
-    }
-    msg.retarget = 1;
-    for (int i = 0; i < 14; ++i) msg.hands_joints[i] = float(i);
-    for (int i = 0; i < 3; ++i) {
-        msg.left_wrist_joints[i] = 0.1f * i;
-        msg.right_wrist_joints[i] = 1.0f + 0.1f * i;
+
+    for (int i = 0; i < 90; ++i) {
+        msg.visualization[i] = 0.1f * i;
     }
 
     int j = 0;
     while (true)
     {   
         j++;
-        // for (int i = 0; i < 8; ++i) msg.box_rot[i] = j;
-        std::cout << "[Publisher] Sending MocapMsg frame " << j << "\n";
+        std::cout << "[Publisher] Sending G1TeleopobsMsg frame " << j << "\n";
         if (dds_write(writer, &msg) < 0) {
             std::cerr << "Failed to write data\n";
         }

@@ -76,6 +76,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     control_decimation = root_["control_decimation"].as<int>();
     print_interval = root_["print_interval"].as<int>();
     policy_dt = simulation_dt *  control_decimation;
+    domain_id = root_["domain_id"].as<int>();
+    mocap_domain_id = root_["mocap_domain_id"].as<int>();
     
     // ========== 控制增益 ==========
     const auto& kps = root_["kps"].as<std::vector<float>>();
@@ -147,7 +149,6 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
         hand_map[name] = loadHandConfigFromNode(node);
     }
 }
-
 
 
 const YAML::Node& EmanRobotConfig::raw() const {

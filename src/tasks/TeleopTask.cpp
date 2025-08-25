@@ -14,8 +14,6 @@ TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
        task_cfg_() 
 {
     FRC_INFO("[TeleopTask.Const] Created!");
-    // overwrite cfg from model cfg
-    // task_cfg_.num_samples = 1 + self.actor.cfg["task_next_obs"]["shape"][0]
 
     // 1. 提取 track_keypoints 对应的下标索引
     const auto& body_names = task_cfg_.BODY_NAMES;
@@ -27,7 +25,7 @@ TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
         if (it != body_names.end()) {
             temp_indices.push_back(static_cast<int>(std::distance(body_names.begin(), it)));
         } else {
-            throw std::runtime_error("Body name not found in BODY_NAMES: " + name);
+            throw std::runtime_error("[TeleopTask Const]Body name not found in BODY_NAMES: " + name);
         }
     }
 
@@ -41,10 +39,6 @@ TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
         mask_[track_keypoints_indices_[i]] = 1.0f;
     }
     FRC_INFO("[MocapTask.Const] mask: " << mask_.transpose());
-
-
-    motion_id_ = 0;
-    count_offset_ = 0;
 
     // 3. 加载运动序列
     FRC_INFO("[MocapTask.Const] Loading Motion data....");
@@ -63,7 +57,6 @@ void TeleopTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotDat
     }
     FRC_INFO("[TeleopTask.resolveKeyboardInput] TeleopTask motion_id: " << motion_id_);   
 }
-
 
 void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);

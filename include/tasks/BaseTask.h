@@ -12,7 +12,6 @@
 class BasePolicyInferenceEngine;
 
 struct BaseTaskCfg {
-
     float action_clip = 10.0;
     float action_scale = 0.25;
     std::unordered_map<std::string, float> self_obs_scale = {

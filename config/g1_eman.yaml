@@ -101,4 +101,5 @@ xml_path: "resources/robots/g1/scene_29dof.xml"
 xml_with_hand_path: "resources/robots/g1/scene_29dof_dex3.xml"
 print_interval: 500
 
-
+domain_id: 1
+mocap_domain_id: 1

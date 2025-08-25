@@ -22,6 +22,7 @@ public:
   void waitForLowState();
 
   void sendCmd(LowCmd_& cmd);
+  void sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_);
   void zeroTorqueState() override;
   void moveToDefaultPos() override;
   void defaultPosState() override;

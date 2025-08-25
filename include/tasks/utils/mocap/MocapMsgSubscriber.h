@@ -7,6 +7,7 @@
 #include "dds/dds.h"
 #include "tasks/utils/mocap/MocapMsg.h"  // 包含由 IDL 生成的结构体定义
 #include "tasks/utils/mocap/MocapData.h" 
+#include "tasks/utils/mocap/G1TeleopobsMsg.h"
 
 class MocapMsgSubscriber {
 public:
