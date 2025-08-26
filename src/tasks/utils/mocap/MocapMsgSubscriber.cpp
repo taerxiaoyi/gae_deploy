@@ -4,10 +4,10 @@
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
 #include "utility/logger.h"
 
-MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length)
-    : fps_(fps), length_(length)
+MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg)
+    : fps_(fps), length_(length), cfg_(cfg)
 {
-    participant_ = dds_create_participant(1, nullptr, nullptr); 
+    participant_ = dds_create_participant(cfg->mocap_domain_id, nullptr, nullptr); 
     if (participant_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] Failed to create DDS participant.");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS participant");

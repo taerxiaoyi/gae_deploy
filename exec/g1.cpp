@@ -84,7 +84,7 @@ void close_all_threads(int signum) {
 int main(int argc, char** argv) {  
   std::string exec_name = std::filesystem::path(argv[0]).filename().string();
   std::string mode, config_name, net, inference_engine_type, precision, hands_type, device_str;
-  bool headless = false;
+  bool headless;
   torch::Device device = torch::kCPU;
 
   try {
@@ -205,12 +205,8 @@ int main(int argc, char** argv) {
 
   try {
     config = tools::loadConfig(config_name);
-
-    std::vector<std::pair<std::string, char>> registers = {
-      // {"CmdTask", '1'},
-      // {"TeleopTask", '2'},
-      {"MocapTask", '3'}
-    };
+    auto registers = config->task_registers;
+    FRC_HIGHLIGHT("Available Tasks: " << registers);
     
     controller = std::make_unique<G1Controller>(net, mode, registers, config, hands_type, device, 
                                                 headless, inference_engine_type, precision);

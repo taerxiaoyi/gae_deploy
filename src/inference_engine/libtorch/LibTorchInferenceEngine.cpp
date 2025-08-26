@@ -29,7 +29,7 @@ void LibTorchInferenceEngine::loadModel(){
 void LibTorchInferenceEngine::warmUp(int rounds) {
     int input_dim = obDim + hiddenDim;
     FRC_INFO("[LibTorchInferenceEngine.WarmUp] Running " << rounds 
-             << " rounds using random inputs... (input_dim=" << input_dim << ")");
+             << " rounds using random inputs... (input_dim=" << input_dim << ", ob_dim=" << obDim << ", hidden_dim=" << hiddenDim << ")");
 
     for (int i = 0; i < rounds; i++) {
         // 构造随机输入：[obs | hidden_state]

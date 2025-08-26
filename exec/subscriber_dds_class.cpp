@@ -3,82 +3,85 @@
 #include <iostream>
 #include <iomanip>
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
+#include "config/BaseRobotConfig.h"
+#include "utility/cxxopts.hpp"
+#include "utility/tools.h"
+#define LOG_USE_COLOR 1
+#define LOG_USE_PREFIX 1
+#include "utility/logger.h"
 
-// ------------------ 主函数示例 ------------------
-int main() {
-    MocapMsgSubscriber subscriber(30.0f, 9);
+std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 
-    while (true) {
-        auto hands_data = subscriber.subscribeHands();
+int main(int argc, char** argv) {
+    cxxopts::Options options("check_G1Robot_input", "Check G1 robot input and visualize using Mujoco viewer");
+    options.add_options()
+        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
+        ("h,help", "Print usage");
 
-        std::cout << "======= Mocap Hands Frame Received =======" << std::endl;
-
-        // 1. 打印 hands_joints (2x7) 展平
-        const auto& hands_flat = hands_data.at("hands_joints");
-        std::cout << "hands_joints (2x7):" << std::endl;
-        for (int i = 0; i < 2; ++i) {
-            std::cout << "  Hand " << i << ": [ ";
-            for (int j = 0; j < 7; ++j) {
-                std::cout << std::fixed << std::setprecision(3) << hands_flat[i * 7 + j] << " ";
-            }
-            std::cout << "]" << std::endl;
-        }
-
-        // 2. 打印 left_wrist_joints
-        const auto& left = hands_data.at("left_wrist_joints");
-        std::cout << "left_wrist_joints: [ ";
-        for (int i = 0; i < left.size(); ++i) {
-            std::cout << std::fixed << std::setprecision(3) << left[i] << " ";
-        }
-        std::cout << "]" << std::endl;
-
-        // 3. 打印 right_wrist_joints
-        const auto& right = hands_data.at("right_wrist_joints");
-        std::cout << "right_wrist_joints: [ ";
-        for (int i = 0; i < right.size(); ++i) {
-            std::cout << std::fixed << std::setprecision(3) << right[i] << " ";
-        }
-        std::cout << "]" << std::endl;
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000)); // 每秒打印一次
+    auto result = options.parse(argc, argv);
+    if (result.count("help") || !result.count("config")) {
+        std::cout << options.help() << std::endl;
+        return 0;
     }
-    
+    std::string config_name = result["config"].as<std::string>();
+    cfg = tools::loadConfig(config_name);
+
+    MocapMsgSubscriber subscriber(30.0f, 9, cfg);
+
     while (true) {
-        MocapData data = subscriber.subscribe();
+        MocapData msg = subscriber.subscribe();
 
         std::cout << "======= Mocap Frame Received =======" << std::endl;
-        for (size_t i = 0; i < data.root_rot.size(); ++i) {
-            std::cout << "Frame [" << i << "]" << std::endl;
+       for (int i = 0; i < 21; ++i)
+            std::cout << "[" << msg.teleop_obs[i][0] << ", "
+                            << msg.teleop_obs[i][1] << ", "
+                            << msg.teleop_obs[i][2] << "]"
+                    << (i < 20 ? ", " : "]\n");
 
-            // 1. 打印 root_rot
-            std::cout << "  root_rot: [ ";
-            for (float x : data.root_rot[i]) {
-                std::cout << std::fixed << std::setprecision(3) << x << " ";
-            }
-            std::cout << "]" << std::endl;
-
-            // 2. 打印 box_rot
-            std::cout << "  box_rot: [ ";
-            for (const auto& quat : data.box_rot[i]) {
-                std::cout << "[ ";
-                for (float q : quat) std::cout << std::fixed << std::setprecision(3) << q << " ";
-                std::cout << "] ";
-            }
-            std::cout << "]" << std::endl;
-
-            // 3. 打印 key_points
-            std::cout << "  key_points:" << std::endl;
-            for (size_t j = 0; j < data.key_points[i].size(); ++j) {
-                const auto& point = data.key_points[i][j];
-                std::cout << "    " << j << ": ("
-                          << std::fixed << std::setprecision(2)
-                          << point[0] << ", " << point[1] << ", " << point[2] << ")" << std::endl;
-            }
-
-            std::cout << std::endl;
-        }
+        for (int i = 0; i < 21; ++i)
+            std::cout << "[" << msg.visualization[i][0] << ", "
+                            << msg.visualization[i][1] << ", "
+                            << msg.visualization[i][2] << "]"
+                    << (i < 20 ? ", " : "]\n");
 
         std::this_thread::sleep_for(std::chrono::milliseconds(1000)); // 每秒采样一次
     }
+    
+    // while (true) {
+    //     auto hands_data = subscriber.subscribeHands();
+
+    //     std::cout << "======= Mocap Hands Frame Received =======" << std::endl;
+
+    //     // 1. 打印 hands_joints (2x7) 展平
+    //     const auto& hands_flat = hands_data.at("hands_joints");
+    //     std::cout << "hands_joints (2x7):" << std::endl;
+    //     for (int i = 0; i < 2; ++i) {
+    //         std::cout << "  Hand " << i << ": [ ";
+    //         for (int j = 0; j < 7; ++j) {
+    //             std::cout << std::fixed << std::setprecision(3) << hands_flat[i * 7 + j] << " ";
+    //         }
+    //         std::cout << "]" << std::endl;
+    //     }
+
+    //     // 2. 打印 left_wrist_joints
+    //     const auto& left = hands_data.at("left_wrist_joints");
+    //     std::cout << "left_wrist_joints: [ ";
+    //     for (int i = 0; i < left.size(); ++i) {
+    //         std::cout << std::fixed << std::setprecision(3) << left[i] << " ";
+    //     }
+    //     std::cout << "]" << std::endl;
+
+    //     // 3. 打印 right_wrist_joints
+    //     const auto& right = hands_data.at("right_wrist_joints");
+    //     std::cout << "right_wrist_joints: [ ";
+    //     for (int i = 0; i < right.size(); ++i) {
+    //         std::cout << std::fixed << std::setprecision(3) << right[i] << " ";
+    //     }
+    //     std::cout << "]" << std::endl;
+
+    //     std::this_thread::sleep_for(std::chrono::milliseconds(1000)); // 每秒打印一次
+    // }
+    
+
 }
 

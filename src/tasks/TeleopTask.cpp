@@ -38,7 +38,7 @@ TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
     for (int i = 0; i < track_keypoints_indices_.size(); ++i) {
         mask_[track_keypoints_indices_[i]] = 1.0f;
     }
-    FRC_INFO("[MocapTask.Const] mask: " << mask_.transpose());
+    FRC_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. 加载运动序列
     FRC_INFO("[MocapTask.Const] Loading Motion data....");

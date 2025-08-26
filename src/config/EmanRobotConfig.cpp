@@ -148,8 +148,17 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
         const auto& node = it.second;
         hand_map[name] = loadHandConfigFromNode(node);
     }
-}
 
+    // task registers
+    for (const auto& node : root_["task_registers"]) {
+        if (!node["task"] || !node["key"]) continue;
+        std::string task_name = node["task"].as<std::string>();
+        std::string key_str = node["key"].as<std::string>();
+        if (key_str.empty()) continue;
+        char key = key_str[0];
+        task_registers.emplace_back(task_name, key);
+    }
+}
 
 const YAML::Node& EmanRobotConfig::raw() const {
     return root_;

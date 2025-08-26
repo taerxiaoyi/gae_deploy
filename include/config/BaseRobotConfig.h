@@ -65,4 +65,6 @@ public:
     // hands
     std::unordered_map<std::string, HandConfig> hand_map;
     int print_interval;
+
+    std::vector<std::pair<std::string, char>> task_registers;
 };

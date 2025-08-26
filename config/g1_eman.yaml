@@ -71,7 +71,6 @@ obs_scale_cmd: [2.0, 2.0, 0.25]
 
 max_cmd: [0.8, 0.5, 1.57]
 
-
 actor_joint_names: [
     'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 
     'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint', 
@@ -101,5 +100,13 @@ xml_path: "resources/robots/g1/scene_29dof.xml"
 xml_with_hand_path: "resources/robots/g1/scene_29dof_dex3.xml"
 print_interval: 500
 
-domain_id: 1
+domain_id: 0
 mocap_domain_id: 1
+
+task_registers:
+    # - task: CmdTask
+    #   key: '1'
+    # - task: TeleopTask
+    #   key: '2'
+    - task: MocapTask
+      key: '3'

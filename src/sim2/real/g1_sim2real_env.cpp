@@ -65,19 +65,22 @@ void G1Sim2RealEnv::initWorld() {
 
   // create keypoints visualization publisher
   {
-    dds_entity_t dds_participant_ = dds_create_participant(cfg_->domain_id, NULL, NULL);
+    dds_entity_t dds_participant_ = dds_create_participant(cfg_->mocap_domain_id, NULL, NULL);
     if (dds_participant_ < 0) {
-        FRC_ERROR("Failed to create DDS participant");
+        FRC_ERROR("[G1Sim2RealEnv.Const] Failed to create DDS participant");
+        throw std::invalid_argument("Failed to create DDS participant");
     }
 
     dds_entity_t dds_topic_ = dds_create_topic(dds_participant_, &mujoco_visualization_KeypointsMsg_desc, cfg_->mujoco_keypoints_topic.c_str(), NULL, NULL);
     if (dds_topic_ < 0) {
-        FRC_ERROR("Failed to create DDS topic");
+        FRC_ERROR("[G1Sim2RealEnv.Const] Failed to create DDS topic");
+        throw std::invalid_argument("Failed to create DDS participant");
     }
 
     keypoints_publisher_ = dds_create_writer(dds_participant_, dds_topic_, NULL, NULL);
     if (keypoints_publisher_ < 0) {
-        FRC_ERROR("Failed to create DDS writer");
+        FRC_ERROR("[G1Sim2RealEnv.Const] Failed to create DDS writer");
+        throw std::invalid_argument("Failed to create DDS participant");
     }
   }
 }

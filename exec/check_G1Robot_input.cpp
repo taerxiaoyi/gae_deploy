@@ -270,7 +270,7 @@ int main(int argc, char** argv) {
     cfg = tools::loadConfig(config_name);
 
     ChannelFactory::Instance()->Init(cfg->domain_id);
-    ChannelSubscriber<LowState_> subscriber("rt/lowstate");
+    ChannelSubscriber<LowState_> subscriber(cfg->lowcmd_topic);
     subscriber.InitChannel(Handler);
 
     try {

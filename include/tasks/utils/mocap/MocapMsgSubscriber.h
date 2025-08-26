@@ -4,14 +4,16 @@
 #include <array>
 #include <unordered_map>
 #include <Eigen/Dense>
+#include <memory>
 #include "dds/dds.h"
 #include "tasks/utils/mocap/MocapMsg.h"  // 包含由 IDL 生成的结构体定义
 #include "tasks/utils/mocap/MocapData.h" 
 #include "tasks/utils/mocap/G1TeleopobsMsg.h"
+#include "config/BaseRobotConfig.h"
 
 class MocapMsgSubscriber {
 public:
-    MocapMsgSubscriber(float fps, int length);
+    MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg);
     ~MocapMsgSubscriber();
 
     MocapData subscribe();
@@ -27,5 +29,7 @@ private:
     float msg_fps_;
     int msg_hands_;
     int MAX_SAMPLES = 50;
+
+    std::shared_ptr<const BaseRobotConfig> cfg_;
 };
 
