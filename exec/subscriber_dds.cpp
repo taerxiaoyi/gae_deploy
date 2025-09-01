@@ -26,18 +26,8 @@ int main(int argc, char** argv) {
     std::string config_name = result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);
 
-
     // 先创建 participant QoS
     dds_qos_t* pqos = dds_create_qos();
-
-    // ✅ 方法 A：绑定网卡名称（如 wlan0 / wlxxx）
-    dds_qset_prop(pqos, "dds.transport.udp4.interface", "wlxd484095275f6");
-
-    // ✅ 方法 B：绑定具体 IP（更稳）
-    // dds_qset_prop(pqos, "dds.transport.udp4.interface", "192.168.1.38");
-
-    // 限制多播（仅允许发现 SPDP 阶段使用多播，其他全部走单播更安全）
-    dds_qset_prop(pqos, "dds.transport.udp.allow_multicast", "spdp");
 
     // 创建 participant
     dds_entity_t participant = dds_create_participant(cfg->mocap_domain_id, pqos, nullptr);

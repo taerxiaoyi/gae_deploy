@@ -40,18 +40,19 @@ private:
   LowCmd_ low_cmd_;
   LowState_ low_state_;
   DataBuffer<LowState_> low_state_buffer_;
-  std::unique_ptr<ChannelPublisher<LowCmd_>> lowcmd_publisher_;         // publisher
-  std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;   // subscriber
-
+  std::unique_ptr<ChannelPublisher<LowCmd_>> lowcmd_publisher_;               // publisher
+  std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;        // subscriber
+  std::shared_ptr<unitree::robot::b2::MotionSwitcherClient> msc_;             // shut down motion related service
+  
   // hands related
   HandCmd_ leftHand_cmd_;
   HandState_ leftHand_state_;
-  std::unique_ptr<ChannelPublisher<HandCmd_>> leftHandcmd_publisher_;         // publisher
+  std::unique_ptr<ChannelPublisher<HandCmd_>> leftHandcmd_publisher_;             // publisher
   std::unique_ptr<ChannelSubscriber<HandCmd_>> leftHandstate_subscriber_;         // subscriber
   
   HandCmd_ rightHand_cmd_;
   HandState_ rightHand_state_;
-  std::unique_ptr<ChannelPublisher<HandCmd_>> rightHandcmd_publisher_;         // publisher
+  std::unique_ptr<ChannelPublisher<HandCmd_>> rightHandcmd_publisher_;              // publisher
   std::unique_ptr<ChannelSubscriber<HandCmd_>> rightHandstate_subscriber_;         // subscriber
 
   // visualization 

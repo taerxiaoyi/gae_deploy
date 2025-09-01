@@ -11,7 +11,6 @@ G1Sim2RealEnv::G1Sim2RealEnv(const std::string& net_interface,
     : BaseEnv(cfg, hands_type, state_machine),
       net_interface_(net_interface)
 {  
-  // unitree_tools::print_lowcmd(low_cmd_);
   initWorld();
   waitForLowState();  // wait for the subscriber to receive robot state
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);   // Initialize the command msg
@@ -22,7 +21,18 @@ void G1Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   
   FRC_INFO("[G1Sim2RealEnv.Const] net_interface: " << net_interface_);
-  ChannelFactory::Instance()->Init(cfg_->domain_id);  //, net_interface.c_str());   // initialize DDS communication
+  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
+
+  // try to shutdown motion control-related service
+  msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
+  msc_->SetTimeout(5.0f);
+  msc_->Init();
+  std::string form, name;
+  while (msc_->CheckMode(form, name), !name.empty()) {
+    if (msc_->ReleaseMode())
+      FRC_INFO("Failed to switch to Release Mode\n");
+    sleep(5);
+  }
 
   // add robot state and action pub / sub
   if(cfg_->msg_type == "hg"){
@@ -39,7 +49,7 @@ void G1Sim2RealEnv::initWorld() {
     lowstate_subscriber_->InitChannel(
       [this](const void *message) {
         this->LowStateHgHandler(message);
-      }, 10
+      }, 1
     );
   } else {
     FRC_ERROR("[G1Sim2RealEnv.Const] Invalid msg_type" << cfg_->msg_type);
@@ -101,10 +111,10 @@ void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
     return;
   }
   
-  // 机器人类型模式更新
-  if (mode_machine_ != msg.mode_machine()) { // 检查当前程序记录的机器人类型（mode_machine_）是否与最新状态中的不一致
+  // update mode machine
+  if (mode_machine_ != msg.mode_machine()) { 
     if (mode_machine_ == 0) FRC_INFO("[G1Sim2RealEnv.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
-    mode_machine_ = msg.mode_machine(); // 因为类型是 uint8_t，用 unsigned(...) 是为了防止 char 类型被当作 ASCII 打印。
+    mode_machine_ = msg.mode_machine(); 
   }
   
   // update gamepad
@@ -120,7 +130,7 @@ void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
 void G1Sim2RealEnv::updateRobotState() {
   LowState_ state = low_state_buffer_.GetCopy();
 
-  // === 获取广义坐标 (generalized coordinates) ===
+  // === get (generalized coordinates) ===
   Eigen::Vector3f rootPos = Eigen::Vector3f::Zero();  // currently set 0
   Eigen::Vector4f rootQuat;  
   rootQuat << state.imu_state().quaternion()[0],
@@ -132,7 +142,7 @@ void G1Sim2RealEnv::updateRobotState() {
     jointPos[i] = state.motor_state()[i].q();
   }
 
-  // === 获取速度项 ===
+  // === get velocity ===
   Eigen::Vector3f rootVel = Eigen::Vector3f::Zero();  // currently set 0
   Eigen::Vector3f rootAngVel;
   rootAngVel << state.imu_state().gyroscope()[0],
@@ -143,13 +153,13 @@ void G1Sim2RealEnv::updateRobotState() {
     jointVel[i] = state.motor_state()[i].dq();
   }
 
-  // === 填入 Root Pose ===
+  // === Insert Root Pose ===
   gc_.segment(0, 3) = rootPos;
   gc_.segment(3, 4) = rootQuat;
-  // === 填入 Root Velocity ===
+  // === Insert Root Velocity ===
   gv_.segment(0, 3) = rootVel;
   gv_.segment(3, 3) = rootAngVel;
-  // === 手部状态：默认 0 ===
+  // === Hands State 0 ===
   Eigen::VectorXf handsJointPos = Eigen::VectorXf::Zero(handsDim_);
   Eigen::VectorXf handsJointVel = Eigen::VectorXf::Zero(handsDim_);
 
@@ -176,8 +186,21 @@ void G1Sim2RealEnv::updateRobotState() {
 }
 
 void G1Sim2RealEnv::sendCmd(LowCmd_& cmd) {
-  cmd.crc() = unitree_tools::Crc32Core((uint32_t *)&cmd, (sizeof(cmd) >> 2) - 1); 
-  lowcmd_publisher_->Write(cmd);         
+  LowCmd_ dds_low_command{};
+  dds_low_command.mode_pr()      = static_cast<uint8_t>(mode_pr_);
+  dds_low_command.mode_machine() = mode_machine_;
+
+  for (size_t i = 0; i < jointDim_; ++i) {
+    dds_low_command.motor_cmd().at(i).mode() = 1;  // 1:Enable, 0:Disable
+    dds_low_command.motor_cmd().at(i).tau()  = cmd.motor_cmd().at(i).tau();
+    dds_low_command.motor_cmd().at(i).q()    = cmd.motor_cmd().at(i).q();
+    dds_low_command.motor_cmd().at(i).dq()   = cmd.motor_cmd().at(i).dq();
+    dds_low_command.motor_cmd().at(i).kp()   = cmd.motor_cmd().at(i).kp();
+    dds_low_command.motor_cmd().at(i).kd()   = cmd.motor_cmd().at(i).kd();
+  }
+
+  dds_low_command.crc() = unitree_tools::Crc32Core((uint32_t *)&dds_low_command,(sizeof(dds_low_command) >> 2) - 1);
+  lowcmd_publisher_->Write(dds_low_command);
 }
 
 void G1Sim2RealEnv::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_) {
@@ -297,7 +320,7 @@ bool G1Sim2RealEnv::isRunning() const {
 }
 
 void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
-  // 拆分（resolveCompatibilitySplit）
+  // resolveCompatibilitySplit
   Eigen::VectorXf position_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.position, actuatorDim_);
   auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(position_vec, cfg_->hand_map.at(hands_type_).joint_split_index);
 

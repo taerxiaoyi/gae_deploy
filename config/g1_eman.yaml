@@ -11,9 +11,6 @@ lowcmd_topic: "mujoco/rt/lowcmd"
 lowstate_topic: "mujoco/rt/lowstate"
 mujoco_keypoints_topic: "mujoco/visualization/keypoints"
 
-actor_path: "{EMAN_ROOT_DIR}/ei/actor/actor.pt"
-motion_file: "{EMAN_ROOT_DIR}/deploy/sample_data/fly_ws/"
-
 kps: [
     100, 100, 100, 150, 40, 40, 
     100, 100, 100, 150, 40, 40, 
@@ -98,7 +95,7 @@ control_decimation: 16
 cmd_init: [0, 0, 0]
 xml_path: "resources/robots/g1/scene_29dof.xml"
 xml_with_hand_path: "resources/robots/g1/scene_29dof_dex3.xml"
-print_interval: 500
+print_interval: 300
 
 domain_id: 0
 mocap_domain_id: 1

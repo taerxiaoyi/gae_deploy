@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.5)
 project(policy_deploy)
 
 # === 编译器设置 ===
@@ -75,7 +75,7 @@ endif()
 
 set(CMAKE_PREFIX_PATH $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})      # Add libtorch path
 set(MUJOCO_DIR ${CMAKE_SOURCE_DIR}/library/mujoco)                  # Set Mujoco path
-set(UNITREE_SDK2_DIR ${CMAKE_SOURCE_DIR}/library/unitree_sdk2)      # Set Unitree SDK path
+set(UNITREE_SDK2_DIR ${CMAKE_SOURCE_DIR}/library/unitree_sdk2)      # Set Unitree SDK pathz
 set(TENSORRT_DIR $ENV{TENSORRT_DIR})                                # Set TensorRT path
 set(CUDA_DIR $ENV{CUDA_DIR})                                        # Set CUDA path
 
@@ -164,11 +164,7 @@ if (USE_TENSORRT)
         ${CUDA_DIR}/lib64
     )
     list(APPEND COMMON_LIBS
-        nvinfer
-        nvonnxparser
-        nvparsers
-        nvinfer_plugin
-        cudart        
+        nvinfer  
     )
 endif()
 
@@ -176,23 +172,23 @@ endif()
 add_executable(g1 exec/g1.cpp ${SRC_FILES})
 target_link_libraries(g1 ${COMMON_LIBS})
 
-# 真机部署（仅在启用Unitree SDK时编译）
-if (USE_UNITREE_SDK)
-    # add_executable(simulate_robot exec/simulate_robot.cpp ${SRC_FILES})
-    # target_link_libraries(simulate_robot ${COMMON_LIBS})
+# # 真机部署（仅在启用Unitree SDK时编译）
+# if (USE_UNITREE_SDK)
+#     # add_executable(simulate_robot exec/simulate_robot.cpp ${SRC_FILES})
+#     # target_link_libraries(simulate_robot ${COMMON_LIBS})
 
-    # add_executable(check_G1Robot_input exec/check_G1Robot_input.cpp ${SRC_FILES})
-    # target_link_libraries(check_G1Robot_input ${COMMON_LIBS})
-endif()
+#     # add_executable(check_G1Robot_input exec/check_G1Robot_input.cpp ${SRC_FILES})
+#     # target_link_libraries(check_G1Robot_input ${COMMON_LIBS})
+# endif()
 
-add_executable(subscriber exec/subscriber_dds.cpp ${SRC_FILES})
-target_link_libraries(subscriber ${COMMON_LIBS})
+# add_executable(subscriber exec/subscriber_dds.cpp ${SRC_FILES})
+# target_link_libraries(subscriber ${COMMON_LIBS})
 
 add_executable(subscriber_class exec/subscriber_dds_class.cpp ${SRC_FILES})
 target_link_libraries(subscriber_class ${COMMON_LIBS})
 
-add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
-target_link_libraries(publisher ${COMMON_LIBS})
+# add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
+# target_link_libraries(publisher ${COMMON_LIBS})
 
 # add_executable(subscriber_visualization exec/subscriber_visualization.cpp ${SRC_FILES})
 # target_link_libraries(subscriber_visualization ${COMMON_LIBS})
