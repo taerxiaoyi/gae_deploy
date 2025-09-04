@@ -64,7 +64,7 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
     FRC_HIGHLIGHT("[StateMachine.createTasks] Current active task: " << current_task_);
   } else {
     FRC_ERROR("[StateMachine.createTasks] No tasks registered in StateMachine");
-    throw std::runtime_error("No  tasks registered in StateMachine.");
+    throw std::runtime_error("No tasks registered in StateMachine.");
   }
 }
 

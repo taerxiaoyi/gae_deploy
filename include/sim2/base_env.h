@@ -28,6 +28,7 @@ public:
 
   virtual void applyAction(const jointCMD& cmd) = 0;  // 子类实现控制信号的应用（sim/real）
   virtual bool isRunning() const { return running_; } // 可被 override
+  void warmUp(double seconds); 
   void runControlLoop(); // 公共控制主循环（供子类调用）
 
 protected:

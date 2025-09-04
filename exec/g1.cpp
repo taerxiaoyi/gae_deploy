@@ -40,6 +40,14 @@ public:
     hu_env_->setHeadless(headless); 
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
+    
+    // Warm up
+    if (mode == "sim2real"){
+      double warmUpSeconds = 2.0;
+      FRC_HIGHLIGHT("[G1Controller.Const] Warm up using robot data for " << warmUpSeconds << " seconds!");
+      hu_env_->warmUp(warmUpSeconds); // warm up 
+      FRC_HIGHLIGHT("[G1Controller.Const] Warm up end");
+    }
   }
 
   void zero_torque_state(){

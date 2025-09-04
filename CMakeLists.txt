@@ -79,6 +79,8 @@ set(UNITREE_SDK2_DIR ${CMAKE_SOURCE_DIR}/library/unitree_sdk2)      # Set Unitre
 set(TENSORRT_DIR $ENV{TENSORRT_DIR})                                # Set TensorRT path
 set(CUDA_DIR $ENV{CUDA_DIR})                                        # Set CUDA path
 
+color_message(STATUS cyan "[INFO] LIBTORCH_DIR: $ENV{LIBTORCH_DIR}")
+
 # 根据 TENSORRT_DIR 是否存在自动判断是否使用 TensorRT
 if(DEFINED TENSORRT_DIR AND EXISTS "${TENSORRT_DIR}/lib")
     set(USE_TENSORRT ON)
@@ -86,7 +88,7 @@ if(DEFINED TENSORRT_DIR AND EXISTS "${TENSORRT_DIR}/lib")
     color_message(STATUS cyan "[INFO] USE_TENSORRT: ${USE_TENSORRT} (${TENSORRT_DIR})")
 else()
     set(USE_TENSORRT OFF)
-    color_message(STATUS cyan "[INFO] USE_TENSORRT: ${USE_TENSORRT} (TENSORRT_DIR not set or invalid ${LIBTORCH_DIR})")
+    color_message(STATUS cyan "[INFO] USE_TENSORRT: ${USE_TENSORRT} (TENSORRT_DIR not set or invalid ${TENSORRT_DIR})")
 endif()
 
 # 查找依赖库

@@ -24,15 +24,15 @@ void G1Sim2RealEnv::initWorld() {
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
 
   // try to shutdown motion control-related service
-  msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
-  msc_->SetTimeout(5.0f);
-  msc_->Init();
-  std::string form, name;
-  while (msc_->CheckMode(form, name), !name.empty()) {
-    if (msc_->ReleaseMode())
-      FRC_INFO("Failed to switch to Release Mode\n");
-    sleep(5);
-  }
+  // msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
+  // msc_->SetTimeout(5.0f);
+  // msc_->Init();
+  // std::string form, name;
+  // while (msc_->CheckMode(form, name), !name.empty()) {
+  //   if (msc_->ReleaseMode())
+  //     FRC_INFO("Failed to switch to Release Mode\n");
+  //   sleep(5);
+  // }
 
   // add robot state and action pub / sub
   if(cfg_->msg_type == "hg"){

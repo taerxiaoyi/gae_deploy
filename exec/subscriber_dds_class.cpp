@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
                             << msg.visualization[i][2] << "]"
                     << (i < 20 ? ", " : "]\n");
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000)); // 每秒采样一次
+        dds_sleepfor(DDS_MSECS(50)); // 每秒采样一次
     }
 }
 

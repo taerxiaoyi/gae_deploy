@@ -10,10 +10,12 @@ struct MocapTaskCfg : public BaseTaskCfg {
     std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.engine";
 
     // 模型参数
-    int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 
-    int num_hidden = 5704;                    //  5704  = 31 x (94 + 90)
-    int num_actions = 29;
+    int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 //// 1+ 94+4+30*3+30
 
+    int num_hidden = 5704;                    //  5704  = 31 x (94 + 90) + 25*90 + 1
+    int num_actions = 29;                      // 
+    // int additional_state = x;
+    
     int num_samples = 1 + 8;          // 1 current + 4 next
     float sample_timestep_inv = 30.0f;
 
@@ -77,6 +79,7 @@ private:
     MocapTaskCfg task_cfg_;
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_;
+
     std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;
 };
