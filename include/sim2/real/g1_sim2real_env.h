@@ -58,4 +58,7 @@ private:
   // visualization 
   dds_entity_t keypoints_publisher_; 
   mujoco_visualization_KeypointsMsg keypoints_msg_;
+
+  // check connection
+  std::chrono::steady_clock::time_point last_msg_time_{std::chrono::steady_clock::now()};
 };

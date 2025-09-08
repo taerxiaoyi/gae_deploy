@@ -25,7 +25,9 @@ public:
     
 protected:
     int obDim, acDim;
-    int hiddenDim = 0; 
+    int hiddenDim = 0;
+    int outputAdditionalDim = 0;
+
     Eigen::VectorXf prev_hidden_state_;
     
     std::string precision_str_;

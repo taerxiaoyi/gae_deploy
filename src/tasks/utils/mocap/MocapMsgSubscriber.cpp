@@ -1,8 +1,4 @@
-#include <thread>
-#include <chrono>
-#include <cstring>
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
-#include "utility/logger.h"
 
 MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg)
     : fps_(fps), length_(length), cfg_(cfg)
@@ -13,7 +9,7 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS participant");
     }
 
-    topic_ = dds_create_topic(participant_, &G1TeleopobsMsg_desc, "G1TeleopobsTopic", nullptr, nullptr);
+    topic_ = dds_create_topic(participant_, &MocapUEG1Data_MocapUEG1Msg_desc, cfg->mocap_ue5_topic.c_str(), nullptr, nullptr);
     if (topic_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] Failed to create DDS topic.");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS topic");
@@ -45,59 +41,60 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 
-    // at least qos 50 messages
-    G1TeleopobsMsg samples[MAX_SAMPLES];
-    void* samples_void[MAX_SAMPLES];
-    dds_sample_info_t infos[MAX_SAMPLES];
-    for (int i = 0; i < MAX_SAMPLES; ++i) samples_void[i] = &samples[i];
-
-    int ret;
-    do {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        ret = dds_read(reader_, samples_void, infos, MAX_SAMPLES, MAX_SAMPLES);
-    } while (ret < MAX_SAMPLES);
-
     msg_fps_ = 0;
     msg_hands_ = 0;
-    FRC_INFO("[MocapMsgSubscriber.Const] msg_fps_: "<< msg_fps_ << ", msg_hands_: " << msg_hands_);
-    FRC_INFO("[MocapMsgSubscriber.Const] MocapMsgSubscriber Initialization Done!");
+    has_msg_ = false;
+ 
+    FRC_INFO("[MocapMsgSubscriber.Const] Initialization Done!");
 }
 
-MocapData MocapMsgSubscriber::subscribe() {
-    MocapData result;
+// MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {
+//     MocapUEG1Data_MocapUEG1Msg result;
 
-    // get MAX_SAMPLES messages
-    G1TeleopobsMsg samples[MAX_SAMPLES];
+//     // get MAX_SAMPLES messages
+//     MocapUEG1Data_MocapUEG1Msg samples[MAX_SAMPLES];
+//     void* samples_void[MAX_SAMPLES];
+//     dds_sample_info_t infos[MAX_SAMPLES];
+
+//     for (int i = 0; i < MAX_SAMPLES; ++i) samples_void[i] = &samples[i];
+
+//     int ret = dds_read(reader_, samples_void, infos, MAX_SAMPLES, MAX_SAMPLES);
+//     if (ret <= 0) {
+//         FRC_INFO("[MocapMsgSubscriber.subscribe] no new messages");
+//         return result;
+//     }
+
+//     result = samples[ret - 1];
+
+//     return result;
+// }
+
+MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {
+    MocapUEG1Data_MocapUEG1Msg samples[MAX_SAMPLES];
     void* samples_void[MAX_SAMPLES];
     dds_sample_info_t infos[MAX_SAMPLES];
 
     for (int i = 0; i < MAX_SAMPLES; ++i) samples_void[i] = &samples[i];
 
     int ret = dds_read(reader_, samples_void, infos, MAX_SAMPLES, MAX_SAMPLES);
-    if (ret <= 0) {
-        FRC_INFO("[MocapMsgSubscriber.subscribe] no new messages");
-        return result;
+
+    if (ret > 0 && infos[ret - 1].valid_data) {
+        last_msg_ = samples[ret - 1];
+        has_msg_ = true;
+        return last_msg_;
     }
 
-    // get calculated teleop_obs
-    const G1TeleopobsMsg& last_msg = samples[ret - 1];
-    
-    // get visualization
-    for (int i = 0; i < 30; ++i) {
-        std::array<float, 3> point{};
-        std::memcpy(point.data(), &last_msg.visualization[i * 3], sizeof(float) * 3);
-        result.visualization.push_back(point);
+    if (has_msg_) {
+        // 没新数据，返回上一次值
+        FRC_WARN("[MocapMsgSubscriber.subscribe] No new message, using last value");
+        return last_msg_;
     }
 
-    // teleop obs
-    for (int i = 0; i < length_; ++i){
-        std::array<float, 90> obs{};
-        std::memcpy(obs.data(), &last_msg.teleop_obs[i * 90], sizeof(float) * 90);
-        result.teleop_obs.push_back(obs);
-    }
-
-    return result;
+    // 从未收到过数据 → 直接退出
+    FRC_CRITICAL("[MocapMsgSubscriber.subscribe] No mocap data available, exiting!");
+    std::exit(EXIT_FAILURE);
 }
+
 
 std::unordered_map<std::string, Eigen::VectorXf> MocapMsgSubscriber::subscribeHands() {
     // 提前定义并初始化返回值
@@ -132,7 +129,10 @@ std::unordered_map<std::string, Eigen::VectorXf> MocapMsgSubscriber::subscribeHa
     return result;
 }
 
+
 MocapMsgSubscriber::~MocapMsgSubscriber() {
-    dds_delete(participant_);
+    if (reader_ > 0) dds_delete(reader_);
+    if (topic_ > 0) dds_delete(topic_);
+    if (participant_ > 0) dds_delete(participant_);
 }
 

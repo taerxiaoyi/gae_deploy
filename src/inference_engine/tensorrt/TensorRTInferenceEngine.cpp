@@ -63,7 +63,6 @@ void TensorRTInferenceEngine::loadModel(){
 
     inputSize_ = volume(inputDims) * getElementSize(input_dtype_);
     outputSize_ = volume(outputDims) * getElementSize(output_dtype_);
-    // prev_hidden_state_ = Eigen::VectorXf::Zero(inputSize_ / getElementSize(input_dtype_) - obDim);
 
     FRC_INFO("[TensorRTInferenceEngine.loadModel] Input Size: " << inputSize_ / getElementSize(input_dtype_) << " floats");
     FRC_INFO("[TensorRTInferenceEngine.loadModel] Hidden state Size: " << inputSize_ / getElementSize(input_dtype_) - obDim << " floats");
@@ -143,9 +142,10 @@ Eigen::VectorXf TensorRTInferenceEngine::predict(const Eigen::VectorXf& observat
 
     // --- 拆分输出 ---
     Eigen::VectorXf output = Eigen::Map<Eigen::VectorXf>(output_data.data(), total_output_len);
-    Eigen::VectorXf action = output.head(acDim);
+    Eigen::VectorXf actionWithAdditonalState = output.head(acDim + outputAdditionalDim);
     
-     if (hiddenDim > 0)
+    if (hiddenDim > 0)
         prev_hidden_state_ = output.tail(hiddenDim);
-    return action;
+
+    return actionWithAdditonalState;
 }

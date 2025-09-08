@@ -10,13 +10,18 @@ struct MocapTaskCfg : public BaseTaskCfg {
     std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.engine";
 
     // 模型参数
-    int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 //// 1+ 94+4+30*3+30
+    // int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 
 
-    int num_hidden = 5704;                    //  5704  = 31 x (94 + 90) + 25*90 + 1
-    int num_actions = 29;                      // 
-    // int additional_state = x;
+    // int num_hidden = 5704;                    //  5704  = 31 x (94 + 90) + 25*90 + 1  
+    // int num_actions = 29;                     
+
+    int num_flags = 1;
+    int num_obs = num_flags + 94 + 4 + 90 + 30; // 219
+    int num_hidden = 4 + 31*94 + 31*90 + 25*90; // 7958
+    int num_actions = 29;   
+    int num_output_additional = 90;
     
-    int num_samples = 1 + 8;          // 1 current + 4 next
+    int num_samples = 1 + 8;          // 1 current + 8 next
     float sample_timestep_inv = 30.0f;
 
     std::vector<std::string> track_keypoints_names = {
@@ -58,6 +63,10 @@ struct MocapTaskCfg : public BaseTaskCfg {
     int getNumHidden() const override{
         return num_hidden;
     }
+
+    int getNumOutputAdditional() const override{
+        return num_output_additional;
+    }
 };
 
 class MocapTask : public BaseTask {
@@ -72,13 +81,14 @@ public:
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void reset() override;
-    MocapResult getMocap();
     CustomTypes::Action getHandsAction(CustomTypes::Action& robotAction);
 
 private:
     MocapTaskCfg task_cfg_;
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_;
+    Eigen::VectorXf flags_;
+    bool flags_initialized_;
 
     std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;

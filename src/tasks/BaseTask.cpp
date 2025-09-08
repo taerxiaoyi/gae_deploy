@@ -18,6 +18,7 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
       task_cfg_(task_cfg),
       obDim(task_cfg->getNumObs()),
       acDim(task_cfg->getNumActions()), 
+      outputAdditionalDim(task_cfg->getNumOutputAdditional()),
       counter_(0), 
       start_(false) 
 {
@@ -73,7 +74,13 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   }
 
   // 2. 推理输出
-  action = engine_->predict(observation);
+  auto output = engine_->predict(observation);
+  action = output.head(acDim);
+
+  if (outputAdditionalDim > 0){
+    auto additionalState = output.tail(outputAdditionalDim);
+    processAdditionalState(additionalState);
+  }
   
   // 3. clip 动作到合理范围
   for (int i = 0; i < action.size(); ++i) {
@@ -101,15 +108,11 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   return robotAction;
 }
 
-void BaseTask::setVisualization(const std::vector<std::array<float, 3>>& vis) {
-  int N = vis.size();  
-  visualization_ = Eigen::MatrixXf::Zero(N, 3);
-  for (int i = 0; i < N; ++i) {
-      visualization_.row(i) = Eigen::Vector3f(vis[i][0], vis[i][1], vis[i][2]);
-  }
+void BaseTask::processAdditionalState(const Eigen::VectorXf& additionalState) {
+  visualization_ = additionalState;
 }
 
-const Eigen::MatrixXf& BaseTask::getVisualization() const{
+const Eigen::VectorXf& BaseTask::getVisualization() const{
   return visualization_;
 }
 

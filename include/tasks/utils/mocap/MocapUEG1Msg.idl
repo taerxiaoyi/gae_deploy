@@ -1,0 +1,8 @@
+module MocapUEG1Data{
+	struct MocapUEG1Msg{
+		float fps;
+		int64 timestamp;
+		float rot[4];
+		float xyz[45];
+	};
+};

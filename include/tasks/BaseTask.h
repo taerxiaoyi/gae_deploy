@@ -30,6 +30,7 @@ struct BaseTaskCfg {
     virtual int getNumActions() const = 0;
     virtual int getNumObs() const = 0;
     virtual int getNumHidden() const = 0;
+    virtual int getNumOutputAdditional() const = 0;
 };
 
 class BaseTask {
@@ -47,14 +48,14 @@ public:
     virtual void resolveObservation(const CustomTypes::RobotData& robotData);
     virtual void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) = 0;
     virtual void reset();
-    const Eigen::MatrixXf& getVisualization() const;
-    void setVisualization(const std::vector<std::array<float, 3>>& vis);
+    const Eigen::VectorXf& getVisualization() const;
+    void processAdditionalState(const Eigen::VectorXf& visualization);
     
 protected:
     virtual void resolveSelfObservation(const CustomTypes::RobotData& robotData);
     virtual void resolveTaskObservation(const CustomTypes::RobotData& robotData) = 0;
 
-    int obDim, acDim, handsDim;
+    int obDim, acDim, outputAdditionalDim, handsDim;
     std::string hands_type_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
     std::shared_ptr<const BaseTaskCfg> task_cfg_;
@@ -67,6 +68,6 @@ protected:
     Eigen::VectorXf action, actionPrev;
     std::shared_ptr<BasePolicyInferenceEngine> engine_;
 
-    Eigen::MatrixXf visualization_;
+    Eigen::VectorXf visualization_;
 };
 

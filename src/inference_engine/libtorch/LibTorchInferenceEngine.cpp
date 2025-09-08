@@ -73,7 +73,8 @@ Eigen::VectorXf LibTorchInferenceEngine::predict(const Eigen::VectorXf& observat
     // 安全方案：显式克隆，避免悬挂引用
     torch::Tensor output_tensor = acTorch.clone();  
     Eigen::VectorXf output = Eigen::Map<Eigen::VectorXf>(output_tensor.data_ptr<float>(), output_tensor.size(1));
-    Eigen::VectorXf action = output.head(acDim);
+    Eigen::VectorXf actionWithAdditonalState = output.head(acDim + outputAdditionalDim);
+    
     if (hiddenDim > 0)
         prev_hidden_state_ = output.tail(hiddenDim);
         
@@ -82,6 +83,6 @@ Eigen::VectorXf LibTorchInferenceEngine::predict(const Eigen::VectorXf& observat
     //         << ", action_dim = " << acDim
     //         << ", hidden_dim = " << hiddenDim);
 
-    return action;
+    return actionWithAdditonalState;
 }
 

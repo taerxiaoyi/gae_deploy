@@ -15,7 +15,8 @@ struct TeleopTaskCfg : public BaseTaskCfg {
     int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 
     int num_hidden = 5704;                    //  5704  = 31 x (94 + 90)
     int num_actions = 29;
-
+    int num_output_additional = 0;
+    
     int num_motions = 3;
     int num_samples = 1 + 8;
     float sample_timestep_inv = 30.0f;
@@ -58,6 +59,10 @@ struct TeleopTaskCfg : public BaseTaskCfg {
 
     int getNumHidden() const override{
         return num_hidden;
+    }
+    
+    int getNumOutputAdditional() const override{
+        return num_output_additional;
     }
 };
 

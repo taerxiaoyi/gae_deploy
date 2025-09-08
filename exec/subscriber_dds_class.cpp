@@ -29,24 +29,22 @@ int main(int argc, char** argv) {
     MocapMsgSubscriber subscriber(30.0f, 9, cfg);
 
     while (true) {
-        MocapData msg = subscriber.subscribe();
+        MocapUEG1Data_MocapUEG1Msg msg = subscriber.subscribe();
 
         std::cout << "======= Mocap Frame Received =======" << std::endl;
-        std::cout << "Teleop Obs (9x30x3): [";
-        for (int i = 0; i < 21; ++i)
-            std::cout << "[" << msg.teleop_obs[i][0] << ", "
-                            << msg.teleop_obs[i][1] << ", "
-                            << msg.teleop_obs[i][2] << "]"
-                    << (i < 20 ? ", " : "]\n");
-                    
-        std::cout << "Visualization (9x30x3): [";
-        for (int i = 0; i < 21; ++i)
-            std::cout << "[" << msg.visualization[i][0] << ", "
-                            << msg.visualization[i][1] << ", "
-                            << msg.visualization[i][2] << "]"
-                    << (i < 20 ? ", " : "]\n");
+        std::cout << "fps: ";
+        std::cout << msg.fps << std::endl;
 
-        dds_sleepfor(DDS_MSECS(50)); // 每秒采样一次
+        std::cout << "timestamp: ";
+        std::cout << msg.timestamp << std::endl;
+
+        std::cout << "rot (4): [";
+        for (int i = 0; i < 4; ++i) std::cout << msg.rot[i] << (i < 3 ? ", " : "]\n");
+
+        std::cout << "xyz (45): [";
+        for (int i = 0; i < 20; ++i) std::cout << msg.xyz[i] << (i < 19 ? ", " : "]\n");
+
+        dds_sleepfor(DDS_MSECS(50)); 
     }
 }
 

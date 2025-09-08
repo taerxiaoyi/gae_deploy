@@ -72,32 +72,18 @@ void BaseEnv::initState() {
     tauCmd.setZero(actuatorDim_); //	最终输出的控制力矩（全体）
 }
 
-void BaseEnv::warmUp(double seconds) {
-    RateLimiter controlTimer(1.0 / control_dt_, "warm up loop");
+void BaseEnv::warmUpOnce() {
+    // forward policy
+    if (state_machine_) {
+        state_machine_->step();
+    }
 
-    auto start_time = std::chrono::steady_clock::now();
-    while (isRunning()) {
-        auto now = std::chrono::steady_clock::now();
-        double elapsed = std::chrono::duration<double>(now - start_time).count();
-        if (elapsed >= seconds) {
-            break; // 只跑几秒钟
-        }
-
-        // == 状态机 step，正常观测/forward policy ==
-        if (state_machine_) {
-            state_machine_->step();
-        }
-
-        // == 获取 action，但不下发 ==
-        auto actionPtr = jointCMDBufferPtr_->GetData();
-        if (actionPtr) {
-            std::lock_guard<std::mutex> lock(action_lock_);
-            // warmup: 不 apply，或者 apply 全0
-            // const auto& cmd = *actionPtr;
-            // applyAction(cmd); 
-        }
-
-        controlTimer.wait();
+    // get action but not apply
+    auto actionPtr = jointCMDBufferPtr_->GetData();
+    if (actionPtr) {
+        std::lock_guard<std::mutex> lock(action_lock_);
+        // const auto& cmd = *actionPtr;
+        // applyAction(cmd); 
     }
 }
 

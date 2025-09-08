@@ -9,6 +9,7 @@ struct CmdTaskCfg : public BaseTaskCfg {
     
     int num_obs = 96;       // 93 + 3
     int num_actions = 29;
+    int num_output_additional = 0;
     int num_hidden = 2883;  // 32*93 + 3 - 96
 
     Eigen::Vector3f max_cmd = {0.8f, 0.5f, 1.57f};
@@ -32,6 +33,10 @@ struct CmdTaskCfg : public BaseTaskCfg {
 
     int getNumHidden() const override{
         return num_hidden;
+    }
+
+    int getNumOutputAdditional() const override{
+        return num_output_additional;
     }
 };
 

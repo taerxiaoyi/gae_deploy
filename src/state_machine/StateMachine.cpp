@@ -2,7 +2,6 @@
 #include <chrono>
 #include "state_machine/StateMachine.h"
 
-
 StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
                            torch::Device device,
                            const std::vector<std::pair<std::string, char>>& registers,
@@ -181,7 +180,7 @@ void StateMachine::packJointAction(){
   _jointCMDBuffer->SetData(cmd);
 }
 
-const Eigen::MatrixXf& StateMachine::getTaskVisualization() {
+const Eigen::VectorXf& StateMachine::getTaskVisualization() {
   std::lock_guard<std::mutex> lock(task_lock_);
   return tasks_[current_task_]->getVisualization();
 }

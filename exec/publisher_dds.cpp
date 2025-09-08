@@ -5,6 +5,7 @@
 #include "utility/cxxopts.hpp"
 #include "dds/dds.h"
 #include "tasks/utils/mocap/G1TeleopobsMsg.h"
+#include "tasks/utils/mocap/MocapUEG1Msg.h"
 #include "utility/tools.h"
 #define LOG_USE_COLOR 1
 #define LOG_USE_PREFIX 1
@@ -34,7 +35,7 @@ int main(int argc, char** argv) {
     }
 
     // 创建 Topic
-    dds_entity_t topic = dds_create_topic(participant, &G1TeleopobsMsg_desc, "G1TeleopobsTopic", NULL, NULL);
+    dds_entity_t topic = dds_create_topic(participant, &MocapUEG1Data_MocapUEG1Msg_desc, cfg->mocap_ue5_topic.c_str(), NULL, NULL);
     if (topic < 0) {
         FRC_ERROR("Failed to create topic\n");
         return -1;
@@ -51,22 +52,14 @@ int main(int argc, char** argv) {
         return -1;
     }
 
-    // 等待读者
-    // dds_set_status_mask(writer, DDS_PUBLICATION_MATCHED_STATUS);
-    // uint32_t status = 0;
-    // while (!(status & DDS_PUBLICATION_MATCHED_STATUS)) {
-    //     dds_get_status_changes(writer, &status);
-    //     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    // }
-
     // 构造消息
-    G1TeleopobsMsg msg = {0};
-    for (int i = 0; i < 810; ++i) {
-        msg.teleop_obs[i] = 0.1f * i;
+    MocapUEG1Data_MocapUEG1Msg msg = {0};
+    for (int i = 0; i < 45; ++i) {
+        msg.xyz[i] = 0.1f * i;
     }
 
-    for (int i = 0; i < 90; ++i) {
-        msg.visualization[i] = 0.1f * i;
+    for (int i = 0; i < 4; ++i) {
+        msg.rot[i] = 0.1f * i;
     }
 
     int j = 0;

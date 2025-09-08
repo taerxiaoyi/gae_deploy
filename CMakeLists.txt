@@ -189,8 +189,8 @@ target_link_libraries(g1 ${COMMON_LIBS})
 add_executable(subscriber_class exec/subscriber_dds_class.cpp ${SRC_FILES})
 target_link_libraries(subscriber_class ${COMMON_LIBS})
 
-# add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
-# target_link_libraries(publisher ${COMMON_LIBS})
+add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
+target_link_libraries(publisher ${COMMON_LIBS})
 
 # add_executable(subscriber_visualization exec/subscriber_visualization.cpp ${SRC_FILES})
 # target_link_libraries(subscriber_visualization ${COMMON_LIBS})

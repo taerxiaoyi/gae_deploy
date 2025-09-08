@@ -34,7 +34,7 @@ public:
     void setInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener; }
     std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return _robotStatusBuffer;}
     std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return _jointCMDBuffer;}
-    const Eigen::MatrixXf& getTaskVisualization();
+    const Eigen::VectorXf& getTaskVisualization();
     
 protected:
     void getRawObs();

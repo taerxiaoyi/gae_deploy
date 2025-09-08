@@ -105,12 +105,17 @@ void G1Sim2RealEnv::waitForLowState() {
 
 void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
   const LowState_& msg = *(const LowState_ *)message;
+
   // CRC verify
   if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
     FRC_ERROR("[G1Sim2RealEnv.LowStateHgHandler] CRC Error");
+    std::exit(1);
     return;
   }
   
+  // update receive time
+  last_msg_time_ = std::chrono::steady_clock::now();
+
   // update mode machine
   if (mode_machine_ != msg.mode_machine()) { 
     if (mode_machine_ == 0) FRC_INFO("[G1Sim2RealEnv.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
@@ -210,7 +215,7 @@ void G1Sim2RealEnv::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd
 
 void G1Sim2RealEnv::zeroTorqueState() {
   FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] Enter zero torque state.");
-  FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] Waiting for the start signal...");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] Waiting for the start signal...");
   Timer zeroTorqueStateTimer(control_dt_);
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
@@ -287,8 +292,8 @@ void G1Sim2RealEnv::moveToDefaultPos() {
 }
 
 void G1Sim2RealEnv::defaultPosState() {
-  FRC_INFO("[G1Sim2RealEnv.defaultPosState] Enter default pos state.");
-  FRC_INFO("[G1Sim2RealEnv.defaultPosState] Waiting for the Button A signal...");
+  FRC_INFO("[G1Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] Waiting for the Button A signal...");
 
   Timer defaultPosStateTimer(control_dt_);
 
@@ -306,17 +311,29 @@ void G1Sim2RealEnv::defaultPosState() {
       low_cmd_.motor_cmd()[motor_idx].tau() = 0;
     }
     sendCmd(low_cmd_);
+    warmUpOnce();
     defaultPosStateTimer.wait();
   }
 }
 
 bool G1Sim2RealEnv::isRunning() const {
-    if (listenerPtr_ && listenerPtr_->gamepad_.select.pressed == 1) {
-        FRC_INFO("[G1Sim2RealEnv] Emergency Stop!");
-        FRC_INFO("[G1Sim2RealEnv.run] Emergency Stop! at " << run_count << "count");
-        return false;
-    }
-    return running_;
+  // 1. 手柄急停
+  if (listenerPtr_ && listenerPtr_->gamepad_.select.pressed == 1) {
+      FRC_INFO("[G1Sim2RealEnv.isRunning] Emergency Stop!");
+      FRC_INFO("[G1Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
+      return false;
+  }
+
+  // 2. 机器人掉线 watchdog
+  auto now = std::chrono::steady_clock::now();
+  auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_msg_time_).count();
+
+  if (elapsed > 1000) { // 超过 1 秒没消息 → 判定掉线
+      FRC_ERROR("[G1Sim2RealEnv.isRunning] Robot may be disconnected (LowState timeout)!");
+      return false;
+  }
+
+  return running_;
 }
 
 void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
@@ -378,18 +395,10 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
   }
 
   // 获取可视化数据
-  auto visualization = state_machine_->getTaskVisualization();
-  if (visualization.rows() > 0) {
-    keypoints_msg_ = {0};
-    for (int i = 0; i < 90; ++i) keypoints_msg_.keypoints[i] = 0.0f;
-    int idx = 0;
-    for (int i = 0; i < visualization.rows(); ++i) {
-        for (int j = 0; j < visualization.cols(); ++j) {
-            if (idx >= 90) break;
-            keypoints_msg_.keypoints[idx++] = visualization(i, j);
-        }
-    }
-    // 发布消息
+  Eigen::VectorXf visualization = state_machine_->getTaskVisualization();
+  // FRC_HIGHLIGHT(visualization.transpose());
+  if (visualization.size() == 90) {
+    Eigen::Map<Eigen::VectorXf>(keypoints_msg_.keypoints, 90) = visualization;
     int rc = dds_write(keypoints_publisher_, &keypoints_msg_);
     if (rc < 0) {
       FRC_WARN("[G1Sim2RealEnv.applyAction] Failed to write DDS visualization message");
@@ -400,3 +409,4 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
 void G1Sim2RealEnv::run() {
   runControlLoop();
 }
+

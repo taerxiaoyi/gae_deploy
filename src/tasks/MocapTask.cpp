@@ -72,6 +72,9 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
         }
     }
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
+
+    // 5. initialize flags vector 
+    flags_ = Eigen::VectorXf::Zero(task_cfg_.num_flags);
 }
 
 void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -80,146 +83,82 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
 
 void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
-    // add heading 
+
+    // 1. compute heading
     float heading = tools::getHeadingFromQuat(raw_obs.root_rot);
     float scaled_heading = heading * task_cfg_.self_obs_scale.at("heading");
 
-    for (int i = observation.size() - 1; i > 0; --i){
-        observation(i) = observation(i -1);
+    int shift_len = flags_.size() + 1; // N flags + 1 heading
+
+    // 2. shift existing observation backwards by shift_len
+    for (int i = observation.size() - 1; i >= shift_len; --i) {
+        observation(i) = observation(i - shift_len);
     }
-    
-    observation(0) = scaled_heading;
+
+    // 3. insert flags
+    for (int j = 0; j < flags_.size(); ++j) {
+        observation(j) = flags_(j);
+    }
+
+    // 4. insert heading after flags
+    observation(flags_.size()) = scaled_heading;
+
+    // 5. append root_rot
+    observation.segment(flags_.size() + 1 + 93, raw_obs.root_rot.size()) = raw_obs.root_rot;
+
+    // 6. change flags value after first time call
+    if(!flags_initialized_){
+        flags_.setOnes();
+        flags_initialized_ = true;
+    }
 }
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
-    int self_obs_len = 93 + 1;
+    // Length of self observation 
+    int self_obs_len = flags_.size() + 1 + 93 + raw_obs.root_rot.size();
+
+    // 1. Receive mocap message from subscriber
+    auto msg = mocap_receiver_->subscribe();
+
+    // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
+    Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
+
+    // 4. Create stickman matrix (30x3), initialized with zeros
+    // g1_stickman = (30,3) row-major zeros
+    Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> g1_stickman =
+        Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>::Zero(30, 3);
+
+    // 5. Copy selected rows from xyz into g1_stickman
+    std::vector<int> dst_idx = {0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29};
+    std::vector<int> src_idx = {0, 2, 3, 6, 7, 9, 10, 11, 12, 13, 14};
+
+    for (size_t i = 0; i < dst_idx.size(); ++i) {
+        g1_stickman.row(dst_idx[i]) = xyz.row(src_idx[i]);
+    }
     
-    MocapData mocap = mocap_receiver_->subscribe();
-    const auto& cache = mocap.teleop_obs;
+    // 6. Flatten g1_stickman (30x3 -> 90) into a vector
+    Eigen::VectorXf stickman_flat = Eigen::Map<
+        Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>
+    >(
+        g1_stickman.data(), g1_stickman.rows() * g1_stickman.cols(), 1
+    );
 
-    setVisualization(mocap.visualization);
-  
-    // 3. 构造 task_obs（当前帧）
-    Eigen::VectorXf task_obs(cache[0].size());
-    for (size_t i = 0; i < cache[0].size(); ++i) {
-        task_obs[i] = cache[0][i];
-    }
-
-    // 4. 构造 task_next_obs（剩下 task_cfg_.num_samples - 1 帧）
-    Eigen::VectorXf task_next_obs((task_cfg_.num_samples - 1) * cache[0].size());
-    for (int i = 1; i < task_cfg_.num_samples; ++i) {
-        for (size_t j = 0; j < cache[i].size(); ++j) {
-            task_next_obs[(i - 1) * cache[i].size() + j] = cache[i][j];
-        }
-    }
-
-    // 5. 总长度检查
+    // 7. Dimension check: self_obs + stickman + mask = total observation length
     int expected_len = observation.size();
-    int actual_len = self_obs_len + task_obs.size() + task_next_obs.size() + mask_.size();
+    int actual_len = self_obs_len + stickman_flat.size() + mask_.size();
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
-            "[MocapTask.resolveObservation] Observation dimension mismatch! "
+            "[MocapTask.resolveTaskObservation] Observation dimension mismatch! "
             "Expected = " + std::to_string(expected_len) +
             ", Actual = " + std::to_string(actual_len) +
             " | self_obs = " + std::to_string(self_obs_len) +
-            ", task_obs = " + std::to_string(task_obs.size()) +
-            ", task_next_obs = " + std::to_string(task_next_obs.size()) +
+            ", stickman = " + std::to_string(stickman_flat.size()) +
             ", mask = " + std::to_string(mask_.size()));
     }
 
-    // 6. 填充 observation
-    // observation.head(self_obs_len) = observation_self_; // 来自 resolveSelfObservation()
-    observation.segment(self_obs_len, task_obs.size()) = task_obs;
-    observation.segment(self_obs_len + task_obs.size(), task_next_obs.size()) = task_next_obs;
+    observation.segment(self_obs_len, stickman_flat.size()) = stickman_flat;
     observation.tail(mask_.size()) = mask_;
-}
-
-MocapResult MocapTask::getMocap() {
-    MocapData mocap_data = mocap_receiver_->subscribe();
-    const auto& key_points_data = mocap_data.key_points;
-
-    int num_samples = task_cfg_.num_samples;
-    int num_keypoints = 30;
-    int track_num = track_keypoints_indices_.size();
-
-    Eigen::MatrixXf mocap_state = Eigen::MatrixXf::Zero(num_samples, num_keypoints * 3);
-
-    for(int t = 0; t < num_samples; ++t){
-        for (size_t j = 0; j < track_num; ++j){
-            int idx = track_keypoints_indices_(j);
-            const auto& kp = key_points_data[t][j];
-            mocap_state(t, idx * 3 + 0) = kp[0];
-            mocap_state(t, idx * 3 + 1) = kp[1];
-            mocap_state(t, idx * 3 + 2) = kp[2];
-        }
-    }
-
-    Eigen::VectorXf damping(num_samples -1);
-    for (int i = 0; i < num_samples - 1; ++i){
-        damping(i) = static_cast<float>(i + 1);
-    }
-
-    float dt = 1.0f / task_cfg_.sample_timestep_inv;
-    Eigen::MatrixXf teleop_obs_eigen = tools::compute_teleop_observation(mocap_state, damping, dt);
-
-    // 构建结果
-    MocapResult result;
-
-    // motion_state: [T][90]
-    result.motion_state.resize(num_samples);
-    for (int t = 0; t < num_samples; ++t) {
-        result.motion_state[t].resize(num_keypoints * 3);
-        for (int j = 0; j < num_keypoints * 3; ++j) {
-            result.motion_state[t][j] = mocap_state(t, j);
-        }
-    }
-
-    // teleop_obs: [T-1][D]
-    int obs_time = teleop_obs_eigen.rows();  // T-1
-    int obs_dim  = teleop_obs_eigen.cols();  // D
-    result.teleop_obs.resize(obs_time);
-    for (int t = 0; t < obs_time; ++t) {
-        result.teleop_obs[t].resize(obs_dim);
-        for (int d = 0; d < obs_dim; ++d) {
-            result.teleop_obs[t][d] = teleop_obs_eigen(t, d);
-        }
-    }
-
-    // 3 get visualization
-    result.visualization = mocap_data.visualization;
-
-    // sanity check: compare with subscribed teleop_obs
-    int T = result.teleop_obs.size();       // T-1
-    int D = result.teleop_obs[0].size();    // D
-
-    const auto& ref = mocap_data.teleop_obs;  // T rows of 90-dim
-
-    bool mismatch_found = false;
-
-    if (ref.size() != T) {
-        FRC_ERROR("[MocapTask.getMocap] teleop_obs length mismatch: expected " << T << ", got " << ref.size());
-        mismatch_found = true;
-    } else {
-        for (int t = 0; t < T; ++t) {
-            for (int d = 0; d < D; ++d) {
-                float a = result.teleop_obs[t][d];
-                float b = ref[t][d];
-                if (std::abs(a - b) > 1e-3f) {
-                    FRC_ERROR("[MocapTask.getMocap] Mismatch at t=" << t << ", d=" << d << " | a=" << a << ", b=" << b);
-                    mismatch_found = true;
-                    break;
-                }
-            }
-            if (mismatch_found) break;
-        }
-    }
-    
-    if (mismatch_found) {
-        throw std::runtime_error("[MocapTask.getMocap] Mismatched in teleop observation data.");
-    }
-
-    return result;
 }
 
 CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData){

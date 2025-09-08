@@ -11,6 +11,7 @@ BasePolicyInferenceEngine::BasePolicyInferenceEngine(std::shared_ptr<const BaseR
   obDim(task_cfg->getNumObs()),
   acDim(task_cfg->getNumActions()),
   hiddenDim(task_cfg->getNumHidden()),
+  outputAdditionalDim(task_cfg->getNumOutputAdditional()),
   policy_path_(task_cfg->getPolicyPath()),
   engine_path_(task_cfg->getEnginePath()),
   precision_str_(precision)
@@ -21,7 +22,6 @@ BasePolicyInferenceEngine::BasePolicyInferenceEngine(std::shared_ptr<const BaseR
 }
 
 void BasePolicyInferenceEngine::reset(const std::string& method_name){
-    // 重置 C++ 侧隐藏状态缓存
     if (hiddenDim > 0){
       prev_hidden_state_.setZero();  
     }
