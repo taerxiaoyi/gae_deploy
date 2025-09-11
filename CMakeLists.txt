@@ -73,11 +73,11 @@ else()
     color_message(STATUS cyan "[INFO] AddressSanitizer disabled (enable with -DENABLE_ASAN=ON)")
 endif()
 
-set(CMAKE_PREFIX_PATH $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})      # Add libtorch path
-set(MUJOCO_DIR ${CMAKE_SOURCE_DIR}/library/mujoco)                  # Set Mujoco path
-set(UNITREE_SDK2_DIR ${CMAKE_SOURCE_DIR}/library/unitree_sdk2)      # Set Unitree SDK pathz
-set(TENSORRT_DIR $ENV{TENSORRT_DIR})                                # Set TensorRT path
-set(CUDA_DIR $ENV{CUDA_DIR})                                        # Set CUDA path
+set(CMAKE_PREFIX_PATH $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})                                              # Add libtorch path
+set(MUJOCO_DIR ${CMAKE_SOURCE_DIR}/library/robot_shared/library/mujoco)                                     # Set Mujoco path
+set(UNITREE_SDK2_DIR ${CMAKE_SOURCE_DIR}/library/robot_shared/library/unitree_sdk2)                         # Set Unitree SDK pathz
+set(TENSORRT_DIR $ENV{TENSORRT_DIR})                                                                        # Set TensorRT path
+set(CUDA_DIR $ENV{CUDA_DIR})                                                                                # Set CUDA path
 
 color_message(STATUS cyan "[INFO] LIBTORCH_DIR: $ENV{LIBTORCH_DIR}")
 
@@ -118,7 +118,8 @@ include_directories(
     ${GLFW_INCLUDE_DIRS}
     ${CMAKE_SOURCE_DIR}/include
     ${CMAKE_SOURCE_DIR}/exec
-    ${CMAKE_SOURCE_DIR}/library
+    ${CMAKE_SOURCE_DIR}/library/robot_shared/library
+    ${CMAKE_SOURCE_DIR}/library/robot_shared/include
 )
 
 # 链接库目录
