@@ -38,6 +38,16 @@ function(color_message TYPE COLOR TEXT)
     message(${TYPE} "${COLOR_CODE}${TEXT}${RESET}")
 endfunction()
 
+# === AddressSanitizer 选项（默认关闭）===
+option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
+if (ENABLE_ASAN)
+    color_message(STATUS cyan "[INFO] AddressSanitizer enabled")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -g -O1")
+    set(CMAKE_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -fsanitize=address")
+else()
+    color_message(STATUS cyan "[INFO] AddressSanitizer disabled (enable with -DENABLE_ASAN=ON)")
+endif()
+
 # ========== 平台识别与 Unitree SDK 设置（仅限 macOS / Linux） ==========
 if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
     set(CURRENT_PLATFORM "macos")
@@ -63,23 +73,18 @@ color_message(STATUS cyan "[INFO] System: ${CMAKE_SYSTEM_NAME}")
 color_message(STATUS cyan "[INFO] Detected platform: ${CURRENT_PLATFORM}")
 color_message(STATUS cyan "[INFO] USE_UNITREE_SDK: ${USE_UNITREE_SDK}")
 
-# === AddressSanitizer 选项（默认关闭）===
-option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
-if (ENABLE_ASAN)
-    color_message(STATUS cyan "[INFO] AddressSanitizer enabled")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -g -O1")
-    set(CMAKE_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -fsanitize=address")
-else()
-    color_message(STATUS cyan "[INFO] AddressSanitizer disabled (enable with -DENABLE_ASAN=ON)")
-endif()
-
-set(CMAKE_PREFIX_PATH $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})                                              # Add libtorch path
-set(MUJOCO_DIR ${CMAKE_SOURCE_DIR}/library/robot_shared/library/mujoco)                                     # Set Mujoco path
-set(UNITREE_SDK2_DIR ${CMAKE_SOURCE_DIR}/library/robot_shared/library/unitree_sdk2)                         # Set Unitree SDK pathz
-set(TENSORRT_DIR $ENV{TENSORRT_DIR})                                                                        # Set TensorRT path
-set(CUDA_DIR $ENV{CUDA_DIR})                                                                                # Set CUDA path
+set(CMAKE_PREFIX_PATH   $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})                           # Add libtorch path
+set(ROBOT_SHARED_DIR    ${CMAKE_SOURCE_DIR}/library/robot_shared)                        # Set robot_shared path
+set(MUJOCO_DIR          ${ROBOT_SHARED_DIR}/library/mujoco)                              # Set Mujoco path
+set(UNITREE_SDK2_DIR    ${ROBOT_SHARED_DIR}/library/unitree_sdk2)                        # Set Unitree SDK path
+set(WESTLAKE_SDK        ${ROBOT_SHARED_DIR}/library/wlrobot_cyclone_sdk)                 # Set Westlake Cyclone DDS SDK path             
+set(TENSORRT_DIR        $ENV{TENSORRT_DIR})                                              # Set TensorRT path
+set(CUDA_DIR            $ENV{CUDA_DIR})                                                  # Set CUDA path
 
 color_message(STATUS cyan "[INFO] LIBTORCH_DIR: $ENV{LIBTORCH_DIR}")
+color_message(STATUS cyan "[INFO] MUJOCO_DIR: ${UNITREE_SDK2_DIR}")
+color_message(STATUS cyan "[INFO] UNITREE_SDK2_DIR: ${UNITREE_SDK2_DIR}")
+color_message(STATUS cyan "[INFO] WESTLAKE_SDK: ${WESTLAKE_SDK}")
 
 # 根据 TENSORRT_DIR 是否存在自动判断是否使用 TensorRT
 if(DEFINED TENSORRT_DIR)
@@ -120,6 +125,7 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/exec
     ${CMAKE_SOURCE_DIR}/library/robot_shared/library
     ${CMAKE_SOURCE_DIR}/library/robot_shared/include
+    ${WESTLAKE_SDK}/include
 )
 
 # 链接库目录
@@ -184,14 +190,14 @@ target_link_libraries(g1 ${COMMON_LIBS})
 #     # target_link_libraries(check_G1Robot_input ${COMMON_LIBS})
 # endif()
 
-# add_executable(subscriber exec/subscriber_dds.cpp ${SRC_FILES})
-# target_link_libraries(subscriber ${COMMON_LIBS})
+add_executable(subscriber exec/subscriber_dds.cpp ${SRC_FILES})
+target_link_libraries(subscriber ${COMMON_LIBS})
 
 add_executable(subscriber_class exec/subscriber_dds_class.cpp ${SRC_FILES})
 target_link_libraries(subscriber_class ${COMMON_LIBS})
 
-# add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
-# target_link_libraries(publisher ${COMMON_LIBS})
+add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
+target_link_libraries(publisher ${COMMON_LIBS})
 
 # add_executable(subscriber_visualization exec/subscriber_visualization.cpp ${SRC_FILES})
 # target_link_libraries(subscriber_visualization ${COMMON_LIBS})

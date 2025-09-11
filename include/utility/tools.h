@@ -1,6 +1,7 @@
 // utility/tools.h
 #pragma once
 #include <Eigen/Dense>
+#include <cmath>
 #include <memory>
 #include "config/EmanRobotConfig.h"
 #include "config/UnitreeRobotConfig.h"
