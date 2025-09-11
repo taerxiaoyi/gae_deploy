@@ -26,7 +26,7 @@ BasePolicyInferenceEngine::BasePolicyInferenceEngine(std::shared_ptr<const BaseR
 
 void BasePolicyInferenceEngine::reset(const std::string& method_name){
     if (hiddenDim > 0){
-      prev_hidden_state_.setZero();  
+      prev_hidden_state_(3) = 1; // 初始化四元数 w=1
+      FRC_INFO("[BasePolicyInferenceEngine.reset] rev_hidden_state_ initialized with fournion w=1");
     }
-    FRC_INFO("[BasePolicyInferenceEngine.reset] prev_hidden_state_ setting zero!");
 }

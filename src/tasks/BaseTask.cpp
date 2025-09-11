@@ -32,8 +32,8 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                                                    task_cfg,
                                                    device,
                                                    precision);
-    // engine_->warmUp();
-    // engine_->reset("reset_hist_buffer");
+    engine_->warmUp();
+    engine_->reset("reset_hist_buffer");
     FRC_HIGHLIGHT("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
   } catch (const std::exception &e) {
       FRC_ERROR("[BaseTask.Const] Failed to create inference engine: " << e.what());
