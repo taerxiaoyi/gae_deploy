@@ -18,6 +18,9 @@ BasePolicyInferenceEngine::BasePolicyInferenceEngine(std::shared_ptr<const BaseR
 {
   if (hiddenDim > 0) {
     prev_hidden_state_ = Eigen::VectorXf::Zero(hiddenDim);
+    prev_hidden_state_(3) = 1; // 初始化四元数 w=1
+    // FRC_HIGHLIGHT(prev_hidden_state_.transpose());
+    FRC_HIGHLIGHT("[BasePolicyInferenceEngine.Const] prev_hidden_state_ initialized with fournion w=1");
   }
 }
 
