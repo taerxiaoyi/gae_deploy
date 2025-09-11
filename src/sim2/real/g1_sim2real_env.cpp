@@ -74,25 +74,9 @@ void G1Sim2RealEnv::initWorld() {
   }
 
   // create keypoints visualization publisher
-  {
-    dds_entity_t dds_participant_ = dds_create_participant(cfg_->mocap_domain_id, NULL, NULL);
-    if (dds_participant_ < 0) {
-        FRC_ERROR("[G1Sim2RealEnv.Const] Failed to create DDS participant");
-        throw std::invalid_argument("Failed to create DDS participant");
-    }
-
-    dds_entity_t dds_topic_ = dds_create_topic(dds_participant_, &mujoco_visualization_KeypointsMsg_desc, cfg_->mujoco_keypoints_topic.c_str(), NULL, NULL);
-    if (dds_topic_ < 0) {
-        FRC_ERROR("[G1Sim2RealEnv.Const] Failed to create DDS topic");
-        throw std::invalid_argument("Failed to create DDS participant");
-    }
-
-    keypoints_publisher_ = dds_create_writer(dds_participant_, dds_topic_, NULL, NULL);
-    if (keypoints_publisher_ < 0) {
-        FRC_ERROR("[G1Sim2RealEnv.Const] Failed to create DDS writer");
-        throw std::invalid_argument("Failed to create DDS participant");
-    }
-  }
+  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id); 
+  keypoints_publisher_ = std::make_unique<custom::ChannelPublisher<mujoco_visualization_KeypointsMsg>>(cfg_->mujoco_keypoints_topic, &mujoco_visualization_KeypointsMsg_desc);
+  keypoints_publisher_->InitChannel();
 }
 
 void G1Sim2RealEnv::waitForLowState() {
@@ -400,10 +384,7 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
   // FRC_HIGHLIGHT(visualization.transpose());
   if (visualization.size() == 90) {
     Eigen::Map<Eigen::VectorXf>(keypoints_msg_.keypoints, 90) = visualization;
-    int rc = dds_write(keypoints_publisher_, &keypoints_msg_);
-    if (rc < 0) {
-      FRC_WARN("[G1Sim2RealEnv.applyAction] Failed to write DDS visualization message");
-    }
+    keypoints_publisher_->Write(keypoints_msg_);
   }
 }
 

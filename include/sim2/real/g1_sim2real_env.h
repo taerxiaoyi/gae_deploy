@@ -7,6 +7,8 @@
 // unitree related
 #include "utility/real/unitree_tools.h"
 
+#include <wlrobot/robot/channel/channel_publisher.hpp>
+namespace custom = wlrobot::robot::channel;
 
 class G1Sim2RealEnv : public BaseEnv {
 public:
@@ -56,8 +58,8 @@ private:
   std::unique_ptr<ChannelSubscriber<HandCmd_>> rightHandstate_subscriber_;         // subscriber
 
   // visualization 
-  dds_entity_t keypoints_publisher_; 
   mujoco_visualization_KeypointsMsg keypoints_msg_;
+  std::unique_ptr<custom::ChannelPublisher<mujoco_visualization_KeypointsMsg>> keypoints_publisher_; 
 
   // check connection
   std::chrono::steady_clock::time_point last_msg_time_{std::chrono::steady_clock::now()};
