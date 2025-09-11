@@ -82,7 +82,7 @@ set(CUDA_DIR $ENV{CUDA_DIR})                                                    
 color_message(STATUS cyan "[INFO] LIBTORCH_DIR: $ENV{LIBTORCH_DIR}")
 
 # 根据 TENSORRT_DIR 是否存在自动判断是否使用 TensorRT
-if(DEFINED TENSORRT_DIR AND EXISTS "${TENSORRT_DIR}/lib")
+if(DEFINED TENSORRT_DIR)
     set(USE_TENSORRT ON)
     add_definitions(-DUSE_TENSORRT)
     color_message(STATUS cyan "[INFO] USE_TENSORRT: ${USE_TENSORRT} (${TENSORRT_DIR})")
@@ -190,8 +190,8 @@ target_link_libraries(g1 ${COMMON_LIBS})
 add_executable(subscriber_class exec/subscriber_dds_class.cpp ${SRC_FILES})
 target_link_libraries(subscriber_class ${COMMON_LIBS})
 
-add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
-target_link_libraries(publisher ${COMMON_LIBS})
+# add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
+# target_link_libraries(publisher ${COMMON_LIBS})
 
 # add_executable(subscriber_visualization exec/subscriber_visualization.cpp ${SRC_FILES})
 # target_link_libraries(subscriber_visualization ${COMMON_LIBS})
