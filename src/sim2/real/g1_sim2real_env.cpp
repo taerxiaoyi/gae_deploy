@@ -113,19 +113,18 @@ void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
     return;
   }
   
-  // update receive time
+  // update lowstate receive time
   last_msg_time_ = std::chrono::steady_clock::now();
 
   // update mode machine
   if (mode_machine_ != msg.mode_machine()) { 
-    if (mode_machine_ == 0) FRC_INFO("[G1Sim2RealEnv.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
+    if (mode_machine_ == 0) FRC_HIGHLIGHT("[G1Sim2RealEnv.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
     mode_machine_ = msg.mode_machine(); 
   }
   
-  // update gamepad
+  // update unitree gamepad
   if (listenerPtr_) {
-    memcpy(listenerPtr_->rx_.buff, &msg.wireless_remote()[0], 40);
-    listenerPtr_->gamepad_.update(listenerPtr_->rx_.RF_RX);
+    listenerPtr_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
   }
   
   low_state_buffer_.SetData(msg);
@@ -220,9 +219,10 @@ void G1Sim2RealEnv::zeroTorqueState() {
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
     unitree_tools::create_zero_cmd(low_cmd_);  
-    sendCmd(low_cmd_);        
+    sendCmd(low_cmd_);
     zeroTorqueStateTimer.wait();
   }
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] Start signal received.");
 }
 
 void G1Sim2RealEnv::moveToDefaultPos() {
@@ -314,6 +314,7 @@ void G1Sim2RealEnv::defaultPosState() {
     warmUpOnce();
     defaultPosStateTimer.wait();
   }
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] Button A signal received.");
 }
 
 bool G1Sim2RealEnv::isRunning() const {

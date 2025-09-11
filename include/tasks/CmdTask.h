@@ -47,7 +47,9 @@ public:
             const std::string& hands_type,
             const std::string& inference_engine_type,
             const std::string& precision);
-    void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
+    void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;    
+    void resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) override;
+
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void reset() override;

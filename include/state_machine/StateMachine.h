@@ -29,6 +29,7 @@ public:
                      const std::string& precision);
                      
     void handleKeyboardInput(char c);
+    void handleGamepadInput(const unitree::common::Gamepad& gamepad);
     void step();
     
     void setInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener; }

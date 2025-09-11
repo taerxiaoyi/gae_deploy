@@ -58,6 +58,12 @@ void TeleopTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotDat
     FRC_INFO("[TeleopTask.resolveKeyboardInput] TeleopTask motion_id: " << motion_id_);   
 }
 
+void TeleopTask::resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) {
+    if(gamepad.start.pressed){
+        FRC_INFO("[TeleopTask.resolveGamepadInput] Gamepad start pressed!");
+    }
+}
+
 void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
     // add heading 

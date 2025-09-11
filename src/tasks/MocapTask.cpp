@@ -1,7 +1,5 @@
 // tasks/MocapTask.cpp
 #include "tasks/MocapTask.h"
-#include "utility/logger.h"
-#include "utility/tools.h"
 
 MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
                      torch::Device device,
@@ -81,6 +79,25 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
     FRC_INFO("[MocapTask.resolveKeyboardInput] Key pressed: " << key);
 }
 
+void MocapTask::resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) {
+//   if(gamepad.A.on_press && !flags_initialized_){
+//        // change flags value when button A first timec on press
+//        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] Gamepad A on press, So set flags to ones!");
+//        flags_.setOnes();
+//        flags_initialized_ = true;
+//    }
+
+    if(gamepad.X.on_press){
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] Gamepad X on press, set flags to zeros!");
+        flags_.setZero();
+    }
+
+    if(gamepad.X.on_release){
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] Gamepad X on release, set flags to ones!");
+        flags_.setOnes();
+    }
+}
+
 void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
 
@@ -105,12 +122,6 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 
     // 5. append root_rot
     observation.segment(flags_.size() + 1 + 93, raw_obs.root_rot.size()) = raw_obs.root_rot;
-
-    // 6. change flags value after first time call
-    if(!flags_initialized_){
-        flags_.setOnes();
-        flags_initialized_ = true;
-    }
 }
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {

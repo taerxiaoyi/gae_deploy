@@ -6,7 +6,12 @@
 #include <unordered_map>
 #include <torch/torch.h>
 #include "types/CustomTypes.h"
+#include "types/cpp_types.h"
 #include "config/BaseRobotConfig.h" 
+#include "hardware/listener.h"
+#include "utility/logger.h"
+#include "utility/tools.h"
+
 // #include "inference_engine/BasePolicyInferenceEngine.h"
 
 class BasePolicyInferenceEngine;
@@ -47,6 +52,7 @@ public:
     
     virtual void resolveObservation(const CustomTypes::RobotData& robotData);
     virtual void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) = 0;
+    virtual void resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) = 0;
     virtual void reset();
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);

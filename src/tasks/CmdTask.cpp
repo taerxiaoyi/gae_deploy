@@ -1,8 +1,5 @@
 // tasks/CmdTask.cpp
 #include "tasks/CmdTask.h"
-#include "utility/logger.h"
-#include "utility/tools.h"
-#include "types/cpp_types.h"
 
 CmdTask::CmdTask(std::shared_ptr<const BaseRobotConfig> cfg,
                  torch::Device device,
@@ -54,6 +51,12 @@ void CmdTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) 
     }
 
     FRC_INFO("[CmdTask.resolveKeyboardInput] Cmd state = " << cmd_states_.transpose());
+}
+
+void CmdTask::resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) {
+    if(gamepad.start.pressed){
+        FRC_INFO("[CmdTask.resolveGamepadInput] Gamepad start pressed!");
+    }
 }
 
 void CmdTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {

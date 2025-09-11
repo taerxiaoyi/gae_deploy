@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstring>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -20,22 +21,36 @@ class Listener {
   char getKeyboardInput() const { return keyboard_input_.load(); }
   void clearKeyboardInput() { keyboard_input_.store('\0'); }
 
-  // 注册键盘回调
+  // register keyboard callback
   void setKeyboardCallback(std::function<void(char)> cb) {
     key_callback_ = std::move(cb);
   }
 
-  // unitree official remote control
+  // register unitree gamepad callback
+  void setGamepadCallback(std::function<void(const unitree::common::Gamepad&)> cb) {
+    gamepad_callback_ = std::move(cb);
+  }
+
+  // update unitree gamepad value 
+  void updateGamepadFromLowState(const uint8_t* buf, size_t len) {
+    memcpy(rx_.buff, buf, len);
+    gamepad_.update(rx_.RF_RX);
+
+    if(gamepad_callback_) gamepad_callback_(gamepad_);
+  }
+
+    // unitree official remote control
   unitree::common::Gamepad gamepad_;
   unitree::common::REMOTE_DATA_RX rx_;
 
  private:
-  void listenKeyboard();  // 监听线程主函数
+  void listenKeyboard();  // keyboard listening loop
 
   std::atomic<bool> isRunning_{false};
   std::atomic<char> keyboard_input_ = {'\0'};
   std::thread keyboard_thread_;
 
   std::function<void(char)> key_callback_;
+  std::function<void(const unitree::common::Gamepad&)> gamepad_callback_;
 };
 

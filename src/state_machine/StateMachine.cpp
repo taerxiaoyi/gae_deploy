@@ -68,6 +68,9 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
 }
 
 void StateMachine::handleKeyboardInput(char c) {
+  if (c == '\0') {
+    return;
+  }
   // 1. Switch to specific task by key
   for (const auto& [task_name, key] : task_key_map_) {
     if (c == key) {
@@ -101,28 +104,53 @@ void StateMachine::handleKeyboardInput(char c) {
     }
     return;
   }
+
+  // 3. Current task handles other keys
+  if (c != '\0') {
+    std::lock_guard<std::mutex> lock(task_lock_);
+    FRC_INFO("[StateMachine.handleKeyboardInput] Current Task: " << current_task_);
+    if(tasks_.count(current_task_)){
+      tasks_[current_task_]->resolveKeyboardInput(c, robotData);
+    }
+    
+    {
+      std::lock_guard<std::mutex> key_lock(key_state_lock_);
+      listenerPtr_->clearKeyboardInput();
+    }
+  }
+}
+
+void StateMachine::handleGamepadInput(const unitree::common::Gamepad& gamepad) {
+  {
+    std::lock_guard<std::mutex> lock(task_lock_);
+    if(tasks_.count(current_task_)){
+      tasks_[current_task_]->resolveGamepadInput(gamepad, robotData);
+    }
+  }
 }
 
 void StateMachine::step() {
   getRawObs();
   {
     std::lock_guard<std::mutex> lock(task_lock_);
-    char key = '\0';
+    // char key = '\0';
 
-    {
-      std::lock_guard<std::mutex> key_lock(key_state_lock_);
-      if (listenerPtr_->getKeyboardInput() != '\0') {
-        key = listenerPtr_->getKeyboardInput();
-        listenerPtr_->clearKeyboardInput();
-      }
-    }
+    // {
+    //   std::lock_guard<std::mutex> key_lock(key_state_lock_);
+    //   if (listenerPtr_->getKeyboardInput() != '\0') {
+    //     key = listenerPtr_->getKeyboardInput();
+    //     listenerPtr_->clearKeyboardInput();
+    //   }
+    // }
 
-    if (key != '\0') {
-      FRC_INFO("[StateMachine.step] Current Task: " << current_task_);
-      tasks_[current_task_]->resolveKeyboardInput(key, robotData);
-    }
+    // if (key != '\0') {
+    //   FRC_INFO("[StateMachine.step] Current Task: " << current_task_);
+    //   tasks_[current_task_]->resolveKeyboardInput(key, robotData);
+    // }
     
-    robotAction = tasks_[current_task_]->getAction(robotData);
+    if(tasks_.count(current_task_)){
+      robotAction = tasks_[current_task_]->getAction(robotData);
+    }
   }
   packJointAction();
 }
