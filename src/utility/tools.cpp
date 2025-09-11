@@ -76,16 +76,43 @@ namespace tools {
     }
 
     // 输入四元数格式：[w, x, y, z]
+    // float getHeadingFromQuat(const Eigen::Vector4f& quat) {
+    //     Eigen::Vector3f vec(1.0f, 0.0f, 0.0f);  // 初始方向向量 (x-axis)
+    //     float w = quat[0];
+    //     Eigen::Vector3f xyz = quat.tail<3>();  // 提取 x, y, z
+
+    //     Eigen::Vector3f t = 2.0f * xyz.cross(vec);
+    //     Eigen::Vector3f forward = vec + w * t + xyz.cross(t);
+
+    //     float heading = std::atan2(forward[1], forward[0]);  // atan2(y, x)
+    //     return heading;
+    // }
+
     float getHeadingFromQuat(const Eigen::Vector4f& quat) {
-        Eigen::Vector3f vec(1.0f, 0.0f, 0.0f);  // 初始方向向量 (x-axis)
+        static bool initialized = false;
+        static float heading_offset = 0.0f;
+
+        Eigen::Vector3f vec(1.0f, 0.0f, 0.0f);
         float w = quat[0];
-        Eigen::Vector3f xyz = quat.tail<3>();  // 提取 x, y, z
+        Eigen::Vector3f xyz = quat.tail<3>();
 
         Eigen::Vector3f t = 2.0f * xyz.cross(vec);
         Eigen::Vector3f forward = vec + w * t + xyz.cross(t);
 
-        float heading = std::atan2(forward[1], forward[0]);  // atan2(y, x)
-        return heading;
+        float heading = std::atan2(forward.y(), forward.x());
+
+        if (!initialized) {
+            heading_offset = heading;
+            initialized = true;
+        }
+
+        float relative_heading = heading - heading_offset;
+
+        // ---- 手动 wrap 到 [-pi, pi] ----
+        if (relative_heading > M_PI) relative_heading -= 2.0f * M_PI;
+        if (relative_heading < -M_PI) relative_heading += 2.0f * M_PI;
+
+        return relative_heading;
     }
 
     Eigen::MatrixXf compute_teleop_observation(const Eigen::MatrixXf& motion_body_pos,  // [T, 90]
@@ -177,4 +204,3 @@ namespace tools {
         return result;
     }
 }
-
