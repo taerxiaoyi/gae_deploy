@@ -73,7 +73,7 @@ color_message(STATUS cyan "[INFO] System: ${CMAKE_SYSTEM_NAME}")
 color_message(STATUS cyan "[INFO] Detected platform: ${CURRENT_PLATFORM}")
 color_message(STATUS cyan "[INFO] USE_UNITREE_SDK: ${USE_UNITREE_SDK}")
 
-set(CMAKE_PREFIX_PATH   $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})                           # Add libtorch path
+set(CMAKE_PREFIX_PATH   $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})                         # Add libtorch path
 set(ROBOT_SHARED_DIR    ${CMAKE_SOURCE_DIR}/library/robot_shared)                        # Set robot_shared path
 set(MUJOCO_DIR          ${ROBOT_SHARED_DIR}/library/mujoco)                              # Set Mujoco path
 set(UNITREE_SDK2_DIR    ${ROBOT_SHARED_DIR}/library/unitree_sdk2)                        # Set Unitree SDK path
@@ -82,7 +82,7 @@ set(TENSORRT_DIR        $ENV{TENSORRT_DIR})                                     
 set(CUDA_DIR            $ENV{CUDA_DIR})                                                  # Set CUDA path
 
 color_message(STATUS cyan "[INFO] LIBTORCH_DIR: $ENV{LIBTORCH_DIR}")
-color_message(STATUS cyan "[INFO] MUJOCO_DIR: ${UNITREE_SDK2_DIR}")
+color_message(STATUS cyan "[INFO] MUJOCO_DIR: ${MUJOCO_DIR}")
 color_message(STATUS cyan "[INFO] UNITREE_SDK2_DIR: ${UNITREE_SDK2_DIR}")
 color_message(STATUS cyan "[INFO] WESTLAKE_SDK: ${WESTLAKE_SDK}")
 
@@ -116,23 +116,20 @@ endif()
 
 set(SRC_FILES ${ALL_SRC_FILES})
 
+add_subdirectory(library/robot_shared)
+
 # 包含头文件
 include_directories(
-    ${MUJOCO_DIR}/include
     ${YAMLCPP_INCLUDE_DIRS}
     ${GLFW_INCLUDE_DIRS}
     ${CMAKE_SOURCE_DIR}/include
     ${CMAKE_SOURCE_DIR}/exec
-    ${CMAKE_SOURCE_DIR}/library/robot_shared/library
-    ${CMAKE_SOURCE_DIR}/library/robot_shared/include
-    ${WESTLAKE_SDK}/include
 )
 
 # 链接库目录
 link_directories(
     ${YAMLCPP_LIBRARY_DIRS}
     ${GLFW_LIBRARY_DIRS}
-    ${MUJOCO_DIR}/lib/${CURRENT_PLATFORM}
 )
 
 # 公共库列表
@@ -140,29 +137,18 @@ set(COMMON_LIBS
     ${TORCH_LIBRARIES}
     yaml-cpp
     ${GLFW_LIBRARIES}
-    mujoco
     pthread
+
+    # robot_shared
+    robot_shared_utility
+    robot_shared_eigen
+    robot_shared_mujoco
+    robot_shared_cyclonedds
+    robot_shared_unitree_sdk2
+    robot_shared_westlake_cyclonedds_sdk
 )
 
-# 如果启用 Unitree SDK
-if (USE_UNITREE_SDK)
-    include_directories(
-        ${UNITREE_SDK2_DIR}/include
-        ${UNITREE_SDK2_DIR}/thirdparty/include
-        ${UNITREE_SDK2_DIR}/thirdparty/include/ddscxx
-    )
-    link_directories(
-        ${UNITREE_SDK2_DIR}/lib/${CMAKE_SYSTEM_PROCESSOR}
-        ${UNITREE_SDK2_DIR}/thirdparty/lib/${CMAKE_SYSTEM_PROCESSOR}
-    )
-    list(APPEND COMMON_LIBS
-        unitree_sdk2
-        ddscxx
-        ddsc
-    )
-endif()
-
-# 如果启动TensorRT
+# if use tensorrt, add tensorrt and cuda libraries
 if (USE_TENSORRT)
     include_directories(
         ${TENSORRT_DIR}/include
@@ -190,14 +176,12 @@ target_link_libraries(g1 ${COMMON_LIBS})
 #     # target_link_libraries(check_G1Robot_input ${COMMON_LIBS})
 # endif()
 
-add_executable(subscriber exec/subscriber_dds.cpp ${SRC_FILES})
-target_link_libraries(subscriber ${COMMON_LIBS})
+# add_executable(subscriber exec/subscriber_dds.cpp ${SRC_FILES})
+# target_link_libraries(subscriber ${COMMON_LIBS})
 
-add_executable(subscriber_class exec/subscriber_dds_class.cpp ${SRC_FILES})
-target_link_libraries(subscriber_class ${COMMON_LIBS})
+# add_executable(subscriber_class exec/subscriber_dds_class.cpp ${SRC_FILES})
+# target_link_libraries(subscriber_class ${COMMON_LIBS})
 
 add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
 target_link_libraries(publisher ${COMMON_LIBS})
 
-# add_executable(subscriber_visualization exec/subscriber_visualization.cpp ${SRC_FILES})
-# target_link_libraries(subscriber_visualization ${COMMON_LIBS})
