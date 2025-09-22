@@ -125,10 +125,10 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 }
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
-    // Length of self observation 
-    int self_obs_len = flags_.size() + 1 + 93 + raw_obs.root_rot.size();
+    // 1. Length of self observation 
+    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93 + raw_obs.root_rot.size());
 
-    // 1. Receive mocap message from subscriber
+    // 2. Receive mocap message from subscriber
     auto msg = mocap_receiver_->subscribe();
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
@@ -154,21 +154,27 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         g1_stickman.data(), g1_stickman.rows() * g1_stickman.cols(), 1
     );
 
-    // 7. Dimension check: self_obs + stickman + mask = total observation length
-    int expected_len = observation.size();
-    int actual_len = self_obs_len + stickman_flat.size() + mask_.size();
+    // 7. Map joint rotations (12 values) 
+    Eigen::Map<const Eigen::VectorXf> rotations(msg.rot, 12);
+
+    // 8. Dimension consistency check 
+    const int expected_len = observation.size();
+    const int actual_len = self_obs_len + stickman_flat.size() + rotations.size() + mask_.size();
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
             "[MocapTask.resolveTaskObservation] Observation dimension mismatch! "
-            "Expected = " + std::to_string(expected_len) +
-            ", Actual = " + std::to_string(actual_len) +
-            " | self_obs = " + std::to_string(self_obs_len) +
-            ", stickman = " + std::to_string(stickman_flat.size()) +
-            ", mask = " + std::to_string(mask_.size()));
+            "Expected=" + std::to_string(expected_len) +
+            ", Actual=" + std::to_string(actual_len) +
+            " | self_obs=" + std::to_string(self_obs_len) +
+            ", stickman=" + std::to_string(stickman_flat.size()) +
+            ", rotations=" + std::to_string(rotations.size()) +
+            ", mask=" + std::to_string(mask_.size()));
     }
 
+    // 9. Concatenate results into the observation vector 
     observation.segment(self_obs_len, stickman_flat.size()) = stickman_flat;
+    observation.segment(self_obs_len + stickman_flat.size(), rotations.size()) = rotations;
     observation.tail(mask_.size()) = mask_;
 }
 

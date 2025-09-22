@@ -9,20 +9,14 @@ struct MocapTaskCfg : public BaseTaskCfg {
     std::string policy_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.pt";
     std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.engine";
 
-    // 模型参数
-    // int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 
-
-    // int num_hidden = 5704;                    //  5704  = 31 x (94 + 90) + 25*90 + 1  
-    // int num_actions = 29;                     
-
-    int num_flags = 1;
-    int num_obs = num_flags + 94 + 4 + 90 + 30; // 219
-    int num_hidden = 21 + 31*94 + 31*90 + 25*90; // 7965 
-    int num_actions = 29;   
-    int num_output_additional = 90;
-    
-    int num_samples = 1 + 8;          // 1 current + 8 next
-    float sample_timestep_inv = 30.0f;
+    // model related params
+    int num_flags               = 1;
+    int num_obs                 = num_flags + 94 + 4 + 90 + 30 + 12;        // 231
+    int num_hidden              = 21 + 31*94 + 31*96 + 25*90 + 25*12;       // 8461 
+    int num_actions             = 29;   
+    int num_output_additional   = 90;
+    int num_samples             = 1 + 8;                                    // 1 current + 8 next
+    float sample_timestep_inv   = 30.0f;
 
     std::vector<std::string> track_keypoints_names = {
         "pelvis",

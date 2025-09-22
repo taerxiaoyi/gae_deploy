@@ -38,12 +38,15 @@ int main(int argc, char** argv) {
         std::cout << "timestamp: ";
         std::cout << msg.timestamp << std::endl;
 
-        std::cout << "rot (4): [";
-        for (int i = 0; i < 4; ++i) std::cout << msg.rot[i] << (i < 3 ? ", " : "]\n");
+        std::cout << "rot (12): [";
+        for (int i = 0; i < 12; ++i) std::cout << msg.rot[i] << (i < 11 ? ", " : "]\n");
 
         std::cout << "xyz (45): [";
         for (int i = 0; i < 20; ++i) std::cout << msg.xyz[i] << (i < 19 ? ", " : "]\n");
 
+        std::cout << "hands (23): [";
+        for (int i = 0; i < 20; ++i) std::cout << msg.hands[i] << (i < 19 ? ", " : "]\n");
+        
         dds_sleepfor(DDS_MSECS(50)); 
     }
 }

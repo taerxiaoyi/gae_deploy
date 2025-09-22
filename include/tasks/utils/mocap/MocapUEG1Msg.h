@@ -19,8 +19,9 @@ typedef struct MocapUEG1Data_MocapUEG1Msg
 {
   float fps;
   int64_t timestamp;
-  float rot[4];
+  float rot[12];
   float xyz[45];
+  float hands[23];
 } MocapUEG1Data_MocapUEG1Msg;
 
 extern const dds_topic_descriptor_t MocapUEG1Data_MocapUEG1Msg_desc;

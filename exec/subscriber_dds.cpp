@@ -21,13 +21,14 @@ void OnMocapUEG1Msg(const MocapUEG1Data_MocapUEG1Msg& msg) {
     std::cout << "fps: " << msg.fps << std::endl;
     std::cout << "timestamp: " << msg.timestamp << std::endl;
 
-    std::cout << "rot (4): [";
-    for (int i = 0; i < 4; ++i)
-        std::cout << msg.rot[i] << (i < 3 ? ", " : "]\n");
+    std::cout << "rot (12): [";
+    for (int i = 0; i < 12; ++i) std::cout << msg.rot[i] << (i < 11 ? ", " : "]\n");
 
     std::cout << "xyz (45): [";
-    for (int i = 0; i < 20; ++i)  // 这里只打印前 20 个，避免太长
-        std::cout << msg.xyz[i] << (i < 19 ? ", " : "]\n");
+    for (int i = 0; i < 20; ++i) std::cout << msg.xyz[i] << (i < 19 ? ", " : "]\n");
+
+    std::cout << "hands (23): [";
+    for (int i = 0; i < 20; ++i) std::cout << msg.hands[i] << (i < 19 ? ", " : "]\n");
 
     std::cout << "========================================\n";
 }

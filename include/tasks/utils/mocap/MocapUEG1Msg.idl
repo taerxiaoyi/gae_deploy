@@ -2,7 +2,8 @@ module MocapUEG1Data{
 	struct MocapUEG1Msg{
 		float fps;
 		int64 timestamp;
-		float rot[4];
+		float rot[12];
 		float xyz[45];
+		float hands[23]; // # [1] enable; [4+7] left hands; [4+7] right hands
 	};
 };
