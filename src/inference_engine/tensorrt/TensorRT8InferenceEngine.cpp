@@ -1,5 +1,5 @@
-// inference_enginetensorrt/tensorrt/TensorRTInferenceEngine.cpp
-#include "inference_engine/tensorrt/TensorRTInferenceEngine.h"
+// inference_engine/tensorrt/TensorRT8InferenceEngine.cpp
+#include "inference_engine/tensorrt/TensorRT8InferenceEngine.h"
 
 inline size_t getElementSize(nvinfer1::DataType dtype) {
     switch (dtype) {
@@ -11,7 +11,7 @@ inline size_t getElementSize(nvinfer1::DataType dtype) {
     }
 }
 
-TensorRTInferenceEngine::TensorRTInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
+TensorRT8InferenceEngine::TensorRT8InferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
                                                  std::shared_ptr<const BaseTaskCfg> task_cfg, 
                                                  torch::Device device,
                                                  const std::string& precision)
@@ -20,9 +20,9 @@ TensorRTInferenceEngine::TensorRTInferenceEngine(std::shared_ptr<const BaseRobot
     loadModel();
 }
 
-void TensorRTInferenceEngine::loadModel(){
+void TensorRT8InferenceEngine::loadModel(){
     std::vector<char> engineData = loadEngineFile(engine_path_);
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Load engine file:  " << engine_path_);
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Load engine file:  " << engine_path_);
 
     runtime_ = std::unique_ptr<IRuntime, TRTDestroyer<IRuntime>>(createInferRuntime(logger_));
     engine_ = std::unique_ptr<ICudaEngine, TRTDestroyer<ICudaEngine>>(runtime_->deserializeCudaEngine(engineData.data(), engineData.size()));
@@ -35,25 +35,25 @@ void TensorRTInferenceEngine::loadModel(){
         const char* name = engine_->getBindingName(i);
         if (engine_->bindingIsInput(i)) {
             inputIndex_ = i;
-            FRC_INFO("[TensorRTInferenceEngine.loadModel] Input:  " << name << " (index " << i << ")");
+            FRC_INFO("[TensorRT8InferenceEngine.loadModel] Input:  " << name << " (index " << i << ")");
         } else {
             outputIndex_ = i;
-            FRC_INFO("[TensorRTInferenceEngine.loadModel] Output: " << name << " (index " << i << ")");
+            FRC_INFO("[TensorRT8InferenceEngine.loadModel] Output: " << name << " (index " << i << ")");
         }
     }
 
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Input binding:  " << engine_->getBindingName(inputIndex_)
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Input binding:  " << engine_->getBindingName(inputIndex_)
          << " | Type: "
          << (input_dtype_ == DataType::kFLOAT ? "FP32" :
              input_dtype_ == DataType::kHALF  ? "FP16" : "Other"));
     
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Output binding: " << engine_->getBindingName(outputIndex_)
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Output binding: " << engine_->getBindingName(outputIndex_)
             << " | Type: "
             << (output_dtype_ == DataType::kFLOAT ? "FP32" :
                 output_dtype_ == DataType::kHALF  ? "FP16" : "Other"));
 
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Input dtype: " << static_cast<int>(input_dtype_));
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Output dtype: " << static_cast<int>(output_dtype_));
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Input dtype: " << static_cast<int>(input_dtype_));
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Output dtype: " << static_cast<int>(output_dtype_));
 
     input_dtype_ = engine_->getBindingDataType(inputIndex_);
     output_dtype_ = engine_->getBindingDataType(outputIndex_);
@@ -64,16 +64,16 @@ void TensorRTInferenceEngine::loadModel(){
     inputSize_ = volume(inputDims) * getElementSize(input_dtype_);
     outputSize_ = volume(outputDims) * getElementSize(output_dtype_);
 
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Input Size: " << inputSize_ / getElementSize(input_dtype_) << " floats");
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Hidden state Size: " << inputSize_ / getElementSize(input_dtype_) - obDim << " floats");
-    FRC_INFO("[TensorRTInferenceEngine.loadModel] Output Size: " << outputSize_ / getElementSize(output_dtype_) << " floats");
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Input Size: " << inputSize_ / getElementSize(input_dtype_) << " floats");
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Hidden state Size: " << inputSize_ / getElementSize(input_dtype_) - obDim << " floats");
+    FRC_INFO("[TensorRT8InferenceEngine.loadModel] Output Size: " << outputSize_ / getElementSize(output_dtype_) << " floats");
 
     cudaMalloc(&buffers_[inputIndex_], inputSize_);
     cudaMalloc(&buffers_[outputIndex_], outputSize_);
 }
 
-void TensorRTInferenceEngine::warmUp(int rounds) {
-    FRC_INFO("[TensorRTInferenceEngine.WarmUp] Running " << rounds << " rounds using temporary context...");
+void TensorRT8InferenceEngine::warmUp(int rounds) {
+    FRC_INFO("[TensorRT8InferenceEngine.WarmUp] Running " << rounds << " rounds using temporary context...");
     auto tmpContext = std::unique_ptr<IExecutionContext, TRTDestroyer<IExecutionContext>>(engine_->createExecutionContext());
 
     // === 构造 dummy 输入 ===
@@ -115,12 +115,12 @@ void TensorRTInferenceEngine::warmUp(int rounds) {
         }
 
         if (i < 3) {
-            FRC_INFO("[TensorRTInferenceEngine.WarmUp] Round " << i << " avg = " << avg);
+            FRC_INFO("[TensorRT8InferenceEngine.WarmUp] Round " << i << " avg = " << avg);
         }
     }
 }
 
-Eigen::VectorXf TensorRTInferenceEngine::predict(const Eigen::VectorXf& observation) {
+Eigen::VectorXf TensorRT8InferenceEngine::predict(const Eigen::VectorXf& observation) {
     Eigen::VectorXf input(obDim + hiddenDim);    // 拼接输入
     input.head(obDim) = observation;
 

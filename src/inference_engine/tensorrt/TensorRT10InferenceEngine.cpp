@@ -1,0 +1,119 @@
+// inference_engine/tensorrt/TensorRT10InferenceEngine.cpp
+#include "inference_engine/tensorrt/TensorRT10InferenceEngine.h"
+
+inline size_t getElementSize(nvinfer1::DataType dtype) {
+    switch (dtype) {
+        case nvinfer1::DataType::kFLOAT: return 4;
+        case nvinfer1::DataType::kHALF:  return 2;
+        case nvinfer1::DataType::kINT8:  return 1;
+        case nvinfer1::DataType::kINT32: return 4;
+        default: throw std::runtime_error("Unsupported DataType");
+    }
+}
+
+TensorRT10InferenceEngine::TensorRT10InferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
+                                                 std::shared_ptr<const BaseTaskCfg> task_cfg,
+                                                 torch::Device device,
+                                                 const std::string& precision)
+    : BasePolicyInferenceEngine(cfg, task_cfg, device, precision)
+{
+    loadModel();
+}
+
+void TensorRT10InferenceEngine::loadModel() {
+    std::vector<char> engineData = loadEngineFile(engine_path_);
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Load engine file: " << engine_path_);
+
+    runtime_ = std::unique_ptr<IRuntime, TRTDestroyer<IRuntime>>(createInferRuntime(logger_));
+    engine_  = std::unique_ptr<ICudaEngine, TRTDestroyer<ICudaEngine>>(runtime_->deserializeCudaEngine(engineData.data(), engineData.size()));
+    context_ = std::unique_ptr<IExecutionContext, TRTDestroyer<IExecutionContext>>(engine_->createExecutionContext());
+
+    cudaStreamCreate(&stream_);
+
+    // === 1. 遍历 IO tensor ===
+    int nbTensors = engine_->getNbIOTensors();
+    for (int i = 0; i < nbTensors; ++i) {
+        const char* name = engine_->getIOTensorName(i);
+        TensorIOMode mode = engine_->getTensorIOMode(name);
+
+        if (mode == TensorIOMode::kINPUT) {
+            inputName_ = name;
+            FRC_INFO("[TensorRT10InferenceEngine.loadModel] Input:  " << name << " (index " << i << ")");
+        } else {
+            outputName_ = name;
+            FRC_INFO("[TensorRT10InferenceEngine.loadModel] Output: " << name << " (index " << i << ")");
+        }
+    }
+
+    // === 2. 获取 dtype ===
+    input_dtype_  = engine_->getTensorDataType(inputName_.c_str());
+    output_dtype_ = engine_->getTensorDataType(outputName_.c_str());
+
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Input dtype: " << static_cast<int>(input_dtype_));
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Output dtype: " << static_cast<int>(output_dtype_));
+
+    // === 3. 获取维度 ===
+    Dims inputDims  = engine_->getTensorShape(inputName_.c_str());
+    Dims outputDims = engine_->getTensorShape(outputName_.c_str());
+
+    inputSize_  = volume(inputDims)  * getElementSize(input_dtype_);
+    outputSize_ = volume(outputDims) * getElementSize(output_dtype_);
+
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Input Size: " << inputSize_ / getElementSize(input_dtype_) << " floats");
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Hidden state Size: " << inputSize_ / getElementSize(input_dtype_) - obDim << " floats");
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Output Size: " << outputSize_ / getElementSize(output_dtype_) << " floats");
+
+    // === 4. 分配显存 ===
+    cudaMalloc(&buffers_[0], inputSize_);
+    cudaMalloc(&buffers_[1], outputSize_);
+
+    // === 5. 绑定输入输出 buffer ===
+    context_->setTensorAddress(inputName_.c_str(),  buffers_[0]);
+    context_->setTensorAddress(outputName_.c_str(), buffers_[1]);
+}
+
+void TensorRT10InferenceEngine::warmUp(int rounds) {
+    FRC_INFO("[TensorRT10InferenceEngine.WarmUp] Running " << rounds << " rounds...");
+    auto tmpContext = std::unique_ptr<IExecutionContext, TRTDestroyer<IExecutionContext>>(engine_->createExecutionContext());
+
+    tmpContext->setTensorAddress(inputName_.c_str(),  buffers_[0]);
+    tmpContext->setTensorAddress(outputName_.c_str(), buffers_[1]);
+
+    // === 构造 dummy 输入 ===
+    if (input_dtype_ == DataType::kFLOAT) {
+        std::vector<float> dummy(inputSize_ / sizeof(float), 0.01f);
+        cudaMemcpy(buffers_[0], dummy.data(), inputSize_, cudaMemcpyHostToDevice);
+    } else if (input_dtype_ == DataType::kHALF) {
+        std::vector<__half> dummy(inputSize_ / sizeof(__half));
+        for (auto& val : dummy) val = __float2half(0.01f);
+        cudaMemcpy(buffers_[0], dummy.data(), dummy.size() * sizeof(__half), cudaMemcpyHostToDevice);
+    }
+
+    for (int i = 0; i < rounds; ++i) {
+        tmpContext->enqueueV3(stream_);
+        cudaStreamSynchronize(stream_);
+    }
+}
+
+Eigen::VectorXf TensorRT10InferenceEngine::predict(const Eigen::VectorXf& observation) {
+    Eigen::VectorXf input(obDim + hiddenDim);
+    input.head(obDim) = observation;
+    if (hiddenDim > 0) input.tail(hiddenDim) = prev_hidden_state_;
+
+    cudaMemcpy(buffers_[0], input.data(), inputSize_, cudaMemcpyHostToDevice);
+
+    context_->enqueueV3(stream_);
+    cudaStreamSynchronize(stream_);
+
+    const int total_output_len = outputSize_ / getElementSize(output_dtype_);
+    std::vector<float> output_data(total_output_len);
+    cudaMemcpy(output_data.data(), buffers_[1], outputSize_, cudaMemcpyDeviceToHost);
+
+    Eigen::VectorXf output = Eigen::Map<Eigen::VectorXf>(output_data.data(), total_output_len);
+    Eigen::VectorXf actionWithAdditonalState = output.head(acDim + outputAdditionalDim);
+
+    if (hiddenDim > 0)
+        prev_hidden_state_ = output.tail(hiddenDim);
+
+    return actionWithAdditonalState;
+}

@@ -1,4 +1,4 @@
-// inference_enginePolicyInferenceEngineFactory.h
+// inference_engine/PolicyInferenceEngineFactory.h
 #pragma once
 
 #include "inference_engine/BasePolicyInferenceEngine.h"

@@ -57,6 +57,28 @@ if(DEFINED TENSORRT_DIR)
     set(USE_TENSORRT ON)
     add_definitions(-DUSE_TENSORRT)
     color_message(STATUS cyan "[INFO] USE_TENSORRT: ${USE_TENSORRT} (${TENSORRT_DIR})")
+    
+    # 平台区分
+    if(CURRENT_PLATFORM STREQUAL "linux-x86_64")
+        set(_TRT_HEADER "${TENSORRT_DIR}/include/NvInferVersion.h")
+    elseif(CURRENT_PLATFORM STREQUAL "linux-aarch64")
+        set(_TRT_HEADER "/usr/include/aarch64-linux-gnu/NvInferVersion.h")
+    endif()
+
+    if(NOT EXISTS "${_TRT_HEADER}")
+        message(FATAL_ERROR "TensorRT header not found: ${_TRT_HEADER}")
+    endif()
+
+    # 提取版本号
+    file(READ "${_TRT_HEADER}" NVCONTENT)
+    string(REGEX MATCH "#define[ \t]+TRT_MAJOR_ENTERPRISE[ \t]+([0-9]+)" _m "${NVCONTENT}")
+    if(CMAKE_MATCH_1)
+        set(NVINFER_MAJOR "${CMAKE_MATCH_1}")
+    else()
+        string(REGEX MATCH "#define[ \t]+NV_TENSORRT_MAJOR[ \t]+([0-9]+)" _m2 "${NVCONTENT}")
+        set(NVINFER_MAJOR "${CMAKE_MATCH_1}")
+    endif()
+    color_message(STATUS cyan "[INFO] Detected TensorRT major version: ${NVINFER_MAJOR}")
 else()
     set(USE_TENSORRT OFF)
     color_message(STATUS cyan "[INFO] USE_TENSORRT: ${USE_TENSORRT} (TENSORRT_DIR not set or invalid ${TENSORRT_DIR})")
@@ -78,6 +100,14 @@ endif()
 
 if (NOT USE_TENSORRT)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/tensorrt/.*")
+else()
+    if(${NVINFER_MAJOR} LESS 10)
+        add_definitions(-DUSE_TRT8)
+        list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/TensorRT10InferenceEngine.*")
+    else()
+        add_definitions(-DUSE_TRT10)
+        list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/TensorRT8InferenceEngine.*")
+    endif()
 endif()
 
 set(SRC_FILES ${ALL_SRC_FILES})
@@ -149,4 +179,3 @@ target_link_libraries(subscriber_class ${COMMON_LIBS})
 
 # add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
 # target_link_libraries(publisher ${COMMON_LIBS})
-
