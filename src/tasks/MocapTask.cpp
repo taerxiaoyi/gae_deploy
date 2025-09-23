@@ -154,12 +154,27 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         g1_stickman.data(), g1_stickman.rows() * g1_stickman.cols(), 1
     );
 
-    // 7. Map joint rotations (12 values) 
-    Eigen::Map<const Eigen::VectorXf> rotations(msg.rot, 12);
+    // 7. Map msg.wxyz (length = 15*4) into a 15x4 matrix
+    Eigen::Map<const Eigen::Matrix<float, 15, 4, Eigen::RowMajor>> wxyz(msg.wxyz);
+
+    // Define index mapping (source rows in wxyz, destination rows in rootwrist_mat)
+    std::vector<int> rw_src_idx = {0, 11, 14};
+    std::vector<int> rw_dst_idx = {0, 1, 2};
+
+    // Collect into a 3x4 matrix
+    Eigen::Matrix<float, 3, 4, Eigen::RowMajor> rootwrist_mat;
+    for (size_t i = 0; i < rw_dst_idx.size(); ++i) {
+        rootwrist_mat.row(rw_dst_idx[i]) = wxyz.row(rw_src_idx[i]);
+    }
+
+    // Flatten into a 12-d vector
+    Eigen::VectorXf rootwrist = Eigen::Map<Eigen::VectorXf>(
+        rootwrist_mat.data(), rootwrist_mat.rows() * rootwrist_mat.cols(), 1
+    );
 
     // 8. Dimension consistency check 
     const int expected_len = observation.size();
-    const int actual_len = self_obs_len + stickman_flat.size() + rotations.size() + mask_.size();
+    const int actual_len = self_obs_len + stickman_flat.size() + rootwrist.size() + mask_.size();
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
@@ -168,13 +183,13 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
             ", Actual=" + std::to_string(actual_len) +
             " | self_obs=" + std::to_string(self_obs_len) +
             ", stickman=" + std::to_string(stickman_flat.size()) +
-            ", rotations=" + std::to_string(rotations.size()) +
+            ", rootwrist=" + std::to_string(rootwrist.size()) +
             ", mask=" + std::to_string(mask_.size()));
     }
 
     // 9. Concatenate results into the observation vector 
     observation.segment(self_obs_len, stickman_flat.size()) = stickman_flat;
-    observation.segment(self_obs_len + stickman_flat.size(), rotations.size()) = rotations;
+    observation.segment(self_obs_len + stickman_flat.size(), rootwrist.size()) = rootwrist;
     observation.tail(mask_.size()) = mask_;
 }
 
@@ -219,4 +234,3 @@ CustomTypes::Action MocapTask::getHandsAction(CustomTypes::Action& robotAction) 
 void MocapTask::reset() {
     BaseTask::reset();
 }
-

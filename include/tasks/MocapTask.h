@@ -11,7 +11,7 @@ struct MocapTaskCfg : public BaseTaskCfg {
 
     // model related params
     int num_flags               = 1;
-    int num_obs                 = num_flags + 94 + 4 + 90 + 30 + 12;        // 231
+    int num_obs                 = num_flags + 94 + 4 + 90 + 12 + 30;        // 231
     int num_hidden              = 21 + 31*94 + 31*96 + 25*90 + 25*12;       // 8461 
     int num_actions             = 29;   
     int num_output_additional   = 90;

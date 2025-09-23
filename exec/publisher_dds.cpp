@@ -37,16 +37,16 @@ int main(int argc, char** argv) {
     // 构造消息
     MocapUEG1Data_MocapUEG1Msg msg = {0};
 
-    for (int i = 0; i < 12; ++i) {
-        msg.rot[i] = 0.1f * i;
-    }
-
     for (int i = 0; i < 45; ++i) {
         msg.xyz[i] = 0.1f * i;
     }
 
-    for (int i = 0; i < 23; ++i) {
-        msg.hands[i] = 0.1f * i;
+    for (int i = 0; i < 60; ++i) {
+        msg.wxyz[i] = 0.1f * i;
+    }
+
+    for (int i = 0; i < 15; ++i) {
+        msg.fingers[i] = 0.1f * i;
     }
 
     int j = 0;
