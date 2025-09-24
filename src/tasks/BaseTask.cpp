@@ -1,6 +1,5 @@
 // tasks/BaseTask.cpp
 #include "tasks/BaseTask.h"
-#include "utility/logger.h"
 #include "inference_engine/BasePolicyInferenceEngine.h"
 #include "inference_engine/PolicyInferenceEngineFactory.h"
 
@@ -32,7 +31,7 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                                                    task_cfg,
                                                    device,
                                                    precision);
-    engine_->warmUp();
+    engine_->warmUp(3);
     engine_->reset("reset_hist_buffer");
     FRC_HIGHLIGHT("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
   } catch (const std::exception &e) {

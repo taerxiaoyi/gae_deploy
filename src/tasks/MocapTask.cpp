@@ -55,7 +55,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     }
     left_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_left.data(), static_cast<int>(temp_left.size()));
 
-    // --- 初始化 right_wrist_ids_
+    // initialize right_wrist_ids_
     std::vector<int> temp_right;
     for (const auto& name : std::vector<std::string>{
         "right_wrist_roll_link",
@@ -135,7 +135,6 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
 
     // 4. Create stickman matrix (30x3), initialized with zeros
-    // g1_stickman = (30,3) row-major zeros
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> g1_stickman =
         Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>::Zero(30, 3);
 
@@ -148,7 +147,7 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     }
     
     // 6. Flatten g1_stickman (30x3 -> 90) into a vector
-    Eigen::VectorXf stickman_flat = Eigen::Map<
+    Eigen::VectorXf keypoints = Eigen::Map<
         Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>
     >(
         g1_stickman.data(), g1_stickman.rows() * g1_stickman.cols(), 1
@@ -174,7 +173,7 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 
     // 8. Dimension consistency check 
     const int expected_len = observation.size();
-    const int actual_len = self_obs_len + stickman_flat.size() + rootwrist.size() + mask_.size();
+    const int actual_len = self_obs_len + keypoints.size() + rootwrist.size() + mask_.size();
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
@@ -182,14 +181,14 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
             "Expected=" + std::to_string(expected_len) +
             ", Actual=" + std::to_string(actual_len) +
             " | self_obs=" + std::to_string(self_obs_len) +
-            ", stickman=" + std::to_string(stickman_flat.size()) +
+            ", stickman=" + std::to_string(keypoints.size()) +
             ", rootwrist=" + std::to_string(rootwrist.size()) +
             ", mask=" + std::to_string(mask_.size()));
     }
 
     // 9. Concatenate results into the observation vector 
-    observation.segment(self_obs_len, stickman_flat.size()) = stickman_flat;
-    observation.segment(self_obs_len + stickman_flat.size(), rootwrist.size()) = rootwrist;
+    observation.segment(self_obs_len, keypoints.size()) = keypoints;
+    observation.segment(self_obs_len + keypoints.size(), rootwrist.size()) = rootwrist;
     observation.tail(mask_.size()) = mask_;
 }
 

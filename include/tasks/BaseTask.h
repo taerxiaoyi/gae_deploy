@@ -1,5 +1,6 @@
 // tasks/BaseTask.h
 #pragma once
+
 #include <Eigen/Core>
 #include <Eigen/Dense>
 #include <string>

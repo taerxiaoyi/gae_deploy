@@ -1,9 +1,10 @@
-// inference_enginelibtorch/LibTorchInferenceEngine.h
+// inference_engine/libtorch/LibTorchInferenceEngine.h
 #pragma once
 
-#include "inference_engine/BasePolicyInferenceEngine.h"
 #include <memory>
-#include <iostream>
+#include "utility/logger.h"
+#include "utility/tools.h"
+#include "inference_engine/BasePolicyInferenceEngine.h"
 
 class LibTorchInferenceEngine : public BasePolicyInferenceEngine {
 public:

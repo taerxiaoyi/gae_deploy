@@ -1,7 +1,5 @@
 // inference_enginelibtorch/LibTorchInferenceEngine.cpp
 #include "inference_engine/libtorch/LibTorchInferenceEngine.h"
-#include "utility/logger.h"
-#include "utility/tools.h"
 
 LibTorchInferenceEngine::LibTorchInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
                                                  std::shared_ptr<const BaseTaskCfg> task_cfg, 
