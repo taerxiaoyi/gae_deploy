@@ -328,13 +328,44 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
   Eigen::VectorXf vel_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.velocity, actuatorDim_);
   auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(vel_vec, cfg_->hand_map.at(hands_type_).joint_split_index);
-  
-  for (int i = 0; i < jointDim_; ++i) {
-    low_cmd_.motor_cmd()[i].q()   = joint_pos[i];
-    low_cmd_.motor_cmd()[i].dq()  = joint_vel[i];
-    low_cmd_.motor_cmd()[i].kp()  = jointPGain[i];
-    low_cmd_.motor_cmd()[i].kd()  = jointDGain[i];
-    low_cmd_.motor_cmd()[i].tau() = 0.0f;
+
+  // 静态变量：只在第一次初始化
+  static bool in_blending = true;
+  static auto blend_start = std::chrono::steady_clock::now();
+  static double blend_duration = 0.2; // s
+
+  // check if in blending phrase
+  if (in_blending) {
+    double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - blend_start).count();
+    double alpha = std::min(1.0, elapsed / blend_duration);
+
+    const auto& default_joint_pos = cfg_->default_angles;
+
+    for (int i = 0; i < jointDim_; ++i) {
+      float blend_q   = (1 - alpha) * default_joint_pos[i] + alpha * joint_pos[i];
+      float blend_dq  = (1 - alpha) * 0.0f + alpha * joint_vel[i];
+
+      low_cmd_.motor_cmd()[i].q()   = blend_q;
+      low_cmd_.motor_cmd()[i].dq()  = blend_dq;
+      low_cmd_.motor_cmd()[i].kp()  = jointPGain[i];
+      low_cmd_.motor_cmd()[i].kd()  = jointDGain[i];
+      low_cmd_.motor_cmd()[i].tau() = 0.0f;
+    }
+
+    if (alpha >= 1.0) {
+      in_blending = false;
+      FRC_HIGHLIGHT("[G1Sim2RealEnv.applyAction] Blending finished, policy fully in control.");
+    }
+  }
+  else {
+    // blending over
+    for (int i = 0; i < jointDim_; ++i) {
+      low_cmd_.motor_cmd()[i].q()   = joint_pos[i];
+      low_cmd_.motor_cmd()[i].dq()  = joint_vel[i];
+      low_cmd_.motor_cmd()[i].kp()  = jointPGain[i];
+      low_cmd_.motor_cmd()[i].kd()  = jointDGain[i];
+      low_cmd_.motor_cmd()[i].tau() = 0.0f;
+    }
   }
   sendCmd(low_cmd_);
 
@@ -391,4 +422,3 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
 void G1Sim2RealEnv::run() {
   runControlLoop();
 }
-
