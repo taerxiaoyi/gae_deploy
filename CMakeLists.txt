@@ -45,7 +45,6 @@ set(MUJOCO_DIR          ${ROBOT_SHARED_DIR}/library/mujoco)                     
 set(UNITREE_SDK2_DIR    ${ROBOT_SHARED_DIR}/library/unitree_sdk2)                        # Set Unitree SDK path
 set(WESTLAKE_SDK        ${ROBOT_SHARED_DIR}/library/wlrobot_cyclone_sdk)                 # Set Westlake Cyclone DDS SDK path             
 set(TENSORRT_DIR        $ENV{TENSORRT_DIR})                                              # Set TensorRT path
-set(CUDA_DIR            $ENV{CUDA_DIR})                                                  # Set CUDA path
 
 color_message(STATUS cyan "[INFO] LIBTORCH_DIR: $ENV{LIBTORCH_DIR}")
 color_message(STATUS cyan "[INFO] MUJOCO_DIR: ${MUJOCO_DIR}")
@@ -143,15 +142,13 @@ set(COMMON_LIBS
     robot_shared_westlake_cyclonedds_sdk
 )
 
-# if use tensorrt, add tensorrt and cuda libraries
+# if use tensorrt, add tensorrt libraries
 if (USE_TENSORRT)
     include_directories(
         ${TENSORRT_DIR}/include
-        ${CUDA_DIR}/include
     )
     link_directories(
         ${TENSORRT_DIR}/lib
-        ${CUDA_DIR}/lib64
     )
     list(APPEND COMMON_LIBS
         nvinfer  
@@ -177,5 +174,5 @@ target_link_libraries(g1 ${COMMON_LIBS})
 add_executable(subscriber_class exec/subscriber_dds_class.cpp ${SRC_FILES})
 target_link_libraries(subscriber_class ${COMMON_LIBS})
 
-# add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
-# target_link_libraries(publisher ${COMMON_LIBS})
+add_executable(publisher exec/publisher_dds.cpp ${SRC_FILES})
+target_link_libraries(publisher ${COMMON_LIBS})
