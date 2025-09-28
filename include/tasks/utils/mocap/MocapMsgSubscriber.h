@@ -41,6 +41,6 @@ private:
     int msg_fps_{0};
     int msg_hands_{0};
 
-    static constexpr int MAX_SAMPLES = 2;
+    static constexpr int MAX_SAMPLES = 1;
 };
 

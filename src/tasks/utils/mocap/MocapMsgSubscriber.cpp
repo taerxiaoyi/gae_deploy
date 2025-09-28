@@ -48,27 +48,6 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     FRC_INFO("[MocapMsgSubscriber.Const] Initialization Done!");
 }
 
-// MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {
-//     MocapUEG1Data_MocapUEG1Msg result;
-
-//     // get MAX_SAMPLES messages
-//     MocapUEG1Data_MocapUEG1Msg samples[MAX_SAMPLES];
-//     void* samples_void[MAX_SAMPLES];
-//     dds_sample_info_t infos[MAX_SAMPLES];
-
-//     for (int i = 0; i < MAX_SAMPLES; ++i) samples_void[i] = &samples[i];
-
-//     int ret = dds_read(reader_, samples_void, infos, MAX_SAMPLES, MAX_SAMPLES);
-//     if (ret <= 0) {
-//         FRC_INFO("[MocapMsgSubscriber.subscribe] no new messages");
-//         return result;
-//     }
-
-//     result = samples[ret - 1];
-
-//     return result;
-// }
-
 MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {
     MocapUEG1Data_MocapUEG1Msg samples[MAX_SAMPLES];
     void* samples_void[MAX_SAMPLES];
@@ -85,8 +64,7 @@ MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {
     }
 
     if (has_msg_) {
-        // 没新数据，返回上一次值
-        FRC_WARN("[MocapMsgSubscriber.subscribe] No new message, using last value");
+        FRC_WARN("[MocapMsgSubscriber.subscribe] No new message, use last message");
         return last_msg_;
     }
 
