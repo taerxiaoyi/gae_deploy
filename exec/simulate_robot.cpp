@@ -14,11 +14,12 @@ void handle_sigint(int) {
     stop_flag = true;
 }
 
+
 int main(int argc, char** argv) {
   signal(SIGINT, handle_sigint);
   ChannelFactory::Instance()->Init(0);
 
-  auto state_pub = std::make_unique<ChannelPublisher<LowState_>>("rt/lowstate");
+  auto state_pub = std::make_unique<ChannelPublisher<LowState_>>("mujoco/rt/lowcmd");
   state_pub->InitChannel();
 
   // 构造初始 LowState_
