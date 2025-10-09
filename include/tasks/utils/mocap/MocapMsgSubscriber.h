@@ -10,7 +10,6 @@
 #include <cstring>
 #include "dds/dds.h"
 #include "tasks/utils/mocap/MocapUEG1Msg.h"
-#include "tasks/utils/mocap/MocapData.h"
 #include "tasks/utils/mocap/MocapMsg.h"
 #include "config/BaseRobotConfig.h"
 #include "utility/logger.h"

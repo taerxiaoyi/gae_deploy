@@ -412,7 +412,6 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
   // 获取可视化数据
   Eigen::VectorXf visualization = state_machine_->getTaskVisualization();
-  // FRC_HIGHLIGHT(visualization.transpose());
   if (visualization.size() == 90) {
     Eigen::Map<Eigen::VectorXf>(keypoints_msg_.keypoints, 90) = visualization;
     keypoints_publisher_->Write(keypoints_msg_);

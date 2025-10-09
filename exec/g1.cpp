@@ -8,9 +8,6 @@
 #include "sim2/simulator/g1_sim2mujoco_env.h"
 #include "utility/tools.h"
 #include "utility/cxxopts.hpp"
-
-#define LOG_USE_COLOR 1
-#define LOG_USE_PREFIX 1
 #include "utility/logger.h"
 
 class G1Controller {
@@ -82,11 +79,49 @@ void close_all_threads(int signum) {
   std::exit(0);
 }
 
+namespace cli
+{ 
+  inline void to_lower(std::string& s){
+    std::transform(s.begin(), s.end(), s.begin(), ::tolower);
+  }
+
+  // 通用合法性检查模板
+  inline bool validate_option(
+      const std::string& name,
+      const std::string& value,
+      const std::vector<std::string>& valid_list)
+  {
+    if (std::find(valid_list.begin(), valid_list.end(), value) == valid_list.end()) {
+      std::ostringstream oss;
+      oss << "Available: ";
+      for (size_t i = 0; i < valid_list.size(); ++i) {
+        oss << valid_list[i];
+        if (i != valid_list.size() - 1) oss << " | ";
+      }
+      FRC_ERROR("Invalid "<< name << ": " << value);
+      FRC_ERROR(oss.str());
+      return false;
+    }
+    return true;
+  }
+} // namespace cli
+
 int main(int argc, char** argv) {  
   std::string exec_name = std::filesystem::path(argv[0]).filename().string();
-  std::string mode, config_name, net, inference_engine_type, precision, hands_type, device_str;
-  bool headless;
-  torch::Device device = torch::kCPU;
+
+  struct ProgramOptions {
+    std::string mode;
+    std::string config_name;
+    std::string net;
+    std::string inference_engine_type;
+    std::string precision;
+    std::string hands_type;
+    std::string device_str;
+    bool headless;
+    torch::Device device = torch::kCPU;
+  };
+  ProgramOptions opts;
+
 
   try {
     cxxopts::Options options(exec_name, "Run Mujoco-based simulation Or Real for Human Legged Robot");
@@ -95,7 +130,7 @@ int main(int argc, char** argv) {
       ("c,config", "Config name: g1_eman", cxxopts::value<std::string>())
       ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
       ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cpu"))
-      ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value(""))
+      ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
@@ -109,92 +144,47 @@ int main(int argc, char** argv) {
     }
 
     // 读取参数
-    mode = result["mode"].as<std::string>();
-    config_name = result["config"].as<std::string>();
-    headless = result["headless"].as<bool>();
-    net = result["net"].as<std::string>();
-    inference_engine_type = result["engine"].as<std::string>();
-    precision = result["precision"].as<std::string>();
-    hands_type = result["hands_type"].as<std::string>();
-    device_str = result["device"].as<std::string>();
+    opts.mode = result["mode"].as<std::string>();
+    opts.config_name = result["config"].as<std::string>();
+    opts.headless = result["headless"].as<bool>();
+    opts.net = result["net"].as<std::string>();
+    opts.inference_engine_type = result["engine"].as<std::string>();
+    opts.precision = result["precision"].as<std::string>();
+    opts.hands_type = result["hands_type"].as<std::string>();
+    opts.device_str = result["device"].as<std::string>();
 
-    std::transform(mode.begin(), mode.end(), mode.begin(), ::tolower);
-    std::transform(device_str.begin(), device_str.end(), device_str.begin(), ::tolower);
-    std::transform(inference_engine_type.begin(), inference_engine_type.end(), inference_engine_type.begin(), ::tolower);
-    std::transform(precision.begin(), precision.end(), precision.begin(), ::tolower);
-    std::transform(hands_type.begin(), hands_type.end(), hands_type.begin(), ::tolower);
+    cli::to_lower(opts.mode);
+    cli::to_lower(opts.device_str);
+    cli::to_lower(opts.inference_engine_type);
+    cli::to_lower(opts.precision);
+    cli::to_lower(opts.hands_type);
 
-    // 模式合法性检查
-    if (mode != "sim2mujoco" && mode != "sim2real") {
-      FRC_ERROR("Invalid mode: " << mode);
-      FRC_ERROR("Available modes: sim2mujoco | sim2real");
-      return -1;
-    }
-
-    // 配置合法性检查
-    const std::vector<std::string> valid_configs = {"g1_eman"};
-    if (std::find(valid_configs.begin(), valid_configs.end(), config_name) == valid_configs.end()) {
-      std::ostringstream oss;
-      oss << "Available config names: ";
-      for (size_t i = 0; i < valid_configs.size(); ++i) {
-        oss << valid_configs[i];
-        if (i != valid_configs.size() - 1) oss << " | ";
-      }
-      FRC_ERROR("Invalid config name: " << config_name);
-      FRC_ERROR(oss.str());
-      return -1;
-    }
-
+    if(!cli::validate_option("mode", opts.mode, {"sim2mujoco", "sim2real"})) return -1;
+    if(!cli::validate_option("config_name", opts.config_name, {"g1_eman"})) return -1;
+    if(!cli::validate_option("device_str", opts.device_str, {"cpu", "cuda"})) return -1;
+    if(!cli::validate_option("inference_engine_type", opts.inference_engine_type, {"libtorch", "tensorrt"})) return -1;
+    if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
+    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3"})) return -1;
+    
     // sim2real 限制：必须带 net
-    if (mode == "sim2real" && net.empty()) {
+    if (opts.mode == "sim2real" && opts.net.empty()) {
       FRC_ERROR("Missing <net> argument for mode 'sim2real'.");
       FRC_ERROR("Usage: " << exec_name << " --mode sim2real --config g1_eman --net <interface>");
       return -1;
     }
 
     // sim2real 限制：只支持 g1_eman，不支持 other config
-    if (mode == "sim2real" && config_name != "g1_eman") {
+    if (opts.mode == "sim2real" && opts.config_name != "g1_eman") {
       FRC_ERROR("Only 'g1_eman' is supported in sim2real mode.");
       return -1;
     }
 
-    // 设备检查
-    if (device_str != "cpu" && device_str != "cuda") {
-      FRC_ERROR("Invalid device: " << device_str);
-      FRC_ERROR("Device must be 'cpu' or 'cuda'");
-      return -1;
-    }
-
-    // engine type check
-    const std::vector<std::string> valid_engines = {"libtorch", "tensorrt"};
-    if (std::find(valid_engines.begin(), valid_engines.end(), inference_engine_type) == valid_engines.end()) {
-      FRC_ERROR("Invalid inference engine type: " << inference_engine_type);
-      FRC_ERROR("Available types: libtorch | tensorrt");
-      return -1;
-    }
-
-    // precision check
-    const std::vector<std::string> valid_precisions = {"fp32", "fp16", "int8"};
-    if (std::find(valid_precisions.begin(), valid_precisions.end(), precision) == valid_precisions.end()) {
-      FRC_ERROR("Invalid inference precision: " << precision);
-      FRC_ERROR("Available precisions: fp32 | fp16 | int8");
-      return -1;
-    }
-
-    // hands_type type check
-    const std::vector<std::string> valid_hands = {"box", "dex3"};
-    if (std::find(valid_hands.begin(), valid_hands.end(), hands_type) == valid_hands.end()) {
-      FRC_ERROR("Invalid hands type: " << hands_type);
-      FRC_ERROR("Available types: box | dex3");
-      return -1;
-    }
-
     // select device
-    if (device_str == "cuda") {
-      device = tools::getDefaultDevice();
-      if (device.type() != torch::kCUDA) {
+    if (opts.device_str == "cuda") {
+      opts.device = tools::getDefaultDevice();
+      if (opts.device.type() != torch::kCUDA) {
         FRC_WARN("CUDA requested, but not available. Falling back to CPU.");
-        device_str = "cpu";
+        opts.device_str = "cpu";
       }
     }
   } catch (const std::exception& e) {
@@ -205,12 +195,12 @@ int main(int argc, char** argv) {
   signal(SIGINT, close_all_threads);
 
   try {
-    config = tools::loadConfig(config_name);
+    config = tools::loadConfig(opts.config_name);
     auto registers = config->task_registers;
     FRC_HIGHLIGHT("Available Tasks: " << registers);
     
-    controller = std::make_unique<G1Controller>(net, mode, registers, config, hands_type, device, 
-                                                headless, inference_engine_type, precision);
+    controller = std::make_unique<G1Controller>(opts.net, opts.mode, registers, config, opts.hands_type, opts.device, 
+                                                opts.headless, opts.inference_engine_type, opts.precision);
                                                 
     // Enter the zero torque state, press the start key to continue executing
     controller->zero_torque_state();
