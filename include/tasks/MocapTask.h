@@ -4,18 +4,22 @@
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
+#include "utility/json.hpp"
+
+using json = nlohmann::json;
 
 struct MocapTaskCfg : public BaseTaskCfg {
     std::string policy_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.pt";
     std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.engine";
+    std::string json_path   = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.json";
 
     // model related params
     int num_flags               = 1;
-    int num_obs                 = num_flags + 94 + 4 + 90 + 12 + 30;        // 231
-    int num_hidden              = 21 + 31*94 + 31*96 + 25*90 + 25*12;       // 8461 
+    int num_obs                 = 0; //num_flags + 94 + 4 + 90 + 12 + 30;         // 231
+    int num_hidden              = 0; //21 + 25*90 + 25*12 + 31*94 + 31*102;       // 8467 
     int num_actions             = 29;   
     int num_output_additional   = 90;
-    int num_samples             = 1 + 8;                                    // 1 current + 8 next
+    int num_samples             = 1 + 8;                                          // 1 current + 8 next
     float sample_timestep_inv   = 30.0f;
 
     std::vector<std::string> track_keypoints_names = {
@@ -37,6 +41,41 @@ struct MocapTaskCfg : public BaseTaskCfg {
         "left_wrist_pitch_link", "right_wrist_pitch_link",
         "left_wrist_yaw_link", "right_wrist_yaw_link"
     };
+
+    MocapTaskCfg() {
+        load_from_json(json_path);
+    }
+
+    void load_from_json(const std::string& path) {
+        std::ifstream f(path);
+        if (!f.is_open()) {
+            FRC_ERROR("[MocapTaskCfg.Const] Failed to open JSON file: " << path);
+            return;
+        }
+
+        json j;
+        f >> j;
+        f.close();
+
+        // --- 从 JSON 读取维度信息 ---
+        int self_obs_T   = j["self_obs"]["shape"][0];
+        int self_obs_dim = j["self_obs"]["shape"][1];
+        int task_obs_T   = j["task_obs"]["shape"][0];
+        int task_obs_dim = j["task_obs"]["shape"][1];
+        int mask_shape   = j["mask"]["shape"][0];
+
+        // --- 固定参数 ---
+        int root_rot  = 4;
+        int keypoints = 90;
+        int rootwrist = 12;
+
+
+        // --- 计算 ---
+        num_obs    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + mask_shape;
+        num_hidden = 21 + 25 * keypoints + 25 * rootwrist +
+                     (self_obs_T - 1) * self_obs_dim +
+                     (task_obs_T - 1) * task_obs_dim;
+    }
 
     std::string getPolicyPath() const override{
         return policy_path;
