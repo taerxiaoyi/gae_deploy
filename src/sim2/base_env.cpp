@@ -75,7 +75,7 @@ void BaseEnv::initState() {
 void BaseEnv::warmUpOnce() {
     // forward policy
     if (state_machine_) {
-        state_machine_->step();
+        state_machine_->stepWarmUp();
     }
 
     // get action but not apply

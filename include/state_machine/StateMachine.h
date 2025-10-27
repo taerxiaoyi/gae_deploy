@@ -31,6 +31,7 @@ public:
     void handleKeyboardInput(char c);
     void handleGamepadInput(const unitree::common::Gamepad& gamepad);
     void step();
+    void stepWarmUp();
     
     void setInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener; }
     std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return _robotStatusBuffer;}

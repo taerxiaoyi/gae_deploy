@@ -50,6 +50,7 @@ public:
               
     virtual ~BaseTask() = default;
     virtual CustomTypes::Action getAction(const CustomTypes::RobotData &robotData);
+    virtual CustomTypes::Action getActionWarmUp(const CustomTypes::RobotData &robotData);
     
     virtual void resolveObservation(const CustomTypes::RobotData& robotData);
     virtual void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) = 0;
@@ -63,6 +64,7 @@ protected:
     virtual void resolveTaskObservation(const CustomTypes::RobotData& robotData) = 0;
 
     int obDim, acDim, outputAdditionalDim, handsDim;
+    int is_warm_up = 0;
     std::string hands_type_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
     std::shared_ptr<const BaseTaskCfg> task_cfg_;

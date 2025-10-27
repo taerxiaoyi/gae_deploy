@@ -52,7 +52,8 @@ void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
   observation.segment(3, 3)                  = root_ang_vel_b;
   observation.segment(6, acDim)              = joint_pos(cfg_->env2actor);
   observation.segment(6 + acDim, acDim)      = joint_vel(cfg_->env2actor);
-  observation.segment(6 + 2 * acDim, acDim)  = actionPrev;
+  if (is_warm_up == 1) observation.segment(6 + 2 * acDim, acDim)  = (joint_pos(cfg_->env2actor) - cfg_->default_angles) / cfg_->action_scale;
+  else observation.segment(6 + 2 * acDim, acDim)  = actionPrev;
   // observation.segment(6 + 3 * acDim, 3)      = cmd;
 }
 
@@ -105,6 +106,14 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   actionPrev = action;
   
   return robotAction;
+}
+
+CustomTypes::Action BaseTask::getActionWarmUp(const CustomTypes::RobotData &robotData){
+    is_warm_up = 1;
+    CustomTypes::Action robotAction = getAction(robotData);
+    is_warm_up = 0;
+    // getHandsAction(robotAction);
+    return robotAction;
 }
 
 void BaseTask::processAdditionalState(const Eigen::VectorXf& additionalState) {

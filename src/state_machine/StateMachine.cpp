@@ -155,6 +155,18 @@ void StateMachine::step() {
   packJointAction();
 }
 
+void StateMachine::stepWarmUp() {
+  getRawObs();
+  {
+    std::lock_guard<std::mutex> lock(task_lock_);
+
+    if(tasks_.count(current_task_)){
+      robotAction = tasks_[current_task_]->getActionWarmUp(robotData);
+    }
+  }
+  packJointAction();
+}
+
 void StateMachine::getRawObs() {
   assert(_robotStatusBuffer != nullptr);
   auto status_ptr = _robotStatusBuffer->GetData();
