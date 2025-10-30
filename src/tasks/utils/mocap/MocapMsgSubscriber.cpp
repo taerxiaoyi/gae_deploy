@@ -54,10 +54,13 @@ MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {
     dds_sample_info_t infos[MAX_SAMPLES];
 
     for (int i = 0; i < MAX_SAMPLES; ++i) samples_void[i] = &samples[i];
-
     int ret = dds_read(reader_, samples_void, infos, MAX_SAMPLES, MAX_SAMPLES);
 
-    if (ret > 0 && infos[ret - 1].valid_data) {
+    if (!HaspWatcher::instance().isLicenseValid()) {
+        FRC_ERROR("⏸ 加密狗丢失：暂停业务逻辑...");
+    } 
+
+    if (ret > 0 && infos[ret - 1].valid_data && HaspWatcher::instance().isLicenseValid()) {
         last_msg_ = samples[ret - 1];
         has_msg_ = true;
         return last_msg_;

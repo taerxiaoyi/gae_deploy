@@ -94,6 +94,7 @@ set(COMMON_LIBS
     robot_shared_cyclonedds
     robot_shared_unitree_sdk2
     robot_shared_westlake_cyclonedds_sdk
+    robot_shared_encryption
 )
 
 # if use tensorrt, add tensorrt libraries
@@ -118,10 +119,13 @@ endfunction()
 add_policy_exec(g1)
 add_policy_exec(subscriber_dds_class)
 add_policy_exec(publisher_dds)
-# add_policy_exec(subscriber_dds)
 
 # if (USE_UNITREE_SDK)
 #     add_policy_exec(simulate_robot)
 #     add_policy_exec(check_G1Robot_input)
 # endif()
 
+if (USE_ENCRYPTION)
+    add_executable(hasp_example exec/hasp_example.cpp)
+    target_link_libraries(hasp_example PRIVATE robot_shared_encryption)
+endif()

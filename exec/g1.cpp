@@ -10,6 +10,8 @@
 #include "utility/cxxopts.hpp"
 #include "utility/logger.h"
 
+#include "hasp_watcher.h"
+
 class G1Controller {
 public:
   G1Controller(const std::string& net,
@@ -142,6 +144,13 @@ int main(int argc, char** argv) {
       FRC_INFO("\n" << options.help());
       return 0;
     }
+    
+    // check encryption
+    if (!HaspWatcher::instance().start()) {
+      FRC_ERROR("[Main] License check failed, exiting...");
+      return -1;
+    }
+    FRC_INFO("[Main] License OK, continue running...");
 
     // 读取参数
     opts.mode = result["mode"].as<std::string>();

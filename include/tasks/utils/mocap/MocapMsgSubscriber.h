@@ -14,6 +14,8 @@
 #include "config/BaseRobotConfig.h"
 #include "utility/logger.h"
 
+#include "hasp_watcher.h"
+
 class MocapMsgSubscriber {
 public:
     MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg);
