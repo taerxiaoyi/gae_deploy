@@ -25,12 +25,14 @@ set(CMAKE_PREFIX_PATH   $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})                
 set(ROBOT_SHARED_DIR    ${CMAKE_SOURCE_DIR}/library/robot_shared)                        # Set robot_shared path
 set(MUJOCO_DIR          ${ROBOT_SHARED_DIR}/library/mujoco)                              # Set Mujoco path
 set(UNITREE_SDK2_DIR    ${ROBOT_SHARED_DIR}/library/unitree_sdk2)                        # Set Unitree SDK path
+set(YAML_DIR            ${ROBOT_SHARED_DIR}/library/yaml)                                # Set yaml path
 set(WESTLAKE_SDK_DIR    ${ROBOT_SHARED_DIR}/library/wlrobot_cyclone_sdk)                 # Set Westlake Cyclone DDS SDK path             
 set(TENSORRT_DIR        $ENV{TENSORRT_DIR})                                              # Set TensorRT path
 
 color_message(STATUS cyan "[INFO] LIBTORCH_DIR: $ENV{LIBTORCH_DIR}")
 color_message(STATUS cyan "[INFO] MUJOCO_DIR: ${MUJOCO_DIR}")
 color_message(STATUS cyan "[INFO] UNITREE_SDK2_DIR: ${UNITREE_SDK2_DIR}")
+color_message(STATUS cyan "[INFO] UNITREE_SDK2_DIR: ${YAML_DIR}")
 color_message(STATUS cyan "[INFO] WESTLAKE_SDK_DIR: ${WESTLAKE_SDK_DIR}")
 
 # detect tensorrt
@@ -38,9 +40,17 @@ include(DetectTensorRT)
 
 # 查找依赖库
 find_package(Torch REQUIRED)
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(YAMLCPP REQUIRED yaml-cpp)
-pkg_check_modules(GLFW REQUIRED glfw3) 
+
+# 查找GLFW3，但不强制要求
+find_package(glfw3 QUIET)
+if(glfw3_FOUND OR GLFW_FOUND)
+    set(USE_GLFW ON)
+    add_compile_definitions(USE_GLFW) 
+    color_message(STATUS cyan "[INFO] GLFW found - enabling GLFW support")
+else()
+    set(USE_GLFW OFF)
+    color_message(STATUS cyan "[INFO] GLFW not found - disabling GLFW support")
+endif()
 
 # 递归收集所有 .cpp 文件
 file(GLOB_RECURSE ALL_SRC_FILES ${CMAKE_SOURCE_DIR}/src/*.cpp ${CMAKE_SOURCE_DIR}/src/*.c) 
@@ -62,6 +72,11 @@ else()
     endif()
 endif()
 
+# 条件排除GLFW相关文件
+if (NOT USE_GLFW)
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/simulator/.*")
+endif()
+
 set(SRC_FILES ${ALL_SRC_FILES})
 
 include(config/build_options.cmake)
@@ -69,22 +84,12 @@ add_subdirectory(library/robot_shared)
 
 # 包含头文件
 include_directories(
-    ${YAMLCPP_INCLUDE_DIRS}
-    ${GLFW_INCLUDE_DIRS}
     ${CMAKE_SOURCE_DIR}/include
-)
-
-# 链接库目录
-link_directories(
-    ${YAMLCPP_LIBRARY_DIRS}
-    ${GLFW_LIBRARY_DIRS}
 )
 
 # 公共库列表
 set(COMMON_LIBS
     ${TORCH_LIBRARIES}
-    ${GLFW_LIBRARIES}
-    yaml-cpp
     pthread
 
     # robot_shared
@@ -94,7 +99,7 @@ set(COMMON_LIBS
     robot_shared_cyclonedds
     robot_shared_unitree_sdk2
     robot_shared_westlake_cyclonedds_sdk
-    robot_shared_encryption
+    robot_shared_yaml
 )
 
 # if use tensorrt, add tensorrt libraries
@@ -108,6 +113,14 @@ if (USE_TENSORRT)
     list(APPEND COMMON_LIBS
         nvinfer  
     )
+endif()
+
+if (USE_ENCRYPTION)
+    list(APPEND COMMON_LIBS robot_shared_encryption)
+endif()
+
+if (USE_GLFW)
+    list(APPEND COMMON_LIBS glfw)
 endif()
 
 # ===== 添加可执行文件 =====

@@ -2,15 +2,18 @@
 #include <csignal>
 #include "state_machine/StateMachine.h"
 #include "hardware/listener.h"
+#ifdef USE_GLFW
+#include "sim2/simulator/g1_sim2mujoco_env.h"
+#endif
 #ifdef USE_UNITREE_SDK
 #include "sim2/real/g1_sim2real_env.h"
 #endif
-#include "sim2/simulator/g1_sim2mujoco_env.h"
 #include "utility/tools.h"
 #include "utility/cxxopts.hpp"
 #include "utility/logger.h"
-
+#ifdef USE_ENCRYPTION
 #include "hasp_watcher.h"
+#endif
 
 class G1Controller {
 public:
@@ -26,12 +29,17 @@ public:
   {
     state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, hands_type, inference_engine_type, precision);
     
-    if (mode == "sim2mujoco") hu_env_ = std::make_shared<G1Sim2MujocoEnv>(cfg, hands_type, state_machine_);
 #ifdef USE_UNITREE_SDK
-    else if(mode == "sim2real") hu_env_ = std::make_shared<G1Sim2RealEnv>(net, cfg, hands_type, state_machine_);
+    if (mode == "sim2real") hu_env_ = std::make_shared<G1Sim2RealEnv>(net, cfg, hands_type, state_machine_);
 #endif 
-    else throw std::runtime_error("Invalid mode: " + mode);
-    
+#ifdef USE_GLFW    
+    else if (mode == "sim2mujoco") hu_env_ = std::make_shared<G1Sim2MujocoEnv>(cfg, hands_type, state_machine_);
+#endif  
+    else {
+      FRC_ERROR("[G1Controller.G1Controller] Invalid mode: " << mode);
+      throw std::runtime_error("Invalid mode: " + mode);
+    }
+
     listener_ = std::make_shared<Listener>();
     listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
     listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
@@ -110,7 +118,7 @@ namespace cli
 
 int main(int argc, char** argv) {  
   std::string exec_name = std::filesystem::path(argv[0]).filename().string();
-
+  
   struct ProgramOptions {
     std::string mode;
     std::string config_name;
@@ -123,7 +131,6 @@ int main(int argc, char** argv) {
     torch::Device device = torch::kCPU;
   };
   ProgramOptions opts;
-
 
   try {
     cxxopts::Options options(exec_name, "Run Mujoco-based simulation Or Real for Human Legged Robot");
@@ -144,14 +151,14 @@ int main(int argc, char** argv) {
       FRC_INFO("\n" << options.help());
       return 0;
     }
-    
+#ifdef USE_ENCRYPTION
     // check encryption
     if (!HaspWatcher::instance().start()) {
       FRC_ERROR("[Main] License check failed, exiting...");
       return -1;
     }
     FRC_INFO("[Main] License OK, continue running...");
-
+#endif
     // 读取参数
     opts.mode = result["mode"].as<std::string>();
     opts.config_name = result["config"].as<std::string>();
@@ -168,7 +175,14 @@ int main(int argc, char** argv) {
     cli::to_lower(opts.precision);
     cli::to_lower(opts.hands_type);
 
-    if(!cli::validate_option("mode", opts.mode, {"sim2mujoco", "sim2real"})) return -1;
+    std::vector<std::string> valid_modes;
+#ifdef USE_UNITREE_SDK
+    valid_modes = {"sim2real"};
+#endif
+#ifdef USE_GLFW
+    valid_modes = {"sim2mujoco", "sim2real"};
+#endif
+    if(!cli::validate_option("mode", opts.mode, valid_modes)) return -1;
     if(!cli::validate_option("config_name", opts.config_name, {"g1_eman"})) return -1;
     if(!cli::validate_option("device_str", opts.device_str, {"cpu", "cuda"})) return -1;
     if(!cli::validate_option("inference_engine_type", opts.inference_engine_type, {"libtorch", "tensorrt"})) return -1;
