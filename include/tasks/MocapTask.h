@@ -51,7 +51,7 @@ struct MocapTaskCfg : public BaseTaskCfg {
         std::ifstream f(path);
         if (!f.is_open()) {
             FRC_ERROR("[MocapTaskCfg.Const] Failed to open JSON file: " << path);
-            return;
+            std::exit(1);
         }
 
         json j;
