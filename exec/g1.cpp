@@ -125,6 +125,7 @@ int main(int argc, char** argv) {
       FRC_INFO("\n" << options.help());
       return 0;
     }
+    
 #ifdef USE_ENCRYPTION
     // check encryption
     if (!HaspWatcher::instance().start()) {
@@ -133,6 +134,7 @@ int main(int argc, char** argv) {
     }
     FRC_INFO("[Main] License OK, continue running...");
 #endif
+
     // 读取参数
     opts.mode = result["mode"].as<std::string>();
     opts.config_name = result["config"].as<std::string>();

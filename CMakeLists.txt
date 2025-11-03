@@ -61,10 +61,10 @@ find_package(glfw3 QUIET)
 if(glfw3_FOUND OR GLFW_FOUND)
     set(USE_GLFW ON)
     add_compile_definitions(USE_GLFW) 
-    color_message(STATUS cyan "[INFO] GLFW found - enabling GLFW support")
+    color_message(STATUS cyan "[INFO] GLFW found - Enable GLFW support")
 else()
     set(USE_GLFW OFF)
-    color_message(STATUS cyan "[INFO] GLFW not found - disabling GLFW support")
+    color_message(STATUS cyan "[INFO] GLFW not found - Disable GLFW support")
 endif()
 
 # 递归收集所有 .cpp 文件
@@ -130,6 +130,7 @@ if (USE_TENSORRT)
 endif()
 
 if (USE_ENCRYPTION)
+    add_compile_definitions(USE_ENCRYPTION) 
     list(APPEND COMMON_LIBS robot_shared_encryption)
 endif()
 
@@ -144,18 +145,13 @@ function(add_policy_exec name)
 endfunction()
 
 add_policy_exec(g1)
-# add_policy_exec(subscriber_dds_class)
-# add_policy_exec(publisher_dds)
+add_policy_exec(subscriber_dds_class)
+add_policy_exec(publisher_dds)
 
 # if (USE_UNITREE_SDK)
 #     add_policy_exec(simulate_robot)
 #     add_policy_exec(check_G1Robot_input)
 # endif()
-
-if (USE_ENCRYPTION)
-    add_executable(hasp_example exec/hasp_example.cpp)
-    target_link_libraries(hasp_example PRIVATE robot_shared_encryption)
-endif()
 
 include(InstallRules)
 # include(CPackConfig)
