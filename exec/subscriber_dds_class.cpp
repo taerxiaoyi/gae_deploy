@@ -1,13 +1,10 @@
 #include <chrono>
 #include <thread>
-#include <iostream>
 #include <iomanip>
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
-#define LOG_USE_COLOR 1
-#define LOG_USE_PREFIX 1
 #include "utility/logger.h"
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;

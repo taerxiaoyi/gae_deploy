@@ -3,8 +3,6 @@
 #include <random>
 #include "utility/timer.h"
 #include "utility/real/unitree_tools.h"
-#define LOG_USE_COLOR 1
-#define LOG_USE_PREFIX 1
 #include "utility/logger.h"
 
 bool stop_flag = false;

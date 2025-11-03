@@ -6,9 +6,6 @@
 #include "wlrobot/robot/channel/channel_publisher.hpp"
 #include "tasks/utils/mocap/MocapUEG1Msg.h"
 #include "utility/tools.h"
-
-#define LOG_USE_COLOR 1
-#define LOG_USE_PREFIX 1
 #include "utility/logger.h"
 
 namespace custom = wlrobot::robot::channel;

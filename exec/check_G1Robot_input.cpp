@@ -10,8 +10,6 @@
 #include "utility/tools.h"
 #include "utility/timer.h"
 #include "utility/cxxopts.hpp"
-#define LOG_USE_COLOR 1
-#define LOG_USE_PREFIX 1
 #include "utility/logger.h"
 
 // global low state
