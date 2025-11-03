@@ -17,7 +17,8 @@ namespace tools {
                                   const Eigen::VectorXf& kd) {
     return (target_q - q).cwiseProduct(kp) + (target_dq - dq).cwiseProduct(kd);
     }
-
+    
+#ifdef USE_MUJOCO
     void checkMujucoVersion(){
         if (mjVERSION_HEADER != mj_version()) {  // Mujoco版本检查
             FRC_ERROR("[checkMujucoVersion] MuJoCo header and library version mismatch!");
@@ -25,6 +26,7 @@ namespace tools {
         }
         FRC_INFO("[checkMujucoVersion] Using MuJoCo("<< mj_version() << ")!");
     }
+#endif
 
     torch::Device getDefaultDevice() {
         #if defined(__APPLE__)

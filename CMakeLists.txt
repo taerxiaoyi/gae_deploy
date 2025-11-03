@@ -5,7 +5,7 @@ project(policy_deploy VERSION 1.0.0)
 add_compile_definitions(LOG_USE_COLOR=1)
 add_compile_definitions(LOG_USE_PREFIX=1)
 
-# === 安装规则 (标准 GNUInstallDirs 版本)
+# === 安装规则
 include(GNUInstallDirs)
 
 # === RPATH 设置 === find external lib
@@ -14,21 +14,20 @@ set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
 
-# === 加载 robot_shared 的 CMake 模块 ===
+# === 编译器设置 ===
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_compile_options(-Wno-deprecated-declarations)
+add_compile_definitions(PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+
+# === 加载 CMake 模块 ===
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
 include(ColorMessage)
 include(AddressSanitizer)
 include(DetectPlatform)
 include(BuildOptions)
-
-# === 编译器设置 ===
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-add_compile_options(-Wno-deprecated-declarations)
-
-add_compile_definitions(PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 
 option(USE_UNITREE_SDK "Enable Unitree SDK support" ${IS_LINUX})
 if(USE_UNITREE_SDK)
@@ -56,14 +55,16 @@ include(DetectTensorRT)
 # 查找依赖库
 find_package(Torch REQUIRED)
 
-# 查找GLFW3，但不强制要求
+# 查找GLFW3
 find_package(glfw3 QUIET)
 if(glfw3_FOUND OR GLFW_FOUND)
     set(USE_GLFW ON)
-    add_compile_definitions(USE_GLFW) 
+    add_compile_definitions(USE_GLFW)
+    add_compile_definitions(USE_MUJOCO) 
     color_message(STATUS cyan "[INFO] GLFW found - Enable GLFW support")
 else()
     set(USE_GLFW OFF)
+    set(USE_MUJOCO OFF)
     color_message(STATUS cyan "[INFO] GLFW not found - Disable GLFW support")
 endif()
 
@@ -87,7 +88,6 @@ else()
     endif()
 endif()
 
-# 条件排除GLFW相关文件
 if (NOT USE_GLFW)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/simulator/.*")
 endif()
@@ -96,12 +96,12 @@ set(SRC_FILES ${ALL_SRC_FILES})
 
 add_subdirectory(library/robot_shared)
 
-# 包含头文件
+# include dir
 include_directories(
     ${CMAKE_SOURCE_DIR}/include
 )
 
-# 公共库列表
+# common libs list
 set(COMMON_LIBS
     ${TORCH_LIBRARIES}
     pthread
@@ -109,7 +109,6 @@ set(COMMON_LIBS
     # robot_shared
     robot_shared_utility
     robot_shared_eigen
-    robot_shared_mujoco
     robot_shared_cyclonedds
     robot_shared_unitree_sdk2
     robot_shared_westlake_cyclonedds_sdk
@@ -138,6 +137,10 @@ if (USE_GLFW)
     list(APPEND COMMON_LIBS glfw)
 endif()
 
+if (USE_MUJOCO)
+    list(APPEND COMMON_LIBS robot_shared_mujoco)
+endif()
+
 # ===== 添加可执行文件 =====
 function(add_policy_exec name)
     add_executable(${name} exec/${name}.cpp ${SRC_FILES})
@@ -148,7 +151,7 @@ add_policy_exec(g1)
 add_policy_exec(subscriber_dds_class)
 add_policy_exec(publisher_dds)
 
-# if (USE_UNITREE_SDK)
+# if (USE_UNITREE_SDK AND USE_GLEW AND USE_MUJOCO)
 #     add_policy_exec(simulate_robot)
 #     add_policy_exec(check_G1Robot_input)
 # endif()

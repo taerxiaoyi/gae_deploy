@@ -5,7 +5,9 @@
 #include <memory>
 #include "config/EmanRobotConfig.h"
 #include "config/UnitreeRobotConfig.h"
+#ifdef USE_MUJOCO
 #include <mujoco/mujoco.h>
+#endif
 #include <torch/torch.h>
 #include "utility/logger.h"
 #include "utility/project_path_resolver.h"
@@ -18,7 +20,9 @@ namespace tools {
                                   const Eigen::VectorXf& target_dq,
                                   const Eigen::VectorXf& dq,
                                   const Eigen::VectorXf& kd);
+#ifdef USE_MUJOCO
     void checkMujucoVersion();
+#endif
     torch::Device getDefaultDevice(); 
     torch::Dtype parseDtype(const std::string& precision);
     Eigen::Vector3f get_gravity_orientation(const Eigen::Vector4f& q);
