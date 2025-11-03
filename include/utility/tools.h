@@ -8,6 +8,7 @@
 #include <mujoco/mujoco.h>
 #include <torch/torch.h>
 #include "utility/logger.h"
+#include "utility/project_path_resolver.h"
 
 namespace tools {
     std::shared_ptr<BaseRobotConfig> loadConfig(const std::string& config_name);

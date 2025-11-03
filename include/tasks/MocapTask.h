@@ -5,13 +5,14 @@
 #include "tasks/TaskFactory.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
 #include "utility/json.hpp"
+#include "utility/project_path_resolver.h"
 
 using json = nlohmann::json;
 
 struct MocapTaskCfg : public BaseTaskCfg {
-    std::string policy_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.pt";
-    std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.engine";
-    std::string json_path   = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.json";
+    std::string policy_path = getPath("resources/policies/g1/teleopTask.pt");
+    std::string engine_path = getPath("resources/policies/g1/teleopTask.engine");
+    std::string json_path   = getPath("resources/policies/g1/teleopTask.json");
 
     // model related params
     int num_flags               = 1;

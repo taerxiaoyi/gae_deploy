@@ -1,9 +1,6 @@
 // ========== include/config/UnitreeRobotConfig.h ==========
 #pragma once
 
-#include <yaml-cpp/yaml.h>
-#include <Eigen/Dense>
-#include <string>
 #include "config/BaseRobotConfig.h"
 
 class UnitreeRobotConfig : public BaseRobotConfig {

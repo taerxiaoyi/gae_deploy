@@ -2,7 +2,7 @@
 
 namespace tools {
     std::shared_ptr<BaseRobotConfig> loadConfig(const std::string& config_name) {
-        const std::string config_path = std::string(PROJECT_SOURCE_DIR) + "/config/" + config_name + ".yaml";
+        const std::string config_path = getPath("config/" + config_name + ".yaml");
         if (config_name == "g1_eman")
             return std::make_shared<EmanRobotConfig>(config_path);
         else

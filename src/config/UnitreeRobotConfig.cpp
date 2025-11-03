@@ -1,6 +1,5 @@
 // ========== src/config/UnitreeRobotConfig.cpp ==========
 #include "config/UnitreeRobotConfig.h"
-#include "utility/logger.h"
 
 UnitreeRobotConfig::UnitreeRobotConfig(const std::string& yaml_path)
     : root_(YAML::LoadFile(yaml_path))  // 初始化 YAML 配置节点
@@ -35,8 +34,7 @@ UnitreeRobotConfig::UnitreeRobotConfig(const std::string& yaml_path)
     action_scale  = root_["action_scale"].as<float>();
 
     // ========== 路径信息 ==========
-    std::string project_source_dir = PROJECT_SOURCE_DIR;
-    xml_path    = project_source_dir + "/" + root_["xml_path"].as<std::string>();
+    xml_path    = getPath(root_["xml_path"].as<std::string>());
 
     // ========== 自定义参数 ==========
     robot_name = root_["robot_name"].as<std::string>();

@@ -3,13 +3,14 @@
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
 #include "utility/json.hpp"
+#include "utility/project_path_resolver.h"
 
 using json = nlohmann::json;
 
 struct TeleopTaskCfg : public BaseTaskCfg {
-    std::string policy_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.pt";
-    std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/teleopTask.engine";
-    std::string motion_json_file = std::string(PROJECT_SOURCE_DIR) + "/resources/sample_data/teleop_motion_lib_cache.json";
+    std::string policy_path = getPath("resources/policies/g1/teleopTask.pt");
+    std::string engine_path = getPath("resources/policies/g1/teleopTask.engine");
+    std::string motion_json_file = getPath("resources/sample_data/teleop_motion_lib_cache.json");
 
     // 模型参数
     int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 

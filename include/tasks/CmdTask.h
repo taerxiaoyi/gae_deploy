@@ -2,10 +2,11 @@
 #pragma once
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
+#include "utility/project_path_resolver.h"
 
 struct CmdTaskCfg : public BaseTaskCfg {
-    std::string policy_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/cmdTask.pt";
-    std::string engine_path = std::string(PROJECT_SOURCE_DIR) + "/resources/policies/g1/cmdTask.engine";
+    std::string policy_path = getPath("resources/policies/g1/cmdTask.pt");
+    std::string engine_path = getPath("resources/policies/g1/cmdTask.engine");
     
     int num_obs = 96;       // 93 + 3
     int num_actions = 29;

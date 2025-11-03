@@ -2,8 +2,11 @@
 #pragma once
 
 #include <string>
-#include <unordered_map>
 #include <Eigen/Dense>
+#include <unordered_map>
+#include <yaml-cpp/yaml.h>
+#include "utility/logger.h"
+#include "utility/project_path_resolver.h"
 
 struct HandConfig {
     Eigen::VectorXf kp_left, kp_right;

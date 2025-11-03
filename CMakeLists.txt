@@ -1,11 +1,26 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy)
+project(policy_deploy VERSION 1.0.0)
+
+# define logger standard
+add_compile_definitions(LOG_USE_COLOR=1)
+add_compile_definitions(LOG_USE_PREFIX=1)
+
+# === 安装规则 (标准 GNUInstallDirs 版本)
+include(GNUInstallDirs)
+
+# === RPATH 设置 === find external lib
+set(CMAKE_SKIP_BUILD_RPATH FALSE)
+set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
 
 # === 加载 robot_shared 的 CMake 模块 ===
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake)
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
 include(ColorMessage)
 include(AddressSanitizer)
 include(DetectPlatform)
+include(BuildOptions)
 
 # === 编译器设置 ===
 set(CMAKE_CXX_STANDARD 17)
@@ -79,7 +94,6 @@ endif()
 
 set(SRC_FILES ${ALL_SRC_FILES})
 
-include(config/build_options.cmake)
 add_subdirectory(library/robot_shared)
 
 # 包含头文件
@@ -130,8 +144,8 @@ function(add_policy_exec name)
 endfunction()
 
 add_policy_exec(g1)
-add_policy_exec(subscriber_dds_class)
-add_policy_exec(publisher_dds)
+# add_policy_exec(subscriber_dds_class)
+# add_policy_exec(publisher_dds)
 
 # if (USE_UNITREE_SDK)
 #     add_policy_exec(simulate_robot)
@@ -142,3 +156,6 @@ if (USE_ENCRYPTION)
     add_executable(hasp_example exec/hasp_example.cpp)
     target_link_libraries(hasp_example PRIVATE robot_shared_encryption)
 endif()
+
+include(InstallRules)
+# include(CPackConfig)
