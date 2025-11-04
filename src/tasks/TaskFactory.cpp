@@ -9,7 +9,7 @@ bool TaskFactory::exists(const std::string& name) {
 std::shared_ptr<BaseTask> TaskFactory::create(
     const std::string& name,
     std::shared_ptr<const BaseRobotConfig> cfg,
-    torch::Device device,
+    const std::string& device,
     const std::string& hands_type,
     const std::string& inference_engine_type,
     const std::string& precision) 
@@ -24,7 +24,7 @@ void TaskFactory::registerTask(
     const std::string& name,
     const std::function<std::shared_ptr<BaseTask>(
         std::shared_ptr<const BaseRobotConfig>,
-        torch::Device,
+        std::string,
         std::string,   // hands_type
         std::string,   // inference_engine_type
         std::string    // precision
@@ -33,11 +33,11 @@ void TaskFactory::registerTask(
     registry()[name] = ctor;
 }
 
-std::unordered_map<std::string, std::function<std::shared_ptr<BaseTask>(std::shared_ptr<const BaseRobotConfig>, torch::Device, std::string, std::string, std::string)>> &TaskFactory::registry() {
+std::unordered_map<std::string, std::function<std::shared_ptr<BaseTask>(std::shared_ptr<const BaseRobotConfig>, std::string, std::string, std::string, std::string)>> &TaskFactory::registry() {
     static std::unordered_map<std::string,
     std::function<std::shared_ptr<BaseTask>(
         std::shared_ptr<const BaseRobotConfig>,
-        torch::Device,
+        std::string,
         std::string,
         std::string,
         std::string)>> instance;

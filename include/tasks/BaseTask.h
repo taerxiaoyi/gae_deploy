@@ -5,7 +5,6 @@
 #include <Eigen/Dense>
 #include <string>
 #include <unordered_map>
-#include <torch/torch.h>
 #include "types/CustomTypes.h"
 #include "types/cpp_types.h"
 #include "config/BaseRobotConfig.h" 
@@ -43,7 +42,7 @@ class BaseTask {
 public:
      BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
               std::shared_ptr<const BaseTaskCfg> task_cfg, 
-              torch::Device device,
+              const std::string& device,
               const std::string& hands_type,
               const std::string& inference_engine_type,
               const std::string& precision);

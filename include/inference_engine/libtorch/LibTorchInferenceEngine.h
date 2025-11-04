@@ -5,12 +5,14 @@
 #include "utility/logger.h"
 #include "utility/tools.h"
 #include "inference_engine/BasePolicyInferenceEngine.h"
+#include <torch/torch.h>
+#include <torch/script.h>
 
 class LibTorchInferenceEngine : public BasePolicyInferenceEngine {
 public:
     LibTorchInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
                             std::shared_ptr<const BaseTaskCfg> task_cfg, 
-                            torch::Device device,
+                            const std::string& device,
                             const std::string& precision);
     void loadModel();
     void warmUp(int rounds = 10) override;

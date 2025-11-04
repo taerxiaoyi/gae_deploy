@@ -28,22 +28,27 @@ namespace tools {
     }
 #endif
 
-    torch::Device getDefaultDevice() {
-        #if defined(__APPLE__)
-            FRC_INFO("[getDefaultDevice] Running on macOS. Using CPU.");
-            return torch::kCPU;
-        #elif defined(_WIN32) || defined(__linux__)
-            if (torch::cuda::is_available()) {
-                FRC_INFO("[getDefaultDevice] CUDA available. Using GPU.");
-                return torch::kCUDA;
-            } else {
-                FRC_INFO("[getDefaultDevice] CUDA not available. Using CPU.");
+#ifdef USE_TORCH
+    torch::Device getDefaultDevice(const std::string& device) {
+        if (device == "cuda") {       
+            #if defined(__APPLE__)
+                FRC_INFO("[getDefaultDevice] Running on macOS. Using CPU.");
                 return torch::kCPU;
-            }
-        #else
-            FRC_WARN("[getDefaultDevice] Unknown platform. Defaulting to CPU.");
+            #elif defined(_WIN32) || defined(__linux__)
+                if (torch::cuda::is_available()) {
+                    FRC_INFO("[getDefaultDevice] CUDA available. Using GPU.");
+                    return torch::kCUDA;
+                } else {
+                    FRC_INFO("[getDefaultDevice] CUDA not available. Using CPU.");
+                    return torch::kCPU;
+                }
+            #else
+                FRC_WARN("[getDefaultDevice] Unknown platform. Defaulting to CPU.");
+                return torch::kCPU;
+            #endif
+        }else {
             return torch::kCPU;
-        #endif
+        }
     }
 
     torch::Dtype parseDtype(const std::string& precision){
@@ -52,6 +57,7 @@ namespace tools {
         if(precision == "int8") return torch::kInt8;
         throw std::invalid_argument("Unknown dtype string: " + precision);
     }
+#endif
 
 
     Eigen::Vector3f get_gravity_orientation(const Eigen::Vector4f& q) {
@@ -204,5 +210,16 @@ namespace tools {
             result.segment(jointDim, handsDim) = hands;
         } 
         return result;
+    }
+
+    std::string formatRegisters(const std::vector<std::pair<std::string, char>>& regs) {
+        std::ostringstream oss;
+        oss << "[";
+        for (size_t i = 0; i < regs.size(); ++i) {
+            oss << "(\"" << regs[i].first << "\", " << regs[i].second << ")";
+            if (i + 1 < regs.size()) oss << ", ";
+        }
+        oss << "]";
+        return oss.str();
     }
 }

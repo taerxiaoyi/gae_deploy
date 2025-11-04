@@ -52,8 +52,17 @@ color_message(STATUS cyan "[INFO] WESTLAKE_SDK_DIR: ${WESTLAKE_SDK_DIR}")
 # detect tensorrt
 include(DetectTensorRT)
 
-# 查找依赖库
-find_package(Torch REQUIRED)
+# 查找Torch库（不强制要求）
+find_package(Torch QUIET)
+if(Torch_FOUND)
+    set(USE_TORCH ON)
+    add_compile_definitions(USE_TORCH)
+    color_message(STATUS cyan "[INFO] Torch found - Enable Torch support")
+else()
+    set(USE_TORCH OFF)
+    find_package(CUDAToolkit REQUIRED)
+    color_message(STATUS cyan "[INFO] Torch not found - Disable Torch support")
+endif()
 
 # 查找GLFW3
 find_package(glfw3 QUIET)
@@ -92,6 +101,10 @@ if (NOT USE_GLFW)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/simulator/.*")
 endif()
 
+if (NOT USE_TORCH)
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/libtorch/.*")
+endif()
+
 set(SRC_FILES ${ALL_SRC_FILES})
 
 add_subdirectory(library/robot_shared)
@@ -125,6 +138,15 @@ if (USE_TENSORRT)
     )
     list(APPEND COMMON_LIBS
         nvinfer  
+    )
+endif()
+
+if (NOT USE_TORCH)
+    include_directories(
+        ${CUDAToolkit_INCLUDE_DIRS}
+    )
+    list(APPEND COMMON_LIBS
+        CUDA::cudart
     )
 endif()
 

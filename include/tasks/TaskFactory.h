@@ -13,7 +13,7 @@ public:
     static std::shared_ptr<BaseTask> create(
         const std::string& name,
         std::shared_ptr<const BaseRobotConfig> cfg,
-        torch::Device device,
+        const std::string& device,
         const std::string& hands_type,
         const std::string& inference_engine_type,
         const std::string& precision);
@@ -22,7 +22,7 @@ public:
         const std::string& name,
         const std::function<std::shared_ptr<BaseTask>(
             std::shared_ptr<const BaseRobotConfig>,
-            torch::Device,
+            std::string,
             std::string,    // hands type
             std::string,    // inference_engine_type
             std::string     // precision
@@ -33,7 +33,7 @@ public:
 private:
     static std::unordered_map<std::string,std::function<std::shared_ptr<BaseTask>(
             std::shared_ptr<const BaseRobotConfig>,
-            torch::Device,
+            std::string,
             std::string,
             std::string,
             std::string

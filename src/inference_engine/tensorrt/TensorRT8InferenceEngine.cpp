@@ -13,7 +13,7 @@ inline size_t getElementSize(nvinfer1::DataType dtype) {
 
 TensorRT8InferenceEngine::TensorRT8InferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
                                                  std::shared_ptr<const BaseTaskCfg> task_cfg, 
-                                                 torch::Device device,
+                                                 const std::string& device,
                                                  const std::string& precision)
     : BasePolicyInferenceEngine(cfg, task_cfg, device, precision)
 {

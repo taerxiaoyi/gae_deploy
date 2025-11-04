@@ -1,7 +1,6 @@
 // inference_engine/BasePolicyInferenceEngine.h
 #pragma once
 
-#include <torch/script.h>
 #include <Eigen/Core>
 #include <string>
 #include <stdexcept>
@@ -15,7 +14,7 @@ class BasePolicyInferenceEngine {
 public:
     BasePolicyInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg, 
                               std::shared_ptr<const BaseTaskCfg> task_cfg, 
-                              torch::Device device, 
+                              const std::string& device, 
                               const std::string& precision);
 
     virtual ~BasePolicyInferenceEngine() = default;

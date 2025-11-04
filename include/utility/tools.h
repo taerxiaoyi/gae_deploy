@@ -8,7 +8,9 @@
 #ifdef USE_MUJOCO
 #include <mujoco/mujoco.h>
 #endif
+#ifdef USE_TORCH
 #include <torch/torch.h>
+#endif
 #include "utility/logger.h"
 #include "utility/project_path_resolver.h"
 
@@ -23,8 +25,10 @@ namespace tools {
 #ifdef USE_MUJOCO
     void checkMujucoVersion();
 #endif
-    torch::Device getDefaultDevice(); 
+#ifdef USE_TORCH
+    torch::Device getDefaultDevice(const std::string& device); 
     torch::Dtype parseDtype(const std::string& precision);
+#endif
     Eigen::Vector3f get_gravity_orientation(const Eigen::Vector4f& q);
     Eigen::Vector3f quat_rotate_inverse_on_gravity(const Eigen::Vector4f& q);
     float getHeadingFromQuat(const Eigen::Vector4f& quat);
@@ -39,6 +43,8 @@ namespace tools {
                                        const Eigen::VectorXf& hands,
                                        int jointDim,
                                        int handsDim);
+
+    std::string formatRegisters(const std::vector<std::pair<std::string, char>>& regs);
 }
 
 

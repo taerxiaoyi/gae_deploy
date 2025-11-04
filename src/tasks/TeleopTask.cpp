@@ -6,7 +6,7 @@
 #include "utility/tools.h"
 
 TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
-                       torch::Device device,
+                       const std::string& device,
                        const std::string& hands_type,
                        const std::string& inference_engine_type,
                        const std::string& precision)

@@ -3,10 +3,10 @@
 
 LibTorchInferenceEngine::LibTorchInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
                                                  std::shared_ptr<const BaseTaskCfg> task_cfg, 
-                                                 torch::Device device,
+                                                 const std::string& device,
                                                  const std::string& precision)
     : BasePolicyInferenceEngine(cfg, task_cfg, device, precision),
-    device_(device),
+    device_(tools::getDefaultDevice(device)),
     precision_(tools::parseDtype(precision))
 {
     loadModel();

@@ -3,6 +3,7 @@
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
 #include "utility/project_path_resolver.h"
+#include <mutex>
 
 struct CmdTaskCfg : public BaseTaskCfg {
     std::string policy_path = getPath("resources/policies/g1/cmdTask.pt");
@@ -44,7 +45,7 @@ struct CmdTaskCfg : public BaseTaskCfg {
 class CmdTask : public BaseTask {
 public:
     CmdTask(std::shared_ptr<const BaseRobotConfig> cfg,
-            torch::Device device,
+            const std::string& device,
             const std::string& hands_type,
             const std::string& inference_engine_type,
             const std::string& precision);
@@ -68,7 +69,7 @@ namespace {
 bool registered = []() {
     TaskFactory::registerTask("CmdTask", 
         [](std::shared_ptr<const BaseRobotConfig> cfg, 
-           torch::Device device,
+           const std::string& device,
            const std::string& hands_type,
            const std::string& inference_engine_type,
            const std::string& precision) {

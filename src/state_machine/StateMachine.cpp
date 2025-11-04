@@ -3,7 +3,7 @@
 #include "state_machine/StateMachine.h"
 
 StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
-                           torch::Device device,
+                           const std::string& device,
                            const std::vector<std::pair<std::string, char>>& registers,
                            const std::string& hands_type,
                            const std::string& inference_engine_type,
@@ -26,7 +26,7 @@ StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg,
 }
 
 void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& registers, 
-                               torch::Device device, 
+                               const std::string& device, 
                                const std::string& inference_engine_type, 
                                const std::string& precision)
 {

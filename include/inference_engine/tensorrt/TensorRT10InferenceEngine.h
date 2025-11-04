@@ -39,7 +39,7 @@ class TensorRT10InferenceEngine : public BasePolicyInferenceEngine {
 public:
     explicit TensorRT10InferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
                                      std::shared_ptr<const BaseTaskCfg> task_cfg,
-                                     torch::Device device,
+                                     const std::string& device,
                                      const std::string& precision);
     void loadModel();
     void warmUp(int rounds = 10) override;

@@ -63,7 +63,6 @@ protected:
   double run_sum_us = 0;
   double run_sum_sq_us = 0;
 
-    
   // hands related
   int left_hand_num_dof_;
   int right_hand_num_dof_;

@@ -23,7 +23,7 @@ public:
                const std::vector<std::pair<std::string, char>>& registers,
                std::shared_ptr<BaseRobotConfig> cfg,
                const std::string& hands_type,
-               torch::Device device,
+               const std::string& device,
                bool headless,
                const std::string& inference_engine_type,
                const std::string& precision)
@@ -100,9 +100,8 @@ int main(int argc, char** argv) {
     std::string inference_engine_type;
     std::string precision;
     std::string hands_type;
-    std::string device_str;
+    std::string device;
     bool headless;
-    torch::Device device = torch::kCPU;
   };
   ProgramOptions opts;
 
@@ -143,10 +142,10 @@ int main(int argc, char** argv) {
     opts.inference_engine_type = result["engine"].as<std::string>();
     opts.precision = result["precision"].as<std::string>();
     opts.hands_type = result["hands_type"].as<std::string>();
-    opts.device_str = result["device"].as<std::string>();
+    opts.device = result["device"].as<std::string>();
 
     cli::to_lower(opts.mode);
-    cli::to_lower(opts.device_str);
+    cli::to_lower(opts.device);
     cli::to_lower(opts.inference_engine_type);
     cli::to_lower(opts.precision);
     cli::to_lower(opts.hands_type);
@@ -160,7 +159,7 @@ int main(int argc, char** argv) {
 #endif
     if(!cli::validate_option("mode", opts.mode, valid_modes)) return -1;
     if(!cli::validate_option("config_name", opts.config_name, {"g1_eman"})) return -1;
-    if(!cli::validate_option("device_str", opts.device_str, {"cpu", "cuda"})) return -1;
+    if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     if(!cli::validate_option("inference_engine_type", opts.inference_engine_type, {"libtorch", "tensorrt"})) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
     if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3"})) return -1;
@@ -177,15 +176,7 @@ int main(int argc, char** argv) {
       FRC_ERROR("Only 'g1_eman' is supported in sim2real mode.");
       return -1;
     }
-
-    // select device
-    if (opts.device_str == "cuda") {
-      opts.device = tools::getDefaultDevice();
-      if (opts.device.type() != torch::kCUDA) {
-        FRC_WARN("CUDA requested, but not available. Falling back to CPU.");
-        opts.device_str = "cpu";
-      }
-    }
+    
   } catch (const std::exception& e) {
     FRC_ERROR("[Argument Parsing Error] " << e.what());
     return 1;
@@ -196,7 +187,7 @@ int main(int argc, char** argv) {
   try {
     config = tools::loadConfig(opts.config_name);
     auto registers = config->task_registers;
-    FRC_HIGHLIGHT("Available Tasks: " << registers);
+    FRC_HIGHLIGHT("Available Tasks: " << tools::formatRegisters(registers));
     
     controller = std::make_unique<G1Controller>(opts.net, opts.mode, registers, config, opts.hands_type, opts.device, 
                                                 opts.headless, opts.inference_engine_type, opts.precision);

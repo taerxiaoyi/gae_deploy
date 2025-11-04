@@ -4,7 +4,7 @@
 
 BasePolicyInferenceEngine::BasePolicyInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg, 
                                                      std::shared_ptr<const BaseTaskCfg> task_cfg, 
-                                                     torch::Device device, 
+                                                     const std::string& device, 
                                                      const std::string& precision)
  :cfg_(cfg),
   task_cfg_(task_cfg),
