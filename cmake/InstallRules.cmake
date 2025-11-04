@@ -35,3 +35,11 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/resources)
         DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources
     )
 endif()
+
+if(EXISTS ${CMAKE_SOURCE_DIR}/setup)
+    install(DIRECTORY
+        ${CMAKE_SOURCE_DIR}/setup/
+        DESTINATION .
+        USE_SOURCE_PERMISSIONS
+    )
+endif()
