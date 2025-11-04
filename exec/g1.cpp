@@ -32,13 +32,15 @@ public:
     
 #ifdef USE_UNITREE_SDK
     if (mode == "sim2real") hu_env_ = std::make_shared<G1Sim2RealEnv>(net, cfg, hands_type, state_machine_);
-#endif 
-#ifdef USE_GLFW    
-    else if (mode == "sim2mujoco") hu_env_ = std::make_shared<G1Sim2MujocoEnv>(cfg, hands_type, state_machine_);
-#endif  
-    else {
-      FRC_ERROR("[G1Controller.G1Controller] Invalid mode: " << mode);
-      throw std::runtime_error("Invalid mode: " + mode);
+#endif
+
+#ifdef USE_GLFW
+    if (mode == "sim2mujoco") hu_env_ = std::make_shared<G1Sim2MujocoEnv>(cfg, hands_type, state_machine_);
+#endif
+
+    if (!hu_env_) {
+        FRC_ERROR("[G1Controller] Invalid or unsupported mode: " << mode);
+        throw std::runtime_error("Invalid or unsupported mode: " + mode);
     }
 
     listener_ = std::make_shared<Listener>();
@@ -119,7 +121,6 @@ int main(int argc, char** argv) {
       ("h,help", "Show help");
 
     auto result = options.parse(argc, argv);
-
     if (result.count("help") || !result.count("mode") || !result.count("config")) {
       FRC_INFO("\n" << options.help());
       return 0;
@@ -152,17 +153,24 @@ int main(int argc, char** argv) {
 
     std::vector<std::string> valid_modes;
 #ifdef USE_UNITREE_SDK
-    valid_modes = {"sim2real"};
+    valid_modes.push_back("sim2real");
 #endif
 #ifdef USE_GLFW
-    valid_modes = {"sim2mujoco", "sim2real"};
+    valid_modes.push_back("sim2mujoco");
 #endif
     if(!cli::validate_option("mode", opts.mode, valid_modes)) return -1;
     if(!cli::validate_option("config_name", opts.config_name, {"g1_eman"})) return -1;
     if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
-    if(!cli::validate_option("inference_engine_type", opts.inference_engine_type, {"libtorch", "tensorrt"})) return -1;
+    valid_modes.clear();
+#ifdef USE_TORCH
+    valid_modes.push_back("libtorch");
+#endif
+#ifdef USE_TENSORRT
+    valid_modes.push_back("tensorrt");
+#endif
+    if(!cli::validate_option("engine", opts.inference_engine_type, valid_modes)) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
-    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3"})) return -1;
+    if(!cli::validate_option("hands_type", opts.hands_type, {"box"})) return -1; // {"box", "dex3"}
     
     // sim2real 限制：必须带 net
     if (opts.mode == "sim2real" && opts.net.empty()) {

@@ -170,7 +170,7 @@ function(add_policy_exec name)
 endfunction()
 
 add_policy_exec(g1)
-add_policy_exec(subscriber_dds_class)
+add_policy_exec(subscriber_class)
 add_policy_exec(publisher_dds)
 
 # if (USE_UNITREE_SDK AND USE_GLEW AND USE_MUJOCO)
