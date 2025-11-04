@@ -1,8 +1,37 @@
 set(USE_UTILITY ON)
 set(USE_EIGEN ON)
-set(USE_MUJOCO ON)
 set(USE_CYCLONEDDS ON)
 set(USE_UNITREESDK2 ON)
 set(USE_WLCYCLONEDDSSDK ON)
-set(USE_ENCRYPTION OFF)
 set(USE_YAML ON)
+
+# Release related
+set(USE_TORCH OFF)
+set(USE_ENCRYPTION OFF)
+set(USE_GLFW OFF)
+set(USE_MUJOCO ON)
+
+##################### 自动扫描彩色输出函数 #####################
+function(print_build_options)
+    color_message(STATUS cyan "[INFO] ========== BUILD OPTIONS ==========")
+    get_cmake_property(_vars VARIABLES)
+
+    foreach(_var ${_vars})
+        if(_var MATCHES "^USE_")
+            string(LENGTH "${_var}" _len)
+            math(EXPR _pad "26 - ${_len}")
+            string(REPEAT " " ${_pad} _space)
+
+            if(${_var})
+                color_message(STATUS cyan "[INFO]  ${_var}${_space}= ON")
+            else()
+                color_message(STATUS yellow "[INFO]  ${_var}${_space}= OFF")
+            endif()
+        endif()
+    endforeach()
+
+    color_message(STATUS cyan "[INFO] ========================================")
+endfunction()
+
+# === 自动打印 ===
+print_build_options()
