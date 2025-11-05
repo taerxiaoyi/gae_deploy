@@ -124,6 +124,74 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     observation.segment(flags_.size() + 1 + 93, raw_obs.root_rot.size()) = raw_obs.root_rot;
 }
 
+// void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
+//     // 1. Length of self observation 
+//     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93 + raw_obs.root_rot.size());
+
+//     // 2. Receive mocap message from subscriber
+//     auto msg = mocap_receiver_->subscribe();
+
+//     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
+//     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
+
+//     // 4. Create stickman matrix (30x3), initialized with zeros
+//     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> g1_stickman =
+//         Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>::Zero(30, 3);
+
+//     // 5. Copy selected rows from xyz into g1_stickman
+//     std::vector<int> dst_idx = {0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29};
+//     std::vector<int> src_idx = {0, 2, 3, 6, 7, 9, 10, 11, 12, 13, 14};
+
+//     for (size_t i = 0; i < dst_idx.size(); ++i) {
+//         g1_stickman.row(dst_idx[i]) = xyz.row(src_idx[i]);
+//     }
+    
+//     // 6. Flatten g1_stickman (30x3 -> 90) into a vector
+//     Eigen::VectorXf keypoints = Eigen::Map<
+//         Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>
+//     >(
+//         g1_stickman.data(), g1_stickman.rows() * g1_stickman.cols(), 1
+//     );
+
+//     // 7. Map msg.wxyz (length = 15*4) into a 15x4 matrix
+//     Eigen::Map<const Eigen::Matrix<float, 15, 4, Eigen::RowMajor>> wxyz(msg.wxyz);
+
+//     // Define index mapping (source rows in wxyz, destination rows in rootwrist_mat)
+//     std::vector<int> rw_src_idx = {0, 11, 14};
+//     std::vector<int> rw_dst_idx = {0, 1, 2};
+
+//     // Collect into a 3x4 matrix
+//     Eigen::Matrix<float, 3, 4, Eigen::RowMajor> rootwrist_mat;
+//     for (size_t i = 0; i < rw_dst_idx.size(); ++i) {
+//         rootwrist_mat.row(rw_dst_idx[i]) = wxyz.row(rw_src_idx[i]);
+//     }
+
+//     // Flatten into a 12-d vector
+//     Eigen::VectorXf rootwrist = Eigen::Map<Eigen::VectorXf>(
+//         rootwrist_mat.data(), rootwrist_mat.rows() * rootwrist_mat.cols(), 1
+//     );
+
+//     // 8. Dimension consistency check 
+//     const int expected_len = observation.size();
+//     const int actual_len = self_obs_len + keypoints.size() + rootwrist.size() + mask_.size();
+
+//     if (expected_len != actual_len) {
+//         throw std::runtime_error(
+//             "[MocapTask.resolveTaskObservation] Observation dimension mismatch! "
+//             "Expected=" + std::to_string(expected_len) +
+//             ", Actual=" + std::to_string(actual_len) +
+//             " | self_obs=" + std::to_string(self_obs_len) +
+//             ", stickman=" + std::to_string(keypoints.size()) +
+//             ", rootwrist=" + std::to_string(rootwrist.size()) +
+//             ", mask=" + std::to_string(mask_.size()));
+//     }
+
+//     // 9. Concatenate results into the observation vector 
+//     observation.segment(self_obs_len, keypoints.size()) = keypoints;
+//     observation.segment(self_obs_len + keypoints.size(), rootwrist.size()) = rootwrist;
+//     observation.tail(mask_.size()) = mask_;
+// }
+
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     // 1. Length of self observation 
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93 + raw_obs.root_rot.size());
