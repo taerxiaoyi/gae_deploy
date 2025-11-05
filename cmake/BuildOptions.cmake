@@ -9,7 +9,7 @@ set(USE_YAML ON)
 set(USE_TORCH OFF)
 set(USE_ENCRYPTION OFF)
 set(USE_GLFW OFF)
-set(USE_MUJOCO ON)
+set(USE_MUJOCO OFF)
 
 ##################### 自动扫描彩色输出函数 #####################
 function(print_build_options)

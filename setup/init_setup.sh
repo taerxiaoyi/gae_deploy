@@ -13,19 +13,27 @@ set -e  # 出错即退出
 add_tensorrt_path() {
   local TENSORRT_DIR="/usr/src/tensorrt"
   local SHELL_RC="$HOME/.bashrc"
-
-  # if use zsh
+  # 如果用户使用 zsh，则改为 zshrc
   if [ -n "$ZSH_VERSION" ] || [ -f "$HOME/.zshrc" ]; then
     SHELL_RC="$HOME/.zshrc"
   fi
-
-  if ! grep -q "TENSORRT_DIR=" "$SHELL_RC"; then
-    echo "# Added by policy deploy init_setup.sh" >> "$SHELL_RC"
-    echo "export TENSORRT_DIR=$TENSORRT_DIR" >> "$SHELL_RC"
-    echo "[OK] TensorRT path added to $SHELL_RC"
-  else
-    echo "[SKIP] TensorRT path already exists in $SHELL_RC"
+  # ① 检查当前环境是否已有 TENSORRT_DIR
+  if printenv | grep -q "^TENSORRT_DIR="; then
+    echo "[SKIP] 环境变量中已存在 TENSORRT_DIR"
+    return
   fi
+  # ② 检查配置文件中是否已有未被注释的 TENSORRT_DIR
+  if grep -Eq "^[^#]*TENSORRT_DIR=" "$SHELL_RC"; then
+    echo "[SKIP] $SHELL_RC 中已存在有效的 TENSORRT_DIR 设置"
+    return
+  fi
+  # ③ 若不存在，则追加写入
+  {
+    echo ""
+    echo "# Added by policy deploy init_setup.sh"
+    echo "export TENSORRT_DIR=$TENSORRT_DIR"
+  } >> "$SHELL_RC"
+  echo "[OK] 已将 TensorRT 路径添加到 $SHELL_RC"
 }
 
 # === 2. 安装 HASP udev 规则 ===
@@ -44,16 +52,16 @@ install_hasp_rule() {
 # === 3. 注册系统可执行文件 ===
 install_exec_links() {
   local BIN_DIR="/usr/local/bin"
-  local SRC_DIR="$(pwd)"  # 假设当前目录中包含脚本
-  local EXEC_FILES=("test_connection" "run_westlake")
+  local SRC_DIR="$(pwd)"
 
-  for exe in "${EXEC_FILES[@]}"; do
-    if [ -f "$SRC_DIR/$exe" ]; then
-      sudo ln -s"$SRC_DIR/$exe" "$BIN_DIR/$exe"
-      sudo chmod +x "$SRC_DIR/$exe"
-      echo "[OK] Linked $exe to $BIN_DIR/$exe"
-    else
-      echo "[WARN] $exe not found in current directory, skip."
+  # 查找所有可能的可执行文件
+  for exe in test_connection* run_westlake*; do
+    if [ -f "$exe" ]; then
+      sudo chmod +x "$exe"
+      # 去掉文件扩展名（如 .sh）作为链接名
+      local link_name="${exe%.*}"
+      sudo ln -sf "$SRC_DIR/$exe" "$BIN_DIR/$link_name"
+      echo "[OK] Linked $exe to $BIN_DIR/$link_name"
     fi
   done
 }
