@@ -1,0 +1,63 @@
+#!/bin/bash
+# ===============================================================
+#  卸载部署脚本 (for Jetson / policy_deploy)
+#  功能：
+#    1. 删除 TensorRT 环境变量配置
+#    2. 移除 HASP 规则文件
+#    3. 删除 test_connection 和 run_westlake 的系统链接
+# ===============================================================
+
+set -e
+
+# === 1. 删除 TensorRT 环境变量 ===
+remove_tensorrt_path() {
+  local SHELL_RC="$HOME/.bashrc"
+  if [ -n "$ZSH_VERSION" ] || [ -f "$HOME/.zshrc" ]; then
+    SHELL_RC="$HOME/.zshrc"
+  fi
+
+  echo "[INFO] 检查 $SHELL_RC 中的 TensorRT 设置..."
+  if grep -q "# Added by policy deploy init_setup.sh" "$SHELL_RC"; then
+    echo "[INFO] 检测到自动添加的 TensorRT 配置，正在删除..."
+    # 精确删除两行：注释行 和 export 行
+    sed -i '/# Added by policy deploy init_setup.sh/{N;/export TENSORRT_DIR=\/usr\/src\/tensorrt/d;}' "$SHELL_RC"
+    echo "[OK] 已删除 TensorRT 路径配置"
+  else
+    echo "[SKIP] 未发现自动添加的 TensorRT 配置"
+  fi
+}
+
+# === 2. 删除 HASP udev 规则 ===
+remove_hasp_rule() {
+  local RULE_PATH="/etc/udev/rules.d/80-hasp.rules"
+  if [ -f "$RULE_PATH" ]; then
+    echo "[INFO] Removing HASP rule..."
+    sudo rm -f "$RULE_PATH"
+    sudo udevadm control --reload-rules && sudo udevadm trigger
+    echo "[OK] HASP rule 已删除"
+  else
+    echo "[SKIP] 未检测到 HASP 规则文件 ($RULE_PATH)"
+  fi
+}
+
+# === 3. 删除系统可执行链接 ===
+remove_exec_links() {
+  local BIN_DIR="/usr/local/bin"
+  for exe in test_connection* run_westlake*; do
+    local link_name="${exe%.*}"
+    local target="$BIN_DIR/$link_name"
+    if [ -L "$target" ]; then
+      echo "[INFO] Removing link $target ..."
+      sudo rm -f "$target"
+      echo "[OK] 已删除链接 $target"
+    fi
+  done
+}
+
+# === 主逻辑 ===
+echo "==================== 卸载开始 ===================="
+remove_tensorrt_path
+remove_hasp_rule
+remove_exec_links
+echo "==================== 卸载完成 ===================="
+echo "👉 建议重新打开终端以刷新环境变量。"
