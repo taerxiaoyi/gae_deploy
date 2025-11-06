@@ -44,7 +44,7 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
       FRC_ERROR(oss.str());
       throw std::runtime_error("Invalid task name: " + task_name);
     }
-    FRC_HIGHLIGHT("[StateMachine.createTasks] Create task: " << task_name);
+    FRC_INFO("[StateMachine.createTasks] Create task: " << task_name);
     auto task = TaskFactory::create(task_name, cfg_, device, hands_type_, inference_engine_type, precision);
     tasks_[task_name] = task;
     task_key_map_[task_name] = key;
@@ -55,12 +55,12 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
   std::ostringstream oss;
   oss << "[StateMachine.createTasks] Available Tasks: ";
   for (const auto& r : task_name_list_) oss << r << " ";
-  FRC_INFO(oss.str());
+  DBG_INFO(oss.str());
 
   // default activate the first task
   if (!task_name_list_.empty()) {
     current_task_ = task_name_list_.front();  
-    FRC_HIGHLIGHT("[StateMachine.createTasks] Current active task: " << current_task_);
+    FRC_INFO("[StateMachine.createTasks] Current active task: " << current_task_);
   } else {
     FRC_ERROR("[StateMachine.createTasks] No tasks registered in StateMachine");
     throw std::runtime_error("No tasks registered in StateMachine.");

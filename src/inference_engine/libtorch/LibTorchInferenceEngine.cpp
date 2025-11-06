@@ -1,4 +1,4 @@
-// inference_enginelibtorch/LibTorchInferenceEngine.cpp
+// inference_engine/libtorch/LibTorchInferenceEngine.cpp
 #include "inference_engine/libtorch/LibTorchInferenceEngine.h"
 
 LibTorchInferenceEngine::LibTorchInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
@@ -14,10 +14,12 @@ LibTorchInferenceEngine::LibTorchInferenceEngine(std::shared_ptr<const BaseRobot
 
 void LibTorchInferenceEngine::loadModel(){
     try {
+        FRC_INFO("[LibTorchInferenceEngine.loadModel] Loading model file ...");
         module_ = torch::jit::load(policy_path_);
         module_.to(device_);
         module_.eval();
-        FRC_INFO("[LibTorchInferenceEngine.loadModel] model loaded: " << policy_path_);
+        DBG_INFO("[LibTorchInferenceEngine.loadModel] model loaded: " << policy_path_);
+        FRC_INFO("[LibTorchInferenceEngine.loadModel] Model loading complete!");
     } catch (const std::exception& e) {
         FRC_ERROR("[LibTorchInferenceEngine.loadModel] Failed to load model: " << e.what());
         std::exit(EXIT_FAILURE);
@@ -26,7 +28,7 @@ void LibTorchInferenceEngine::loadModel(){
 
 void LibTorchInferenceEngine::warmUp(int rounds) {
     int input_dim = obDim + hiddenDim;
-    FRC_INFO("[LibTorchInferenceEngine.WarmUp] Running " << rounds 
+    DBG_INFO("[LibTorchInferenceEngine.WarmUp] Running " << rounds 
              << " rounds using random inputs... (input_dim=" << input_dim << ", ob_dim=" << obDim << ", hidden_dim=" << hiddenDim << ")");
 
     for (int i = 0; i < rounds; i++) {
@@ -45,7 +47,7 @@ void LibTorchInferenceEngine::warmUp(int rounds) {
         acTorch = module_.forward(obVector).toTensor().to(torch::kCPU, torch::kFloat32);
 
         if (i < 3) {
-            FRC_INFO("[LibTorchInferenceEngine.warmUp] Warm up " << i 
+            DBG_INFO("[LibTorchInferenceEngine.warmUp] Warm up " << i 
                      << "th Action(" << acTorch.sizes() << "): " 
                      << *(acTorch.data_ptr<float>() + 1));
         }
@@ -76,8 +78,8 @@ Eigen::VectorXf LibTorchInferenceEngine::predict(const Eigen::VectorXf& observat
     if (hiddenDim > 0)
         prev_hidden_state_ = output.tail(hiddenDim);
         
-    // FRC_INFO("[LibTorchInferenceEngine.predict] output_tensor shape: " << output_tensor.sizes());
-    // FRC_INFO("[LibTorchInferenceEngine.predict] total_dim = " << output_tensor.size(1)
+    // DBG_INFO("[LibTorchInferenceEngine.predict] output_tensor shape: " << output_tensor.sizes());
+    // DBG_INFO("[LibTorchInferenceEngine.predict] total_dim = " << output_tensor.size(1)
     //         << ", action_dim = " << acDim
     //         << ", hidden_dim = " << hiddenDim);
 

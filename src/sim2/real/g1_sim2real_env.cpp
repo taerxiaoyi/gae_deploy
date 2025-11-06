@@ -14,13 +14,13 @@ G1Sim2RealEnv::G1Sim2RealEnv(const std::string& net_interface,
   initWorld();
   waitForLowState();  // wait for the subscriber to receive robot state
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);   // Initialize the command msg
-  FRC_INFO("[G1Sim2RealEnv.Const] G1Sim2RealEnv Ready.");
+  DBG_INFO("[G1Sim2RealEnv.Const] G1Sim2RealEnv Ready.");
 }
 
 void G1Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   
-  FRC_INFO("[G1Sim2RealEnv.Const] net_interface: " << net_interface_);
+  DBG_INFO("[G1Sim2RealEnv.Const] net_interface: " << net_interface_);
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
 
   // try to shutdown motion control-related service
@@ -80,11 +80,11 @@ void G1Sim2RealEnv::initWorld() {
 }
 
 void G1Sim2RealEnv::waitForLowState() {
-  FRC_INFO("[G1Sim2RealEnv.waitForLowState] Waiting to connect to the robot.");
+  FRC_INFO("[G1Sim2RealEnv.waitForLowState] Waiting to connect to the robot ...");
   while (low_state_buffer_.GetCopy().tick() == 0) {
       std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
   }
-  FRC_INFO("[G1Sim2RealEnv.waitForLowState] Successfully connected to the robot.");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.waitForLowState] Successfully connected to the robot.");
 }
 
 void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
@@ -198,7 +198,7 @@ void G1Sim2RealEnv::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd
 
 void G1Sim2RealEnv::zeroTorqueState() {
   FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] Enter zero torque state.");
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] Waiting for the start signal...");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] Waiting for the start signal ...");
   Timer zeroTorqueStateTimer(control_dt_);
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
@@ -210,7 +210,7 @@ void G1Sim2RealEnv::zeroTorqueState() {
 }
 
 void G1Sim2RealEnv::moveToDefaultPos() {
-  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] Moving to default position...");
+  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] Moving to default position ...");
   Timer moveToDefaultPosTimer(control_dt_);
 
   const float total_time = 2.0f;
@@ -276,8 +276,8 @@ void G1Sim2RealEnv::moveToDefaultPos() {
 }
 
 void G1Sim2RealEnv::defaultPosState() {
-  FRC_INFO("[G1Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] Waiting for the Button A signal...");
+  DBG_INFO("[G1Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] Waiting for the Button A signal ...");
 
   Timer defaultPosStateTimer(control_dt_);
 
@@ -354,7 +354,7 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
     if (alpha >= 1.0) {
       in_blending = false;
-      FRC_HIGHLIGHT("[G1Sim2RealEnv.applyAction] Blending finished, policy fully in control.");
+      DBG_INFO("[G1Sim2RealEnv.applyAction] Blending finished, policy fully in control.");
     }
   }
   else {

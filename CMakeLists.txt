@@ -4,6 +4,7 @@ project(policy_deploy VERSION 1.0.0)
 ##################### Define logger standard #####################
 add_compile_definitions(LOG_USE_COLOR=1)
 add_compile_definitions(LOG_USE_PREFIX=1)
+add_compile_definitions(LOG_ENABLE_DEBUG=1)
 
 ##################### Install standard #####################
 include(GNUInstallDirs)
@@ -236,6 +237,8 @@ endfunction()
 add_policy_exec(g1)
 add_policy_exec(subscriber_class)
 add_policy_exec(publisher_dds)
+# add_policy_exec(robot_info_publisher)
+# add_policy_exec(controller_listenser)
 
 # if (USE_UNITREE_SDK AND USE_GLEW AND USE_MUJOCO)
 #     add_policy_exec(simulate_robot)

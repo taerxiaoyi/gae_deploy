@@ -21,8 +21,10 @@ TensorRT10InferenceEngine::TensorRT10InferenceEngine(std::shared_ptr<const BaseR
 }
 
 void TensorRT10InferenceEngine::loadModel() {
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Loading model file ...");
     std::vector<char> engineData = loadEngineFile(engine_path_);
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Load engine file: " << engine_path_);
+    DBG_INFO("[TensorRT10InferenceEngine.loadModel] Load engine file: " << engine_path_);
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Model loading complete!");
 
     runtime_ = std::unique_ptr<IRuntime, TRTDestroyer<IRuntime>>(createInferRuntime(logger_));
     engine_  = std::unique_ptr<ICudaEngine, TRTDestroyer<ICudaEngine>>(runtime_->deserializeCudaEngine(engineData.data(), engineData.size()));
@@ -38,10 +40,10 @@ void TensorRT10InferenceEngine::loadModel() {
 
         if (mode == TensorIOMode::kINPUT) {
             inputName_ = name;
-            FRC_INFO("[TensorRT10InferenceEngine.loadModel] Input:  " << name << " (index " << i << ")");
+            DBG_INFO("[TensorRT10InferenceEngine.loadModel] Input:  " << name << " (index " << i << ")");
         } else {
             outputName_ = name;
-            FRC_INFO("[TensorRT10InferenceEngine.loadModel] Output: " << name << " (index " << i << ")");
+            DBG_INFO("[TensorRT10InferenceEngine.loadModel] Output: " << name << " (index " << i << ")");
         }
     }
 
@@ -49,8 +51,8 @@ void TensorRT10InferenceEngine::loadModel() {
     input_dtype_  = engine_->getTensorDataType(inputName_.c_str());
     output_dtype_ = engine_->getTensorDataType(outputName_.c_str());
 
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Input dtype: " << static_cast<int>(input_dtype_));
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Output dtype: " << static_cast<int>(output_dtype_));
+    DBG_INFO("[TensorRT10InferenceEngine.loadModel] Input dtype: " << static_cast<int>(input_dtype_));
+    DBG_INFO("[TensorRT10InferenceEngine.loadModel] Output dtype: " << static_cast<int>(output_dtype_));
 
     // === 3. 获取维度 ===
     Dims inputDims  = engine_->getTensorShape(inputName_.c_str());
@@ -59,9 +61,9 @@ void TensorRT10InferenceEngine::loadModel() {
     inputSize_  = volume(inputDims)  * getElementSize(input_dtype_);
     outputSize_ = volume(outputDims) * getElementSize(output_dtype_);
 
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Input Size: " << inputSize_ / getElementSize(input_dtype_) << " floats");
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Hidden state Size: " << inputSize_ / getElementSize(input_dtype_) - obDim << " floats");
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Output Size: " << outputSize_ / getElementSize(output_dtype_) << " floats");
+    DBG_INFO("[TensorRT10InferenceEngine.loadModel] Input Size: " << inputSize_ / getElementSize(input_dtype_) << " floats");
+    DBG_INFO("[TensorRT10InferenceEngine.loadModel] Hidden state Size: " << inputSize_ / getElementSize(input_dtype_) - obDim << " floats");
+    DBG_INFO("[TensorRT10InferenceEngine.loadModel] Output Size: " << outputSize_ / getElementSize(output_dtype_) << " floats");
 
     // === 4. 分配显存 ===
     cudaMalloc(&buffers_[0], inputSize_);
@@ -73,7 +75,7 @@ void TensorRT10InferenceEngine::loadModel() {
 }
 
 void TensorRT10InferenceEngine::warmUp(int rounds) {
-    FRC_INFO("[TensorRT10InferenceEngine.WarmUp] Running " << rounds << " rounds...");
+    DBG_INFO("[TensorRT10InferenceEngine.WarmUp] Running " << rounds << " rounds...");
     auto tmpContext = std::unique_ptr<IExecutionContext, TRTDestroyer<IExecutionContext>>(engine_->createExecutionContext());
 
     tmpContext->setTensorAddress(inputName_.c_str(),  buffers_[0]);

@@ -34,7 +34,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     for (int i = 0; i < track_keypoints_indices_.size(); ++i) {
         mask_[track_keypoints_indices_[i]] = 1.0f;
     }
-    FRC_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
+    DBG_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
     mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(task_cfg_.sample_timestep_inv, task_cfg_.num_samples, cfg);

@@ -28,14 +28,14 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS reader");
     }
 
-    FRC_INFO("[MocapMsgSubscriber.Const] Waiting for Publisher....");
+    FRC_INFO("[MocapMsgSubscriber.Const] Waiting for Publisher ...");
     dds_set_status_mask(reader_, DDS_SUBSCRIPTION_MATCHED_STATUS);
 
     while (true) {
         uint32_t status = 0;
         dds_get_status_changes(reader_, &status);
         if (status & DDS_SUBSCRIPTION_MATCHED_STATUS) {
-            FRC_INFO("[MocapMsgSubscriber.Const] discover publisher!");
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] Find the publisher!");
             break;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -45,7 +45,7 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     msg_hands_ = 0;
     has_msg_ = false;
  
-    FRC_INFO("[MocapMsgSubscriber.Const] Initialization Done!");
+    DBG_INFO("[MocapMsgSubscriber.Const] Initialization Done!");
 }
 
 MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {

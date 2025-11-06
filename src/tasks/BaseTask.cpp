@@ -33,7 +33,7 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                                                    precision);
     engine_->warmUp(3);
     engine_->reset("reset_hist_buffer");
-    FRC_HIGHLIGHT("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
+    DBG_INFO("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
   } catch (const std::exception &e) {
       FRC_ERROR("[BaseTask.Const] Failed to create inference engine: " << e.what());
       std::exit(EXIT_FAILURE);

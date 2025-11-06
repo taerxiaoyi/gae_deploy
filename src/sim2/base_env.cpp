@@ -33,12 +33,12 @@ void BaseEnv::initWorld() {
     joint_split_index_   = hand_cfg.joint_split_index;
 
     // print info
-    FRC_INFO("[BaseEnv.initWorld] Robot name: " << robotName_);
-    FRC_INFO("[BaseEnv.initWorld] GC (qpos) Dim: " << gcDim_);
-    FRC_INFO("[BaseEnv.initWorld] GV (qvel) Dim: " << gvDim_);
-    FRC_INFO("[BaseEnv.initWorld] Actuator Dim: " << actuatorDim_);
-    FRC_INFO("[BaseEnv.initWorld] Joint Dim: " << jointDim_ << ", Hands Dim: " << handsDim_);
-    FRC_HIGHLIGHT("[BaseEnv.initWorld] Hands type: " << hands_type_);
+    DBG_INFO("[BaseEnv.initWorld] Robot name: " << robotName_);
+    DBG_INFO("[BaseEnv.initWorld] GC (qpos) Dim: " << gcDim_);
+    DBG_INFO("[BaseEnv.initWorld] GV (qvel) Dim: " << gvDim_);
+    DBG_INFO("[BaseEnv.initWorld] Actuator Dim: " << actuatorDim_);
+    DBG_INFO("[BaseEnv.initWorld] Joint Dim: " << jointDim_ << ", Hands Dim: " << handsDim_);
+    DBG_INFO("[BaseEnv.initWorld] Hands type: " << hands_type_);
     
     initState();
 }

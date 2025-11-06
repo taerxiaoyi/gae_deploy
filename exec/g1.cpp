@@ -39,7 +39,7 @@ public:
 #endif
 
     if (!hu_env_) {
-        FRC_ERROR("[G1Controller] Invalid or unsupported mode: " << mode);
+        FRC_ERROR("[G1Controller.Const] Invalid or unsupported mode: " << mode);
         throw std::runtime_error("Invalid or unsupported mode: " + mode);
     }
 
@@ -87,12 +87,21 @@ std::shared_ptr<BaseRobotConfig> config = nullptr;
 std::unique_ptr<G1Controller> controller = nullptr;
 
 void close_all_threads(int signum) {
-  FRC_INFO("Interrupted with SIGINT: " << signum << "\n");
+  FRC_INFO("[Main] Interrupted with SIGINT: " << signum << "\n");
   controller.reset();
   std::exit(0);
 }
 
 int main(int argc, char** argv) {  
+  // check encryption
+  #ifdef USE_ENCRYPTION
+    if (!HaspWatcher::instance().start()) {
+      FRC_ERROR("[Main] License check failed, exiting ...");
+      return -1;
+    }
+    FRC_INFO("[Main] License OK, continue running ...");
+  #endif
+
   std::string exec_name = std::filesystem::path(argv[0]).filename().string();
   
   struct ProgramOptions {
@@ -126,15 +135,6 @@ int main(int argc, char** argv) {
       return 0;
     }
     
-#ifdef USE_ENCRYPTION
-    // check encryption
-    if (!HaspWatcher::instance().start()) {
-      FRC_ERROR("[Main] License check failed, exiting...");
-      return -1;
-    }
-    FRC_INFO("[Main] License OK, continue running...");
-#endif
-
     // 读取参数
     opts.mode = result["mode"].as<std::string>();
     opts.config_name = result["config"].as<std::string>();
@@ -195,7 +195,7 @@ int main(int argc, char** argv) {
   try {
     config = tools::loadConfig(opts.config_name);
     auto registers = config->task_registers;
-    FRC_HIGHLIGHT("Available Tasks: " << tools::formatRegisters(registers));
+    DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     
     controller = std::make_unique<G1Controller>(opts.net, opts.mode, registers, config, opts.hands_type, opts.device, 
                                                 opts.headless, opts.inference_engine_type, opts.precision);
@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
 
     close_all_threads(200);
   } catch (const std::exception& e) {
-    FRC_ERROR("[main] Failed to construct G1Controller: " << e.what());
+    FRC_ERROR("[Main] Failed to construct G1Controller: " << e.what());
     return -1;
   }
   return 0;
