@@ -39,7 +39,7 @@ fi
 
 
 # ===2. 检查当前 Wi-Fi 名称 ===
-WIFI_NAME=$(nmcli -t -f active,ssid dev wifi | grep "^yes" | cut -d: -f2)
+WIFI_NAME=$(LANG=en nmcli -t -f active,ssid dev wifi | grep "^yes" | cut -d: -f2)
 
 if [ -z "$WIFI_NAME" ]; then
     echo "⚠️ 当前未连接任何 Wi-Fi 网络。"
