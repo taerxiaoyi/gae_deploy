@@ -1,0 +1,10 @@
+module BodyPositions
+{
+struct Msg
+{
+	int64 timestamp;
+	float xyz[45];
+	float wxyz[4];
+	float q[29];
+};
+};

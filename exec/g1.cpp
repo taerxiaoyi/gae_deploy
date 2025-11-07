@@ -12,6 +12,7 @@
 #include "utility/cxxopts.hpp"
 #include "utility/logger.h"
 #include "utility/cli.h"
+#include "utility/real/body_pos.h"
 #ifdef USE_ENCRYPTION
 #include "hasp_watcher.h"
 #endif
@@ -51,6 +52,8 @@ public:
     hu_env_->setHeadless(headless); 
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
+
+    body_pos_ = std::make_shared<BodyPos>(cfg);
   }
 
   void zero_torque_state(){
@@ -81,6 +84,7 @@ private:
   std::shared_ptr<Listener> listener_ = nullptr;
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
   std::shared_ptr<BaseEnv> hu_env_ = nullptr;
+  std::shared_ptr<BodyPos> body_pos_ = nullptr;
 };
 
 std::shared_ptr<BaseRobotConfig> config = nullptr;
