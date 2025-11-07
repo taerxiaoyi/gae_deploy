@@ -56,6 +56,20 @@ if tmux has-session -t $SESSION_NAME 2>/dev/null; then
     tmux attach -t $SESSION_NAME
 else
     echo "🚀 启动并进入新的 tmux 会话: $SESSION_NAME"
-    tmux new-session -s $SESSION_NAME "bash -c '$CMD'"
+    tmux new-session -s $SESSION_NAME "bash -c '
+$CMD 2>&1 | while IFS= read -r line; do
+    if [[ \$line == *\"Sentinel\"* ]]; then
+        echo -e \"\e[31m[WestLake] 授权密钥未检测到，请插入授权设备。\e[0m\"
+    else
+        echo \"\$line\"
+    fi
+done
+
+echo
+echo \"👉 程序已退出（状态码 \$?），按回车关闭...\"
+read
+'"
 fi
-echo "👉  run程序已结束"
+
+echo "👉 run程序已结束"
+

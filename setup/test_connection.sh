@@ -37,7 +37,6 @@ else
     exit 1
 fi
 
-
 # ===2. 检查当前 Wi-Fi 名称 ===
 WIFI_NAME=$(LANG=en nmcli -t -f active,ssid dev wifi | grep "^yes" | cut -d: -f2)
 
@@ -46,9 +45,8 @@ if [ -z "$WIFI_NAME" ]; then
     echo "👉 请确认你已连接到正确的网络"
     exit 1
 else
-    echo "📶 当前连接的 Wi-Fi：$WIFI_NAME"
+    echo "📶 当前连接的 Wi-Fi: $WIFI_NAME"
     echo "⚠️ 请确认发送方与接收方处于同一 Wi-Fi 网络。"
-    echo "👉 推荐连接到名为 'test' 的 Wi-Fi。"
     read -p "是否继续运行？(y/n): " confirm
     if [ "$confirm" != "y" ]; then
         echo "❌ 已取消运行。"
