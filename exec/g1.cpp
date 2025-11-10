@@ -12,7 +12,9 @@
 #include "utility/cxxopts.hpp"
 #include "utility/logger.h"
 #include "utility/cli.h"
+#ifdef USE_MUJOCO
 #include "utility/real/body_pos.h"
+#endif
 #ifdef USE_ENCRYPTION
 #include "hasp_watcher.h"
 #endif
@@ -52,8 +54,10 @@ public:
     hu_env_->setHeadless(headless); 
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
-
+    
+#ifdef USE_MUJOCO
     body_pos_ = std::make_shared<BodyPos>(cfg);
+#endif
   }
 
   void zero_torque_state(){
@@ -84,7 +88,9 @@ private:
   std::shared_ptr<Listener> listener_ = nullptr;
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
   std::shared_ptr<BaseEnv> hu_env_ = nullptr;
+#ifdef USE_MUJOCO
   std::shared_ptr<BodyPos> body_pos_ = nullptr;
+#endif
 };
 
 std::shared_ptr<BaseRobotConfig> config = nullptr;

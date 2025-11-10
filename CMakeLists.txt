@@ -128,6 +128,10 @@ if (NOT USE_TORCH)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/libtorch/.*")
 endif()
 
+if (NOT USE_MUJOCO)
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/body_pos.*")
+endif()
+
 ##################### Set final SRC_FILES #####################
 set(SRC_FILES ${ALL_SRC_FILES})
 
