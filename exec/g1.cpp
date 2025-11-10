@@ -56,7 +56,7 @@ public:
     state_machine_->setInputPtr(listener_);
     
 #ifdef USE_MUJOCO
-    body_pos_ = std::make_shared<BodyPos>(cfg);
+    if(mode == "sim2real") body_pos_ = std::make_shared<BodyPos>(cfg);
 #endif
   }
 

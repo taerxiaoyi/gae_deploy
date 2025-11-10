@@ -43,11 +43,6 @@ endif()
 color_message(STATUS cyan "[INFO] USE_UNITREE_SDK: ${USE_UNITREE_SDK}")
 
 ##################### Libtorch #####################
-if (NOT DEFINED USE_TORCH)
-    set(USE_TORCH ON)
-endif()
-
-# find libtorch
 if (USE_TORCH)
     if (DEFINED ENV{LIBTORCH_DIR} AND EXISTS "$ENV{LIBTORCH_DIR}")
         set(CMAKE_PREFIX_PATH $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})
@@ -68,14 +63,6 @@ else()
 endif()
 
 ##################### GLFW + MuJoCo #####################
-if (NOT DEFINED USE_GLFW)
-    set(USE_GLFW ON)
-endif()
-if (NOT DEFINED USE_MUJOCO)
-    set(USE_MUJOCO ON)
-endif()
-
-# find glfw3
 if (USE_GLFW)
     find_package(glfw3 QUIET)
     if (glfw3_FOUND OR GLFW_FOUND)
@@ -194,21 +181,26 @@ if (NOT USE_TORCH)
     else()
         color_message(STATUS red "[ERROR] CUDA not found! Please check your installation.")
     endif()
+
+    include_directories(
+        ${CUDA_INCLUDE_DIRS}
+    )
+    link_directories(
+        ${CUDA_LIB_DIR}
+    )
+    color_message(STATUS cyan "[INFO] Enabled with CUDA from: ${CUDA_LIB_DIR}")
 endif()
 
 if (USE_TENSORRT)
     include_directories(
         ${TENSORRT_DIR}/include
-        ${CUDA_INCLUDE_DIRS}
     )
     link_directories(
         ${TENSORRT_DIR}/lib
-        ${CUDA_LIB_DIR}
     )
     list(APPEND COMMON_LIBS
         nvinfer
     )
-    color_message(STATUS cyan "[INFO] TensorRT enabled with CUDA from: ${CUDA_LIB_DIR}")
 endif()
 
 if (USE_ENCRYPTION)
@@ -221,6 +213,7 @@ if (USE_GLFW)
 endif()
 
 if (USE_MUJOCO)
+    add_compile_definitions(USE_MUJOCO)
     list(APPEND COMMON_LIBS robot_shared_mujoco)
 endif()
 
