@@ -54,14 +54,25 @@ install_exec_links() {
   local BIN_DIR="/usr/local/bin"
   local SRC_DIR="$(pwd)"
 
-  # 查找所有可能的可执行文件
   for exe in test_connection* run_westlake*; do
     if [ -f "$exe" ]; then
       sudo chmod +x "$exe"
-      # 去掉文件扩展名（如 .sh）作为链接名
       local link_name="${exe%.*}"
-      sudo ln -sf "$SRC_DIR/$exe" "$BIN_DIR/$link_name"
-      echo "[OK] Linked $exe to $BIN_DIR/$link_name"
+      local target_path="$BIN_DIR/$link_name"
+
+      # 检查目标文件是否存在
+      if [ -e "$target_path" ]; then
+        read -p "[WARN] $target_path 已存在，是否覆盖？[y/N]: " confirm
+        confirm=${confirm,,}  # 转为小写
+        if [[ "$confirm" != "y" && "$confirm" != "yes" ]]; then
+          echo "[SKIP] 跳过 $exe"
+          continue
+        fi
+      fi
+
+      # 创建/覆盖符号链接
+      sudo ln -sf "$SRC_DIR/$exe" "$target_path"
+      echo "[OK] Linked $exe -> $target_path"
     fi
   done
 }
