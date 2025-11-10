@@ -3,8 +3,13 @@ project(policy_deploy VERSION 1.0.0)
 
 ##################### Define logger standard #####################
 add_compile_definitions(LOG_USE_COLOR=1)
-add_compile_definitions(LOG_USE_PREFIX=1)
-add_compile_definitions(LOG_ENABLE_DEBUG=1)
+if(ENCRYPTION)
+    add_compile_definitions(LOG_USE_PREFIX=0)
+    add_compile_definitions(LOG_ENABLE_DEBUG=0)
+else()
+    add_compile_definitions(LOG_USE_PREFIX=1)
+    add_compile_definitions(LOG_ENABLE_DEBUG=1)
+endif()
 
 ##################### Install standard #####################
 include(GNUInstallDirs)
@@ -59,7 +64,7 @@ if (USE_TORCH)
         set(USE_TORCH OFF)
     endif()
 else()
-    color_message(STATUS cyan "[INFO] Torch manually disabled by user.")
+    color_message(STATUS cyan "[INFO] Torch manually disabled.")
 endif()
 
 ##################### GLFW + MuJoCo #####################
@@ -83,7 +88,7 @@ if (USE_GLFW)
     endif()
 else()
     set(USE_GLFW OFF)
-    color_message(STATUS cyan "[INFO] GLFW manually disabled")
+    color_message(STATUS cyan "[INFO] GLFW manually disabled.")
 endif()
 
 ##################### Path print #####################
@@ -97,7 +102,7 @@ color_message(STATUS cyan "[INFO] UNITREE_SDK2_DIR: ${UNITREE_SDK2_DIR}")
 color_message(STATUS cyan "[INFO] YAML_DIR: ${YAML_DIR}")
 color_message(STATUS cyan "[INFO] WESTLAKE_SDK_DIR: ${WESTLAKE_SDK_DIR}")
 
-##################### detect tensorrt #####################
+##################### Detect tensorrt #####################
 include(DetectTensorRT)
 
 ##################### Collect all cxx files Recursively #####################
@@ -138,7 +143,7 @@ set(SRC_FILES ${ALL_SRC_FILES})
 ##################### Add robot shared modules #####################
 add_subdirectory(library/robot_shared)
 
-##################### include dir #####################
+##################### include dir ###############################
 include_directories(
     ${CMAKE_SOURCE_DIR}/include
 )

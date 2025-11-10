@@ -16,7 +16,7 @@ BUILD_PATH="${SCRIPT_DIR}/bin"
 echo "📁 当前项目路径: ${BUILD_PATH}"
 
 # === 1. 自动检测或指定无线接口 ===
-CYCLONE_FILE="${SCRIPT_DIR}/cyclonedds.xml"
+CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
 interface_name=${1:-$(nmcli -t -f DEVICE,TYPE,STATE dev | grep ":wifi:connected" | cut -d: -f1)}
 
 if [ -z "$interface_name" ]; then
@@ -55,7 +55,7 @@ else
 fi
 
 # === 3. 设置 CycloneDDS 配置文件路径 ===
-export CYCLONEDDS_URI=${SCRIPT_DIR}/cyclonedds.xml
+export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml
 
 # === 4.进入构建目录并启动程序 ===
 EXEC_PATH="$BUILD_PATH/subscriber_class"

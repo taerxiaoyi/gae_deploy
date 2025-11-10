@@ -34,10 +34,23 @@ if [ -d "$INSTALL_DIR" ]; then
 fi
 
 # ============================================================
+# === Step 1.5: 询问是否启用加密编译 ===
+# ============================================================
+info "是否启用加密编译模式？(y/n)"
+read -r encrypt_answer
+if [[ "$encrypt_answer" =~ ^[Yy]$ ]]; then
+    ENCRYPTION_MODE=ON
+    info "🔒 启用加密编译模式 (ENCRYPTION=ON)"
+else
+    ENCRYPTION_MODE=OFF
+    info "🧩 普通编译模式 (ENCRYPTION=OFF)"
+fi
+
+# ============================================================
 # === Step 2: 生成构建系统 ===
 # ============================================================
 info "正在生成 CMake 构建系统..."
-cmake -B "$BUILD_DIR" -S .
+cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}"
 ok "CMake 配置完成。"
 
 # ============================================================

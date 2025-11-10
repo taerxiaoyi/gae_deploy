@@ -11,9 +11,19 @@ set(USE_ENCRYPTION OFF)
 set(USE_GLFW OFF)
 set(USE_MUJOCO ON)
 
+# ENCRYPTION switch
+option(ENCRYPTION "Enable encryption build mode" OFF)
+
+if(ENCRYPTION)
+    color_message(STATUS yellow "[INFO] Encryption build mode enabled")
+    set(USE_ENCRYPTION ON CACHE BOOL "Enable encryption" FORCE)
+else()
+    color_message(STATUS yellow "[INFO] Encryption build mode disabled")
+endif()
+
 ##################### 自动扫描彩色输出函数 #####################
 function(print_build_options)
-    color_message(STATUS cyan "[INFO] ========== BUILD OPTIONS ==========")
+    color_message(STATUS cyan "[INFO] ========== BUILD OPTIONS ===============")
     get_cmake_property(_vars VARIABLES)
 
     foreach(_var ${_vars})

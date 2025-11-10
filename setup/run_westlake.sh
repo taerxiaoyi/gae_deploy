@@ -16,7 +16,7 @@ BUILD_PATH="${SCRIPT_DIR}/bin"
 SESSION_NAME="g1_session"
 
 # ===1. 自动检测或指定无线接口 ===
-CYCLONE_FILE="${SCRIPT_DIR}/cyclonedds.xml"
+CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
 interface_name=${1:-$(nmcli -t -f DEVICE,TYPE,STATE dev | grep ":wifi:connected" | cut -d: -f1)}
 
 if [ -z "$interface_name" ]; then
@@ -38,7 +38,7 @@ else
 fi
 
 # ===2. tmux 中执行的命令 ===
-CMD="export CYCLONEDDS_URI=${SCRIPT_DIR}/cyclonedds.xml && \
+CMD="export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml && \
 ${BUILD_PATH}/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt"
 
 # 打印当前路径

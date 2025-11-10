@@ -30,7 +30,7 @@ add_tensorrt_path() {
   # ③ 若不存在，则追加写入
   {
     echo ""
-    echo "# Added by policy deploy init_setup.sh"
+    echo "# Added by westlake policy deploy init_setup.sh"
     echo "export TENSORRT_DIR=$TENSORRT_DIR"
   } >> "$SHELL_RC"
   echo "[OK] 已将 TensorRT 路径添加到 $SHELL_RC"
@@ -38,7 +38,7 @@ add_tensorrt_path() {
 
 # === 2. 安装 HASP udev 规则 ===
 install_hasp_rule() {
-  local RULE_FILE="80-hasp.rules"
+  local RULE_FILE="./etc/80-hasp.rules"
   if [ ! -f "$RULE_FILE" ]; then
     echo "[ERROR] $RULE_FILE not found in current directory!"
     exit 1
