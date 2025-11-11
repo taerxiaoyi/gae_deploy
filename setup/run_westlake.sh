@@ -58,7 +58,7 @@ else
     echo "🚀 启动并进入新的 tmux 会话: $SESSION_NAME"
     tmux new-session -s $SESSION_NAME "bash -c '
 $CMD 2>&1 | while IFS= read -r line; do
-    if [[ \$line == *\"Sentinel\"* ]]; then
+    if [[ \$line == *\"H0007\"* ]]; then
         echo -e \"\e[31m[WestLake] 授权密钥未检测到，请插入授权设备。\e[0m\"
     else
         echo \"\$line\"
