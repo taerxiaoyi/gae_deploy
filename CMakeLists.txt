@@ -1,96 +1,35 @@
 cmake_minimum_required(VERSION 3.5)
 project(policy_deploy VERSION 1.0.0)
 
-##################### Define logger standard #####################
-add_compile_definitions(LOG_USE_COLOR=1)
-if(ENCRYPTION)
-    add_compile_definitions(LOG_USE_PREFIX=0)
-    add_compile_definitions(LOG_ENABLE_DEBUG=0)
-else()
-    add_compile_definitions(LOG_USE_PREFIX=1)
-    add_compile_definitions(LOG_ENABLE_DEBUG=1)
-endif()
-
-##################### Install standard #####################
-include(GNUInstallDirs)
-
-##################### RPATH Settings #####################
-set(CMAKE_SKIP_BUILD_RPATH FALSE)
-set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
-set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
-
-##################### 编译器设置 #####################
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-add_compile_options(-Wno-deprecated-declarations)
-add_compile_definitions(PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+##################### Load CMake core modules #####################
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
+include(ColorMessage)
+include(CompilerSetup)
+include(LoggerSetup)
+include(AddressSanitizer)
+include(InstallAndRPathSetup)
+include(DetectPlatform)
 
 ##################### Load CMake modules #####################
-list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake)
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/modules)
+include(DetectTorch)
+include(DetectGLFW)
+include(DetectTensorRT)
+include(DetectUnitreeSDK)
+
+##################### Load CMake local modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
-include(ColorMessage)
-include(AddressSanitizer)
-include(DetectPlatform)
 include(BuildOptions)
-
-##################### Enable Unitree SDK support #####################
-option(USE_UNITREE_SDK "Enable Unitree SDK support" ${IS_LINUX})
-if(USE_UNITREE_SDK)
-    add_compile_definitions(USE_UNITREE_SDK)
-endif()
-color_message(STATUS cyan "[INFO] USE_UNITREE_SDK: ${USE_UNITREE_SDK}")
-
-##################### Libtorch #####################
-if (USE_TORCH)
-    if (DEFINED ENV{LIBTORCH_DIR} AND EXISTS "$ENV{LIBTORCH_DIR}")
-        set(CMAKE_PREFIX_PATH $ENV{LIBTORCH_DIR} ${CMAKE_PREFIX_PATH})
-        find_package(Torch QUIET)
-        if (Torch_FOUND)
-            add_compile_definitions(USE_TORCH)
-            color_message(STATUS cyan "[INFO] LibTorch found at $ENV{LIBTORCH_DIR}")
-        else()
-            color_message(STATUS cyan "[INFO] LibTorch not found in $ENV{LIBTORCH_DIR}, fallback to CUDA-only mode.")
-            set(USE_TORCH OFF)
-        endif()
-    else()
-        color_message(STATUS cyan "[INFO] LIBTORCH_DIR not set, skipping Torch integration.")
-        set(USE_TORCH OFF)
-    endif()
-else()
-    color_message(STATUS cyan "[INFO] Torch manually disabled.")
-endif()
-
-##################### GLFW + MuJoCo #####################
-if (USE_GLFW)
-    find_package(glfw3 QUIET)
-    if (glfw3_FOUND OR GLFW_FOUND)
-        set(USE_GLFW ON)
-        color_message(STATUS cyan "[INFO] GLFW found")
-            add_compile_definitions(USE_GLFW)
-    else()
-        set(USE_GLFW OFF)
-        color_message(STATUS yellow "[WARN] GLFW not found - disable GLFW support")
-    endif()
-else()
-    set(USE_GLFW OFF)
-    color_message(STATUS cyan "[INFO] GLFW manually disabled.")
-endif()
 
 ##################### Path print #####################
 set(ROBOT_SHARED_DIR    ${CMAKE_SOURCE_DIR}/library/robot_shared)                        # Set robot_shared path
 set(UNITREE_SDK2_DIR    ${ROBOT_SHARED_DIR}/library/unitree_sdk2)                        # Set Unitree SDK path
 set(YAML_DIR            ${ROBOT_SHARED_DIR}/library/yaml)                                # Set yaml path
 set(WESTLAKE_SDK_DIR    ${ROBOT_SHARED_DIR}/library/wlrobot_cyclone_sdk)                 # Set Westlake Cyclone DDS SDK path             
-set(TENSORRT_DIR        $ENV{TENSORRT_DIR})                                              # Set TensorRT path
 
 color_message(STATUS cyan "[INFO] UNITREE_SDK2_DIR: ${UNITREE_SDK2_DIR}")
 color_message(STATUS cyan "[INFO] YAML_DIR: ${YAML_DIR}")
 color_message(STATUS cyan "[INFO] WESTLAKE_SDK_DIR: ${WESTLAKE_SDK_DIR}")
-
-##################### Detect tensorrt #####################
-include(DetectTensorRT)
 
 ##################### Collect all cxx files Recursively #####################
 file(GLOB_RECURSE ALL_SRC_FILES ${CMAKE_SOURCE_DIR}/src/*.cpp ${CMAKE_SOURCE_DIR}/src/*.c) 
@@ -137,7 +76,6 @@ include_directories(
 
 ##################### common libs list #####################
 set(COMMON_LIBS
-    ${TORCH_LIBRARIES}
     pthread
 
     # robot_shared
@@ -150,6 +88,13 @@ set(COMMON_LIBS
 )
 
 ##################### Add additional libs according to rules #####################
+if (USE_TORCH)
+    add_compile_definitions(USE_TORCH)
+    list(APPEND COMMON_LIBS
+        ${TORCH_LIBRARIES}
+    )
+endif()
+
 if (NOT USE_TORCH)
     # --- Detect CUDA root path ---
     set(CUDA_ROOT_CANDIDATES
@@ -192,6 +137,7 @@ if (NOT USE_TORCH)
 endif()
 
 if (USE_TENSORRT)
+    add_compile_definitions(USE_TENSORRT)
     include_directories(
         ${TENSORRT_DIR}/include
     )
@@ -209,6 +155,7 @@ if (USE_ENCRYPTION)
 endif()
 
 if (USE_GLFW)
+    add_compile_definitions(USE_GLFW)
     list(APPEND COMMON_LIBS glfw)
 endif()
 
@@ -218,15 +165,14 @@ if (USE_MUJOCO)
 endif()
 
 ##################### Add executable files #####################
-function(add_policy_exec name)
-    add_executable(${name} exec/${name}.cpp ${SRC_FILES})
-    target_link_libraries(${name} PRIVATE ${COMMON_LIBS})
-endfunction()
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/policy)
+include(ExecutableHelpers)
 
 add_policy_exec(g1)
 add_policy_exec(subscriber_class)
 add_policy_exec(publisher_dds)
 add_policy_exec(subscriber_BodyPos)
+
 # add_policy_exec(robot_info_publisher)
 # add_policy_exec(controller_listenser)
 

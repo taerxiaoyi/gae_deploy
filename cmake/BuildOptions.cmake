@@ -7,6 +7,7 @@ set(USE_YAML ON)
 
 # Release related
 set(USE_TORCH OFF)
+set(USE_TENSORRT ON)
 set(USE_ENCRYPTION OFF)
 set(USE_GLFW OFF)
 set(USE_MUJOCO ON)
