@@ -12,7 +12,7 @@
 #include "utility/cxxopts.hpp"
 #include "utility/logger.h"
 #include "utility/cli.h"
-#ifdef USE_MUJOCO
+#ifdef USE_BODYPOS
 #include "utility/real/body_pos.h"
 #endif
 #ifdef USE_ENCRYPTION
@@ -55,7 +55,7 @@ public:
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
     
-#ifdef USE_MUJOCO
+#ifdef USE_BODYPOS
     if(mode == "sim2real") body_pos_ = std::make_shared<BodyPos>(cfg);
 #endif
   }
@@ -88,7 +88,7 @@ private:
   std::shared_ptr<Listener> listener_ = nullptr;
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
   std::shared_ptr<BaseEnv> hu_env_ = nullptr;
-#ifdef USE_MUJOCO
+#ifdef USE_BODYPOS
   std::shared_ptr<BodyPos> body_pos_ = nullptr;
 #endif
 };
@@ -103,14 +103,14 @@ void close_all_threads(int signum) {
 }
 
 int main(int argc, char** argv) {  
-  // check encryption
-  #ifdef USE_ENCRYPTION
+// check encryption
+#ifdef USE_ENCRYPTION
     if (!HaspWatcher::instance().start()) {
       FRC_ERROR("[Main] License check failed, exiting ...");
       return -1;
     }
     FRC_INFO("[Main] License OK, continue running ...");
-  #endif
+#endif
 
   std::string exec_name = std::filesystem::path(argv[0]).filename().string();
   

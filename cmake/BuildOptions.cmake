@@ -10,7 +10,8 @@ set(USE_TORCH OFF)
 set(USE_TENSORRT ON)
 set(USE_ENCRYPTION OFF)
 set(USE_GLFW OFF)
-set(USE_MUJOCO ON)
+set(USE_BODYPOS OFF)
+set(USE_MUJOCO OFF)
 
 # ENCRYPTION switch
 option(ENCRYPTION "Enable encryption build mode" OFF)
