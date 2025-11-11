@@ -10,6 +10,10 @@ include(AddressSanitizer)
 include(InstallAndRPathSetup)
 include(DetectPlatform)
 
+##################### Load CMake local modules #####################
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
+include(BuildOptions)
+
 ##################### Load CMake modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/modules)
 include(DetectTorch)
@@ -17,9 +21,8 @@ include(DetectGLFW)
 include(DetectTensorRT)
 include(DetectUnitreeSDK)
 
-##################### Load CMake local modules #####################
-list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
-include(BuildOptions)
+##################### Add PROJECT_SOURCE_DIR #####################
+add_compile_definitions(PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 
 ##################### Path print #####################
 set(ROBOT_SHARED_DIR    ${CMAKE_SOURCE_DIR}/library/robot_shared)                        # Set robot_shared path
