@@ -39,7 +39,7 @@ fi
 
 # ===2. tmux 中执行的命令 ===
 CMD="export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml && \
-${BUILD_PATH}/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt"
+${BUILD_PATH}/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt"
 
 # 打印当前路径
 echo "📁 当前项目路径: ${BUILD_PATH}"

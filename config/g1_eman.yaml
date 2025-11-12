@@ -4,12 +4,15 @@ DT: 0.02
 msg_type: "hg"     # "hg" or "go"
 imu_type: "pelvis"    # "torso" or "pelvis"
 
-# lowcmd_topic: "rt/lowcmd"
-# lowstate_topic: "rt/lowstate"
+unitree_lowcmd_topic: "rt/lowcmd"
+unitree_lowstate_topic: "rt/lowstate"
+mujoco_lowcmd_topic: "mujoco/rt/lowcmd"
+mujoco_lowstate_topic: "mujoco/rt/lowstate"
 
 lowcmd_topic: "mujoco/rt/lowcmd"
 lowstate_topic: "mujoco/rt/lowstate"
 mujoco_keypoints_topic: "mujoco/visualization/keypoints"
+
 
 kps: [
     100, 100, 100, 150, 40, 40, 

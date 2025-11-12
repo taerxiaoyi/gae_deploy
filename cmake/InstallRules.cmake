@@ -39,6 +39,22 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/g1)
     )
 endif()
 
+if (USE_MUJOCO)
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/g1)
+        install(
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/g1/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/g1
+        )
+    endif()
+
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/g1_description)
+        install(
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/g1_description/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/g1_description
+        )
+    endif()
+endif()
+
 if(EXISTS ${CMAKE_SOURCE_DIR}/setup)
     install(DIRECTORY
         ${CMAKE_SOURCE_DIR}/setup/
@@ -52,19 +68,10 @@ endif()
 # ==========================================================
 
 set(VERSION_FILE "${CMAKE_BINARY_DIR}/version_info.txt")
-
-# 🕒 构建时间
 string(TIMESTAMP BUILD_TIME "%Y-%m-%d")
-
-# 💻 系统架构
 set(SYSTEM_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+set(COMPANY_NAME "WestLake Robotics")
 
-# 🧩 公司名称（可在顶层 CMakeLists.txt 中定义）
-if(NOT DEFINED COMPANY_NAME)
-    set(COMPANY_NAME "WestLake Robotics")
-endif()
-
-# ⚙️ CUDA 版本检测
 if(DEFINED ENV{CUDA_PATH} AND EXISTS "$ENV{CUDA_PATH}/version.txt")
     file(READ "$ENV{CUDA_PATH}/version.txt" CUDA_VERSION_STR)
     string(REGEX MATCH "([0-9]+\\.[0-9]+)" CUDA_VERSION "${CUDA_VERSION_STR}")
@@ -72,7 +79,6 @@ else()
     set(CUDA_VERSION "unknown")
 endif()
 
-# 🧠 TensorRT 版本（使用配置阶段定义的 NVINFER_MAJOR/MINOR/PATCH）
 if(DEFINED NVINFER_MAJOR)
     set(TRT_VERSION_MAJOR ${NVINFER_MAJOR})
 else()
@@ -98,7 +104,6 @@ file(APPEND ${VERSION_FILE} "CUDA Version:   ${CUDA_VERSION}\n")
 file(APPEND ${VERSION_FILE} "TensorRT Ver.:  ${TRT_VERSION}\n")
 file(APPEND ${VERSION_FILE} "============================================\n")
 
-# 安装 version_info.txt 到 install 根目录
 install(FILES ${VERSION_FILE}
     DESTINATION .
 )

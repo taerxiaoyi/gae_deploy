@@ -56,6 +56,10 @@ public:
     std::string imu_type;
     std::string lowcmd_topic;
     std::string lowstate_topic;
+    std::string unitree_lowcmd_topic;
+    std::string unitree_lowstate_topic;
+    std::string mujoco_lowcmd_topic;
+    std::string mujoco_lowstate_topic;
     std::string mocap_ue5_topic;
     std::string mujoco_keypoints_topic;
     float obs_scale_projected_gravity_b;

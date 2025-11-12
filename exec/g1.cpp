@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
     std::string precision;
     std::string hands_type;
     std::string device;
+    std::string topic_name;  
     bool headless;
   };
   ProgramOptions opts;
@@ -137,6 +138,7 @@ int main(int argc, char** argv) {
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
+      ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
       ("h,help", "Show help");
 
     auto result = options.parse(argc, argv);
@@ -154,12 +156,14 @@ int main(int argc, char** argv) {
     opts.precision = result["precision"].as<std::string>();
     opts.hands_type = result["hands_type"].as<std::string>();
     opts.device = result["device"].as<std::string>();
+    opts.topic_name = result["topic_name"].as<std::string>();
 
     cli::to_lower(opts.mode);
     cli::to_lower(opts.device);
     cli::to_lower(opts.inference_engine_type);
     cli::to_lower(opts.precision);
     cli::to_lower(opts.hands_type);
+    cli::to_lower(opts.topic_name);
 
     std::vector<std::string> valid_modes;
 #ifdef USE_UNITREE_SDK
@@ -181,6 +185,7 @@ int main(int argc, char** argv) {
     if(!cli::validate_option("engine", opts.inference_engine_type, valid_modes)) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
     if(!cli::validate_option("hands_type", opts.hands_type, {"box"})) return -1; // {"box", "dex3"}
+    if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;
     
     // sim2real 限制：必须带 net
     if (opts.mode == "sim2real" && opts.net.empty()) {
@@ -204,6 +209,15 @@ int main(int argc, char** argv) {
 
   try {
     config = tools::loadConfig(opts.config_name);
+    // change topic name according to topic name type
+    if (opts.topic_name == "rt") {
+        config->lowcmd_topic = config->unitree_lowcmd_topic;
+        config->lowstate_topic = config->unitree_lowstate_topic;
+    } else {
+        config->lowcmd_topic = config->mujoco_lowcmd_topic;
+        config->lowstate_topic = config->mujoco_lowstate_topic;
+    }
+    
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     
