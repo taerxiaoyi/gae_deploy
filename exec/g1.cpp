@@ -139,9 +139,18 @@ int main(int argc, char** argv) {
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
       ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+      ("v,version", "Show version information")
       ("h,help", "Show help");
 
+
     auto result = options.parse(argc, argv);
+   
+    if (result.count("version") || result.count("v")) {
+      FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
+      return 0;
+    }
+    FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
+   
     if (result.count("help") || !result.count("mode") || !result.count("config")) {
       FRC_INFO("\n" << options.help());
       return 0;

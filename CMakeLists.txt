@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.0.0)
+project(policy_deploy VERSION 1.0.1)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -20,6 +20,15 @@ include(DetectTorch)
 include(DetectGLFW)
 include(DetectTensorRT)
 include(DetectUnitreeSDK)
+
+##################### Export version macros #####################
+add_compile_definitions(
+    POLICY_DEPLOY_VERSION_MAJOR=${policy_deploy_VERSION_MAJOR}
+    POLICY_DEPLOY_VERSION_MINOR=${policy_deploy_VERSION_MINOR}
+    POLICY_DEPLOY_VERSION_PATCH=${policy_deploy_VERSION_PATCH}
+    POLICY_DEPLOY_VERSION_STR="${policy_deploy_VERSION}"
+)
+color_message(STATUS cyan "[INFO] Policy Deploy version: ${policy_deploy_VERSION}")
 
 ##################### Add PROJECT_SOURCE_DIR #####################
 add_compile_definitions(PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
