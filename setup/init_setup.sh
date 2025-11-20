@@ -12,21 +12,37 @@ set -e  # 出错即退出
 # === 1. 添加 TensorRT 路径到 shell 配置 ===
 add_tensorrt_path() {
   local TENSORRT_DIR="/usr/src/tensorrt"
-  local SHELL_RC="$HOME/.bashrc"
-  # 如果用户使用 zsh，则改为 zshrc
-  if [ -n "$ZSH_VERSION" ] || [ -f "$HOME/.zshrc" ]; then
-    SHELL_RC="$HOME/.zshrc"
-  fi
+  local CURRENT_SHELL
+  CURRENT_SHELL=$(basename "$SHELL")
+
+  # 根据当前 shell 选择 RC 文件
+  local SHELL_RC
+  case "$CURRENT_SHELL" in
+    zsh)
+      SHELL_RC="$HOME/.zshrc"
+      ;;
+    bash)
+      SHELL_RC="$HOME/.bashrc"
+      ;;
+    *)
+      # 其他 shell 默认写入 bashrc
+      SHELL_RC="$HOME/.bashrc"
+      ;;
+  esac
+  echo "[INFO] 当前 shell: $CURRENT_SHELL → 使用配置文件: $SHELL_RC"
+  
   # ① 检查当前环境是否已有 TENSORRT_DIR
   if printenv | grep -q "^TENSORRT_DIR="; then
     echo "[SKIP] 环境变量中已存在 TENSORRT_DIR"
     return
   fi
+  
   # ② 检查配置文件中是否已有未被注释的 TENSORRT_DIR
   if grep -Eq "^[^#]*TENSORRT_DIR=" "$SHELL_RC"; then
     echo "[SKIP] $SHELL_RC 中已存在有效的 TENSORRT_DIR 设置"
     return
   fi
+  
   # ③ 若不存在，则追加写入
   {
     echo ""
@@ -84,4 +100,5 @@ install_hasp_rule
 install_exec_links
 echo "==================== 初始化完成 ===================="
 echo "👉 请重新打开终端以使环境变量生效。"
+
 
