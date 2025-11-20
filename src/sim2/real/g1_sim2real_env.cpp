@@ -20,19 +20,22 @@ G1Sim2RealEnv::G1Sim2RealEnv(const std::string& net_interface,
 void G1Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   
-  DBG_INFO("[G1Sim2RealEnv.Const] net_interface: " << net_interface_);
+  DBG_INFO("[G1Sim2RealEnv.initWorld] net_interface: " << net_interface_);
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
 
   // try to shutdown motion control-related service
-  // msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
-  // msc_->SetTimeout(5.0f);
-  // msc_->Init();
-  // std::string form, name;
-  // while (msc_->CheckMode(form, name), !name.empty()) {
-  //   if (msc_->ReleaseMode())
-  //     FRC_INFO("Failed to switch to Release Mode\n");
-  //   sleep(5);
-  // }
+  msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
+  msc_->SetTimeout(5.0f);
+  msc_->Init();
+  std::string form, name;
+  while (msc_->CheckMode(form, name), !name.empty()) {
+    FRC_INFO("[G1Sim2RealEnv.initWorld] Try to deactivate the motion control-related service.");
+    if (msc_->ReleaseMode())
+      FRC_INFO("[G1Sim2RealEnv.initWorld] Failed to switch to Release Mode.");
+    else
+      FRC_INFO("[G1Sim2RealEnv.initWorld] ReleaseMode succeeded.");
+    sleep(5);
+  }
 
   // add robot state and action pub / sub
   if(cfg_->msg_type == "hg"){
