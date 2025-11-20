@@ -11,10 +11,23 @@ set -e
 
 # === 1. 删除 TensorRT 环境变量 ===
 remove_tensorrt_path() {
-  local SHELL_RC="$HOME/.bashrc"
-  if [ -n "$ZSH_VERSION" ] || [ -f "$HOME/.zshrc" ]; then
-    SHELL_RC="$HOME/.zshrc"
-  fi
+  local CURRENT_SHELL
+  CURRENT_SHELL=$(basename "$SHELL")
+  # 根据当前 shell 选择 RC 文件
+  local SHELL_RC
+  case "$CURRENT_SHELL" in
+    zsh)
+      SHELL_RC="$HOME/.zshrc"
+      ;;
+    bash)
+      SHELL_RC="$HOME/.bashrc"
+      ;;
+    *)
+      # 其他 shell 默认写入 bashrc
+      SHELL_RC="$HOME/.bashrc"
+      ;;
+  esac
+  echo "[INFO] 当前 shell: $CURRENT_SHELL → 使用配置文件: $SHELL_RC"
 
   echo "[INFO] 检查 $SHELL_RC 中的 TensorRT 设置..."
   if grep -q "# Added by policy deploy init_setup.sh" "$SHELL_RC"; then
