@@ -30,10 +30,10 @@ remove_tensorrt_path() {
   echo "[INFO] 当前 shell: $CURRENT_SHELL → 使用配置文件: $SHELL_RC"
 
   echo "[INFO] 检查 $SHELL_RC 中的 TensorRT 设置..."
-  if grep -q "# Added by policy deploy init_setup.sh" "$SHELL_RC"; then
+  if grep -q "# Added by westlake policy deploy init_setup.sh" "$SHELL_RC"; then
     echo "[INFO] 检测到自动添加的 TensorRT 配置，正在删除..."
     # 精确删除两行：注释行 和 export 行
-    sed -i '/# Added by policy deploy init_setup.sh/{N;/export TENSORRT_DIR=\/usr\/src\/tensorrt/d;}' "$SHELL_RC"
+    sed -i '/# Added by westlake policy deploy init_setup.sh/{N;/export TENSORRT_DIR=\/usr\/src\/tensorrt/d;}' "$SHELL_RC"
     echo "[OK] 已删除 TensorRT 路径配置"
   else
     echo "[SKIP] 未发现自动添加的 TensorRT 配置"
