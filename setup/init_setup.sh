@@ -9,6 +9,16 @@
 
 set -e  # 出错即退出
 
+# === 0. 自动检测源脚本所在路径 ===
+SOURCE="${BASH_SOURCE[0]}"
+while [ -h "$SOURCE" ]; do 
+  SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$SCRIPT_DIR/$SOURCE"
+done
+SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+echo "📂 当前脚本路径: $SCRIPT_DIR"
+
 # === 1. 添加 TensorRT 路径到 shell 配置 ===
 add_tensorrt_path() {
   local TENSORRT_DIR="/usr/src/tensorrt"
@@ -54,7 +64,7 @@ add_tensorrt_path() {
 
 # === 2. 安装 HASP udev 规则 ===
 install_hasp_rule() {
-  local RULE_FILE="./etc/80-hasp.rules"
+  local RULE_FILE="${SCRIPT_DIR}/etc/80-hasp.rules"
   if [ ! -f "$RULE_FILE" ]; then
     echo "[ERROR] $RULE_FILE not found in current directory!"
     exit 1
@@ -91,6 +101,45 @@ install_exec_links() {
       echo "[OK] Linked $exe -> $target_path"
     fi
   done
+}
+
+# === 4. 安装tmux ===
+install_tmux() {
+  # 检查 tmux 是否已安装
+  if command -v tmux >/dev/null 2>&1; then
+      echo "tmux is already installed."
+      return
+  fi
+  echo "tmux not found, preparing to install..."
+  # 获取 Ubuntu 版本号（如 20.04 或 22.04）
+  UBUNTU_VERSION=$(lsb_release -rs)
+  echo "Detected Ubuntu version: $UBUNTU_VERSION"
+  # 提取主版本号（去掉小数点后面的部分）
+  UBUNTU_MAJOR_VERSION=${UBUNTU_VERSION%%.*}
+  echo "Ubuntu major version: $UBUNTU_MAJOR_VERSION"
+  DEB_FILE=""
+  # 根据系统主版本号选择对应包
+  if [[ "$UBUNTU_MAJOR_VERSION" == "20" ]]; then
+      local DEB_FILE="${SCRIPT_DIR}/etc/tmux/tmux_3.0a-2ubuntu0.4_arm64.deb"
+  elif [[ "$UBUNTU_MAJOR_VERSION" == "22" ]]; then
+      local DEB_FILE="${SCRIPT_DIR}/etc/tmux/tmux_3.2a-4ubuntu0.2_arm64.deb"
+  elif [[ "$UBUNTU_MAJOR_VERSION" == "24" ]]; then
+      local DEB_FILE="${SCRIPT_DIR}/etc/tmux/tmux_3.4-1ubuntu0.1_arm64.deb"
+  else
+      echo "Unsupported Ubuntu version: $UBUNTU_VERSION"
+      return
+  fi
+  # 检查文件是否存在
+  if [[ ! -f "$DEB_FILE" ]]; then
+      echo "Error: $DEB_FILE not found in current directory."
+      return
+  fi
+  echo "Installing $DEB_FILE ..."
+  sudo dpkg -i "$DEB_FILE"
+  # # 自动修复依赖
+  # echo "Fixing dependencies..."
+  # sudo apt -f install -y
+  echo "tmux installation finished."
 }
 
 # === 主执行逻辑 ===
