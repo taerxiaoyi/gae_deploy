@@ -33,7 +33,7 @@ void PrintBodyPositionsMsg(const BodyPositions_Msg& msg) {
 }
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("check_G1Robot_input", "Check G1 robot input and visualize using Mujoco viewer");
+    cxxopts::Options options("subscriber_BodyPos", "Subscribed to G1's body posture data.");
     options.add_options()
         ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
         ("h,help", "Print usage");

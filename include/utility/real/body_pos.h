@@ -28,10 +28,4 @@ class BodyPos {
     // LowState variable
     LowState_ low_state_;
     std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;        // subscriber
-
-    // unitree sdk
-    uint8_t mode_machine_;
-
-    // check connection
-    std::chrono::steady_clock::time_point last_msg_time_{std::chrono::steady_clock::now()};
 };
