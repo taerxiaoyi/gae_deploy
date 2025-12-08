@@ -14,16 +14,39 @@ echo "📂 当前脚本路径: $SCRIPT_DIR"
 BUILD_PATH="${SCRIPT_DIR}/bin"
 SESSION_NAME="g1_session"
 
-# ===1. 自动检测或指定无线接口 ===
-CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
-interface_name=${1:-$(nmcli -t -f DEVICE,TYPE,STATE dev | grep ":wifi:connected" | cut -d: -f1)}
-
-if [ -z "$interface_name" ]; then
-    echo "❌ 没有找到活动的 Wi-Fi 网络接口。请提供一个有效的接口名称作为参数，或确保设备已连接 Wi-Fi。"
-    exit 1
+lang="zh" 
+if [[ "$1" == "en" || "$1" == "zh" ]]; then
+    lang="$1"
+    shift
 fi
 
-echo "🔧 正在将 CycloneDDS 接口修改为: $interface_name"
+# ===1. 自动检测或指定无线接口 ===
+CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
+interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
+                  | grep ":wifi:connected" \
+                  | cut -d: -f1)
+
+# ---------- 若未检测到，让用户输入 ----------
+while [ -z "$interface_name" ]; do
+    echo "❌ 未检测到正在使用的 Wi-Fi 网卡。"
+    echo -n "请输入可用的网卡名称（例如 wlan0 / wlp4s0 / eth0）: "
+    read interface_name
+
+    # 若用户未输入则继续询问
+    if [ -z "$interface_name" ]; then
+        echo "⚠️  网卡名称不能为空。"
+        interface_name=""
+        continue
+    fi
+
+    # 检查是否存在
+    if ! ip link show "$interface_name" > /dev/null 2>&1; then
+        echo "❌ 输入的网卡 '$interface_name' 不存在"
+        exit 1
+    fi
+done
+
+echo "🔧 使用网卡接口: $interface_name"
 
 # 使用安全的 sed 替换接口名
 tmp_file=$(mktemp)
@@ -38,7 +61,7 @@ fi
 
 # ===2. tmux 中执行的命令 ===
 CMD="export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml && \
-${BUILD_PATH}/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt -l zh"
+${BUILD_PATH}/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt --lang ${lang}"
 
 # === 1). 检查 tmux 是否安装 ===
 if ! command -v tmux &> /dev/null; then
