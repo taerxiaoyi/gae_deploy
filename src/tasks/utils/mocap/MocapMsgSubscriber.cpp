@@ -28,14 +28,14 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS reader");
     }
 
-    FRC_INFO("[MocapMsgSubscriber.Const] Waiting for Mocap Publisher ...");
+    FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_publisher");
     dds_set_status_mask(reader_, DDS_SUBSCRIPTION_MATCHED_STATUS);
 
     while (true) {
         uint32_t status = 0;
         dds_get_status_changes(reader_, &status);
         if (status & DDS_SUBSCRIPTION_MATCHED_STATUS) {
-            FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] Find the Mocap Publisher!");
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] predefine:found_mocap_publisher");
             break;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));

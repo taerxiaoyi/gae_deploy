@@ -14,12 +14,12 @@ LibTorchInferenceEngine::LibTorchInferenceEngine(std::shared_ptr<const BaseRobot
 
 void LibTorchInferenceEngine::loadModel(){
     try {
-        FRC_INFO("[LibTorchInferenceEngine.loadModel] Loading model file ...");
+        FRC_INFO("[LibTorchInferenceEngine.loadModel] predefine:loading_model");
         module_ = torch::jit::load(policy_path_);
         module_.to(device_);
         module_.eval();
         DBG_INFO("[LibTorchInferenceEngine.loadModel] model loaded: " << policy_path_);
-        FRC_INFO("[LibTorchInferenceEngine.loadModel] Model loading complete!");
+        FRC_INFO("[LibTorchInferenceEngine.loadModel] predefine:model_loading_complete");
     } catch (const std::exception& e) {
         FRC_ERROR("[LibTorchInferenceEngine.loadModel] Failed to load model: " << e.what());
         std::exit(EXIT_FAILURE);

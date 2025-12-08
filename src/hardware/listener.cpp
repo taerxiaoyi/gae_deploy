@@ -22,7 +22,7 @@ void Listener::join() {
 }
 
 void Listener::listenKeyboard() {
-  FRC_INFO("[Listener.kbd] Press 'z' to exit keyboard listener.");
+  FRC_INFO("[Listener.kbd] predefine:press_z_exit");
   while (isRunning()) {
     if (kbhit()) {
       char c = getchar();
@@ -53,7 +53,7 @@ void Listener::listenKeyboard() {
       usleep(10000);  // 减少 CPU 占用
     }
   }
-  FRC_INFO("[Listener.kbd] Keyboard listening thread terminated.");
+  FRC_INFO("[Listener.kbd] predefine:keyboard_listener_terminated");
 }
 
 Listener::~Listener() {

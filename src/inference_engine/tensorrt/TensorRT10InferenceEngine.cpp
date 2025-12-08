@@ -21,10 +21,10 @@ TensorRT10InferenceEngine::TensorRT10InferenceEngine(std::shared_ptr<const BaseR
 }
 
 void TensorRT10InferenceEngine::loadModel() {
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Loading model file ...");
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] predefine:loading_model");
     std::vector<char> engineData = loadEngineFile(engine_path_);
     DBG_INFO("[TensorRT10InferenceEngine.loadModel] Load engine file: " << engine_path_);
-    FRC_INFO("[TensorRT10InferenceEngine.loadModel] Model loading complete!");
+    FRC_INFO("[TensorRT10InferenceEngine.loadModel] predefine:model_loading_complete");
 
     runtime_ = std::unique_ptr<IRuntime, TRTDestroyer<IRuntime>>(createInferRuntime(logger_));
     engine_  = std::unique_ptr<ICudaEngine, TRTDestroyer<ICudaEngine>>(runtime_->deserializeCudaEngine(engineData.data(), engineData.size()));

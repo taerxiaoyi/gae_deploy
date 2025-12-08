@@ -122,7 +122,8 @@ int main(int argc, char** argv) {
     std::string precision;
     std::string hands_type;
     std::string device;
-    std::string topic_name;  
+    std::string topic_name;
+    std::string lang;  
     bool headless;
   };
   ProgramOptions opts;
@@ -139,9 +140,9 @@ int main(int argc, char** argv) {
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
       ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+      ("l,lang", "Language: en | zh", cxxopts::value<std::string>()->default_value("en"))
       ("v,version", "Show version information")
       ("h,help", "Show help");
-
 
     auto result = options.parse(argc, argv);
    
@@ -166,6 +167,7 @@ int main(int argc, char** argv) {
     opts.hands_type = result["hands_type"].as<std::string>();
     opts.device = result["device"].as<std::string>();
     opts.topic_name = result["topic_name"].as<std::string>();
+    opts.lang = result["lang"].as<std::string>();
 
     cli::to_lower(opts.mode);
     cli::to_lower(opts.device);
@@ -195,7 +197,11 @@ int main(int argc, char** argv) {
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
     if(!cli::validate_option("hands_type", opts.hands_type, {"box"})) return -1; // {"box", "dex3"}
     if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;
-    
+    if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return -1;
+
+    // set language
+    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(opts.lang));
+
     // sim2real 限制：必须带 net
     if (opts.mode == "sim2real" && opts.net.empty()) {
       FRC_ERROR("Missing <net> argument for mode 'sim2real'.");

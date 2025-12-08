@@ -88,12 +88,12 @@ void MocapTask::resolveGamepadInput(const unitree::common::Gamepad& gamepad, Cus
 //    }
 
     if(gamepad.X.on_press){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] Gamepad X on press, set flags to zeros!");
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_press");
         flags_.setZero();
     }
 
     if(gamepad.X.on_release){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] Gamepad X on release, set flags to ones!");
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_release");
         flags_.setOnes();
     }
 }

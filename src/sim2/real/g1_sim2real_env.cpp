@@ -83,11 +83,11 @@ void G1Sim2RealEnv::initWorld() {
 }
 
 void G1Sim2RealEnv::waitForLowState() {
-  FRC_INFO("[G1Sim2RealEnv.waitForLowState] Waiting to connect to the robot ...");
+  FRC_INFO("[G1Sim2RealEnv.waitForLowState] predefine:waiting_connect_robot");
   while (low_state_buffer_.GetCopy().tick() == 0) {
       std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
   }
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.waitForLowState] Successfully connected to the robot.");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.waitForLowState] predefine:connected_robot_success");
 }
 
 void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
@@ -200,8 +200,8 @@ void G1Sim2RealEnv::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd
 }
 
 void G1Sim2RealEnv::zeroTorqueState() {
-  FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] Enter zero torque state.");
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] Waiting for the start signal ...");
+  FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
   Timer zeroTorqueStateTimer(control_dt_);
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
@@ -209,11 +209,11 @@ void G1Sim2RealEnv::zeroTorqueState() {
     sendCmd(low_cmd_);
     zeroTorqueStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] Start signal received.");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
 }
 
 void G1Sim2RealEnv::moveToDefaultPos() {
-  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] Moving to default position ...");
+  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
   Timer moveToDefaultPosTimer(control_dt_);
 
   const float total_time = 2.0f;
@@ -275,12 +275,12 @@ void G1Sim2RealEnv::moveToDefaultPos() {
     sendHandCmd(leftHand_cmd_, rightHand_cmd_);
   }
 
-  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] Reached default position.");
+  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
 }
 
 void G1Sim2RealEnv::defaultPosState() {
   DBG_INFO("[G1Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] Waiting for the Button A signal ...");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] predefine:waiting_btutton_a");
 
   Timer defaultPosStateTimer(control_dt_);
 
@@ -301,7 +301,7 @@ void G1Sim2RealEnv::defaultPosState() {
     warmUpOnce();
     defaultPosStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] Button A signal received.");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] predefine:button_a_received");
 }
 
 bool G1Sim2RealEnv::isRunning() const {
@@ -317,7 +317,7 @@ bool G1Sim2RealEnv::isRunning() const {
   auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_msg_time_).count();
 
   if (elapsed > 1000) { // 超过 1 秒没消息 → 判定掉线
-      FRC_ERROR("[G1Sim2RealEnv.isRunning] Robot may be disconnected (LowState timeout)!");
+      FRC_ERROR("[G1Sim2RealEnv.isRunning] predefine:robot_disconnected_lowstate_timeout");
       return false;
   }
 
