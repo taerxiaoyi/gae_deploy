@@ -280,7 +280,7 @@ void G1Sim2RealEnv::moveToDefaultPos() {
 
 void G1Sim2RealEnv::defaultPosState() {
   DBG_INFO("[G1Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] predefine:waiting_btutton_a");
+  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
 
   Timer defaultPosStateTimer(control_dt_);
 
