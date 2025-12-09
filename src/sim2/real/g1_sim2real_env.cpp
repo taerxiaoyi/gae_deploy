@@ -29,11 +29,11 @@ void G1Sim2RealEnv::initWorld() {
   msc_->Init();
   std::string form, name;
   while (msc_->CheckMode(form, name), !name.empty()) {
-    FRC_INFO("[G1Sim2RealEnv.initWorld] Try to deactivate the motion control-related service.");
+    FRC_INFO("[G1Sim2RealEnv.initWorld] predefine:try_deactivate_motion_service");
     if (msc_->ReleaseMode())
-      FRC_INFO("[G1Sim2RealEnv.initWorld] Failed to switch to Release Mode.");
+      FRC_INFO("[G1Sim2RealEnv.initWorld] predefine:release_mode_failed");
     else
-      FRC_INFO("[G1Sim2RealEnv.initWorld] ReleaseMode succeeded.");
+      FRC_INFO("[G1Sim2RealEnv.initWorld] predefine:release_mode_success");
     sleep(5);
   }
 
