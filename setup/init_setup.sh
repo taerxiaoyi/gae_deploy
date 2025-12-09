@@ -147,6 +147,7 @@ echo "==================== 初始化开始 ===================="
 add_tensorrt_path
 install_hasp_rule
 install_exec_links
+install_tmux
 echo "==================== 初始化完成 ===================="
 echo "👉 请重新打开终端以使环境变量生效。"
 
