@@ -63,14 +63,7 @@ private:
     std::string inputName_;
     std::string outputName_;
 
-    int volume(const Dims& dims) const {
-        return std::accumulate(dims.d, dims.d + dims.nbDims, 1, std::multiplies<int>());
-    }
+    int volume(const Dims& dims) const ;
 
-    std::vector<char> loadEngineFile(const std::string& path)
-    {
-        std::ifstream file(path, std::ios::binary);
-        if (!file) throw std::runtime_error("Failed to open engine file: " + path);
-        return std::vector<char>(std::istreambuf_iterator<char>(file), {});
-    }
+    std::vector<char> loadEngineFile(const std::string& path);
 };

@@ -151,3 +151,21 @@ Eigen::VectorXf TensorRT8InferenceEngine::predict(const Eigen::VectorXf& observa
 
     return actionWithAdditonalState;
 }
+
+int TensorRT8InferenceEngine::volume(const Dims& dims) const {
+    return std::accumulate(dims.d, dims.d + dims.nbDims, 1, std::multiplies<int>());
+}
+
+std::vector<char> TensorRT8InferenceEngine::loadEngineFile(const std::string& path)
+{
+    std::ifstream file(path, std::ios::binary);
+    if (!file) throw std::runtime_error("Failed to open engine file: " + path);
+
+    file.seekg(0, std::ios::end);
+    size_t size = file.tellg();
+    file.seekg(0, std::ios::beg);
+
+    std::vector<char> engineData(size);
+    file.read(engineData.data(), size);
+    return engineData;
+}
