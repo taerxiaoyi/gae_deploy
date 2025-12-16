@@ -192,7 +192,7 @@ endif()
 
 # if (USE_UNITREE_SDK AND USE_GLEW AND USE_MUJOCO)
 #     add_policy_exec(simulate_robot)
-#     add_policy_exec(check_G1Robot_input)
+#     add_policy_exec(check_robot_status)
 # endif()
 
 ##################### Install and CPack rules #####################

@@ -16,12 +16,12 @@ export TENSORRT_DIR=/path/to/TensorRT
 ```
 
 ## Executables Overview
-1. check_G1Robot_input.cpp
+1. check_robot_status.cpp
 
 A standalone tool to verify whether the G1 robot's state data received via DDS matches the MuJoCo simulation data.
 
 Useful for debugging and data consistency checks.
-`./check_G1Robot_input`
+`./check_robot_status`
 
 2. g1.cpp
 
