@@ -1,0 +1,112 @@
+xml: "g1_29dof"
+DT: 0.02
+
+msg_type: "hg"     # "hg" or "go"
+imu_type: "pelvis"    # "torso" or "pelvis"
+
+unitree_lowcmd_topic: "rt/lowcmd"
+unitree_lowstate_topic: "rt/lowstate"
+mujoco_lowcmd_topic: "mujoco/rt/lowcmd"
+mujoco_lowstate_topic: "mujoco/rt/lowstate"
+
+lowcmd_topic: "mujoco/rt/lowcmd"
+lowstate_topic: "mujoco/rt/lowstate"
+mujoco_keypoints_topic: "mujoco/visualization/keypoints"
+
+kps: [
+    100, 100, 100, 150, 25, 25, 
+    100, 100, 100, 150, 25, 25, 
+    400, 200, 200,
+    90, 60, 20, 60, 20, 20, 20,
+    90, 60, 20, 60, 20, 20, 20
+]
+kds: [
+    2, 2, 2, 4, 1.5, 1.5, 
+    2, 2, 2, 4, 1.5, 1.5,
+    5, 1, 1,
+    1, 1, 0.4, 1, 1, 1, 1,
+    1, 1, 0.4, 1, 1, 1, 1
+]
+effort_limit: []
+default_joint_pos: [
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+    0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0
+]
+
+hands: 
+    box: 
+        kps: 
+            left: []
+            right: []
+        kds: 
+            left: []
+            right: []
+    dex3: 
+        kps: 
+            left: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+            right: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+        kds: 
+            left: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+            right: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+
+        left_lowcmd_topic: "rt/dex3/left/cmd"
+        left_lowstate_topic: "rt/dex3/left/state"
+
+        right_lowcmd_topic: "rt/dex3/right/cmd"
+        right_lowstate_topic: "rt/dex3/right/state"
+
+num_actions: 29
+action_scale: 0.25
+
+obs_scale_projected_gravity_b: 1.0
+obs_scale_root_ang_vel_b: 0.25
+obs_scale_joint_pos: 1.0
+obs_scale_joint_vel: 0.05
+obs_scale_action: 1.0
+obs_scale_cmd: [2.0, 2.0, 0.25]
+
+max_cmd: [0.8, 0.5, 1.57]
+
+actor_joint_names: [
+    'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 
+    'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint', 
+    'left_hip_yaw_joint', 'right_hip_yaw_joint', 'waist_pitch_joint', 
+    'left_knee_joint', 'right_knee_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint', 
+    'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_shoulder_roll_joint', 'right_shoulder_roll_joint', 
+    'left_ankle_roll_joint', 'right_ankle_roll_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint', 
+    'left_elbow_joint', 'right_elbow_joint', 
+    'left_wrist_roll_joint', 'right_wrist_roll_joint', 
+    'left_wrist_pitch_joint', 'right_wrist_pitch_joint', 
+    'left_wrist_yaw_joint', 'right_wrist_yaw_joint'
+]
+env_joint_names: [
+    'left_hip_pitch_joint', 'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_knee_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
+    'right_hip_pitch_joint', 'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_knee_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
+    'waist_yaw_joint', 'waist_roll_joint', 'waist_pitch_joint',
+    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_joint', 'left_wrist_roll_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint',
+    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_joint', 'right_wrist_roll_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
+]
+
+# custom
+robot_name: g1_eman
+simulation_dt: 0.00125
+control_decimation: 16
+cmd_init: [0, 0, 0]
+xml_path: "resources/robots/o1_urdf/scene_29dof.xml"
+xml_with_hand_path: "resources/robots/g1/scene_29dof_dex3.xml"
+print_interval: 300
+
+domain_id: 0
+mocap_domain_id: 1
+mocap_ue5_topic: MocapUE5G115Topic
+
+task_registers:
+    # - task: CmdTask
+    #   key: '1'
+    # - task: TeleopTask
+    #   key: '2'
+    - task: MocapTask
+      key: '3'

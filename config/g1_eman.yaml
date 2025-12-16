@@ -13,7 +13,6 @@ lowcmd_topic: "mujoco/rt/lowcmd"
 lowstate_topic: "mujoco/rt/lowstate"
 mujoco_keypoints_topic: "mujoco/visualization/keypoints"
 
-
 kps: [
     100, 100, 100, 150, 40, 40, 
     100, 100, 100, 150, 40, 40, 

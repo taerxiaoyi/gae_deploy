@@ -19,9 +19,9 @@
 #include "hasp_watcher.h"
 #endif
 
-class G1Controller {
+class Controller {
 public:
-  G1Controller(const std::string& net,
+  Controller(const std::string& net,
                const std::string& mode,
                const std::vector<std::pair<std::string, char>>& registers,
                std::shared_ptr<BaseRobotConfig> cfg,
@@ -42,8 +42,8 @@ public:
 #endif
 
     if (!hu_env_) {
-        FRC_ERROR("[G1Controller.Const] Invalid or unsupported mode: " << mode);
-        throw std::runtime_error("Invalid or unsupported mode: " + mode);
+      FRC_ERROR("[Controller.Const] Invalid or unsupported mode: " << mode);
+      throw std::runtime_error("Invalid or unsupported mode: " + mode);
     }
 
     listener_ = std::make_shared<Listener>();
@@ -76,7 +76,7 @@ public:
     hu_env_->run();
   }
 
-  ~G1Controller(){
+  ~Controller(){
     if(hu_env_) hu_env_->stop();
     if(listener_) {
       listener_->stop();
@@ -94,7 +94,7 @@ private:
 };
 
 std::shared_ptr<BaseRobotConfig> config = nullptr;
-std::unique_ptr<G1Controller> controller = nullptr;
+std::unique_ptr<Controller> controller = nullptr;
 
 void close_all_threads(int signum) {
   FRC_INFO("[Main] Interrupted with SIGINT: " << signum << "\n");
@@ -103,13 +103,13 @@ void close_all_threads(int signum) {
 }
 
 int main(int argc, char** argv) {  
-// check encryption
 #ifdef USE_ENCRYPTION
-    if (!HaspWatcher::instance().start()) {
-      FRC_ERROR("[Main] License check failed, exiting ...");
-      return -1;
-    }
-    FRC_INFO("[Main] License OK, continue running ...");
+  // check encryption
+  if (!HaspWatcher::instance().start()) {
+    FRC_ERROR("[Main] License check failed, exiting ...");
+    return -1;
+  }
+  FRC_INFO("[Main] License OK, continue running ...");
 #endif
 
   std::string exec_name = std::filesystem::path(argv[0]).filename().string();
@@ -129,7 +129,7 @@ int main(int argc, char** argv) {
   ProgramOptions opts;
 
   try {
-    cxxopts::Options options(exec_name, "Run Mujoco-based simulation Or Real for Human Legged Robot");
+    cxxopts::Options options(exec_name, "Run Mujoco-based simulation or Real for Human Legged Robot.");
     options.add_options()
       ("m,mode", "Mode: sim2mujoco or sim2real", cxxopts::value<std::string>())
       ("c,config", "Config name: g1_eman", cxxopts::value<std::string>())
@@ -150,14 +150,15 @@ int main(int argc, char** argv) {
       FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
       return 0;
     }
-    FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
-   
+
     if (result.count("help") || !result.count("mode") || !result.count("config")) {
-      FRC_INFO("\n" << options.help());
+      FRC_INFO("[Main] \n" << options.help());
       return 0;
     }
+
+    FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
     
-    // 读取参数
+    // parse arguments
     opts.mode = result["mode"].as<std::string>();
     opts.config_name = result["config"].as<std::string>();
     opts.headless = result["headless"].as<bool>();
@@ -169,6 +170,7 @@ int main(int argc, char** argv) {
     opts.topic_name = result["topic_name"].as<std::string>();
     opts.lang = result["lang"].as<std::string>();
 
+    // lowercase string args
     cli::to_lower(opts.mode);
     cli::to_lower(opts.device);
     cli::to_lower(opts.inference_engine_type);
@@ -184,7 +186,7 @@ int main(int argc, char** argv) {
     valid_modes.push_back("sim2mujoco");
 #endif
     if(!cli::validate_option("mode", opts.mode, valid_modes)) return -1;
-    if(!cli::validate_option("config_name", opts.config_name, {"g1_eman"})) return -1;
+    if(!cli::validate_option("config_name", opts.config_name, {"g1_eman", "o1_eman"})) return -1;
     if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     valid_modes.clear();
 #ifdef USE_TORCH
@@ -202,19 +204,21 @@ int main(int argc, char** argv) {
     // set language
     GlobalSettings::setLanguage(GlobalSettings::parseLanguage(opts.lang));
 
-    // sim2real 限制：必须带 net
+    // sim2real: net args required
     if (opts.mode == "sim2real" && opts.net.empty()) {
       FRC_ERROR("Missing <net> argument for mode 'sim2real'.");
       FRC_ERROR("Usage: " << exec_name << " --mode sim2real --config g1_eman --net <interface>");
       return -1;
     }
 
-    // sim2real 限制：只支持 g1_eman，不支持 other config
-    if (opts.mode == "sim2real" && opts.config_name != "g1_eman") {
-      FRC_ERROR("Only 'g1_eman' is supported in sim2real mode.");
-      return -1;
+    // sim2real: only g1_eman and o1_eman support
+    if (opts.mode == "sim2real") {
+      if (opts.config_name != "g1_eman" && opts.config_name != "o1_eman") 
+      {
+        FRC_ERROR("sim2real mode supports only: g1_eman, o1_eman");
+        return -1;
+      }
     }
-    
   } catch (const std::exception& e) {
     FRC_ERROR("[Argument Parsing Error] " << e.what());
     return 1;
@@ -226,18 +230,18 @@ int main(int argc, char** argv) {
     config = tools::loadConfig(opts.config_name);
     // change topic name according to topic name type
     if (opts.topic_name == "rt") {
-        config->lowcmd_topic = config->unitree_lowcmd_topic;
-        config->lowstate_topic = config->unitree_lowstate_topic;
+      config->lowcmd_topic   = config->unitree_lowcmd_topic;
+      config->lowstate_topic = config->unitree_lowstate_topic;
     } else {
-        config->lowcmd_topic = config->mujoco_lowcmd_topic;
-        config->lowstate_topic = config->mujoco_lowstate_topic;
+      config->lowcmd_topic   = config->mujoco_lowcmd_topic;
+      config->lowstate_topic = config->mujoco_lowstate_topic;
     }
     
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     
-    controller = std::make_unique<G1Controller>(opts.net, opts.mode, registers, config, opts.hands_type, opts.device, 
-                                                opts.headless, opts.inference_engine_type, opts.precision);
+    controller = std::make_unique<Controller>(opts.net, opts.mode, registers, config, opts.hands_type, opts.device, 
+                                              opts.headless, opts.inference_engine_type, opts.precision);
                                                 
     // Enter the zero torque state, press the start key to continue executing
     controller->zero_torque_state();
@@ -250,7 +254,7 @@ int main(int argc, char** argv) {
 
     close_all_threads(200);
   } catch (const std::exception& e) {
-    FRC_ERROR("[Main] Failed to construct G1Controller: " << e.what());
+    FRC_ERROR("[Main] Failed to construct Controller: " << e.what());
     return -1;
   }
   return 0;

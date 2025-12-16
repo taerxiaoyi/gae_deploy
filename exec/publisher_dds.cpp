@@ -1,4 +1,3 @@
-#include <iostream>
 #include <chrono>
 #include <thread>
 #include "config/BaseRobotConfig.h"
@@ -13,7 +12,7 @@ namespace custom = wlrobot::robot::channel;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("check_G1Robot_input", "Check G1 robot input and visualize using Mujoco viewer");
+    cxxopts::Options options("publisher_dds", "Check G1 robot input and visualize using Mujoco viewer");
     options.add_options()
         ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
         ("h,help", "Print usage");
