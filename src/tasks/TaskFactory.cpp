@@ -1,7 +1,6 @@
 // tasks/TaskFactory.cpp
 #include "tasks/TaskFactory.h"
 
-
 bool TaskFactory::exists(const std::string& name) {
     return registry().count(name) > 0;
 }

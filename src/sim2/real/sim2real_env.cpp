@@ -1,10 +1,7 @@
-// sim2/simulator/G1Sim2RealEnv.cpp
-#include <thread>
-#include "utility/logger.h"
-#include "utility/timer.h"
-#include "sim2/real/g1_sim2real_env.h"
+// sim2/simulator/Sim2RealEnv.cpp
+#include "sim2/real/sim2real_env.h"
 
-G1Sim2RealEnv::G1Sim2RealEnv(const std::string& net_interface,
+Sim2RealEnv::Sim2RealEnv(const std::string& net_interface,
                              std::shared_ptr<const BaseRobotConfig> cfg,
                              const std::string& hands_type,
                              std::shared_ptr<StateMachine> state_machine)
@@ -14,13 +11,13 @@ G1Sim2RealEnv::G1Sim2RealEnv(const std::string& net_interface,
   initWorld();
   waitForLowState();  // wait for the subscriber to receive robot state
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);   // Initialize the command msg
-  DBG_INFO("[G1Sim2RealEnv.Const] G1Sim2RealEnv Ready.");
+  DBG_INFO("[Sim2RealEnv.Const] Sim2RealEnv Ready.");
 }
 
-void G1Sim2RealEnv::initWorld() {
+void Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   
-  DBG_INFO("[G1Sim2RealEnv.initWorld] net_interface: " << net_interface_);
+  DBG_INFO("[Sim2RealEnv.initWorld] net_interface: " << net_interface_);
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
 
   // try to shutdown motion control-related service
@@ -29,11 +26,11 @@ void G1Sim2RealEnv::initWorld() {
   msc_->Init();
   std::string form, name;
   while (msc_->CheckMode(form, name), !name.empty()) {
-    FRC_INFO("[G1Sim2RealEnv.initWorld] predefine:try_deactivate_motion_service");
+    FRC_INFO("[Sim2RealEnv.initWorld] predefine:try_deactivate_motion_service");
     if (msc_->ReleaseMode())
-      FRC_INFO("[G1Sim2RealEnv.initWorld] predefine:release_mode_failed");
+      FRC_INFO("[Sim2RealEnv.initWorld] predefine:release_mode_failed");
     else
-      FRC_INFO("[G1Sim2RealEnv.initWorld] predefine:release_mode_success");
+      FRC_INFO("[Sim2RealEnv.initWorld] predefine:release_mode_success");
     sleep(5);
   }
 
@@ -55,7 +52,7 @@ void G1Sim2RealEnv::initWorld() {
       }, 1
     );
   } else {
-    FRC_ERROR("[G1Sim2RealEnv.Const] Invalid msg_type" << cfg_->msg_type);
+    FRC_ERROR("[Sim2RealEnv.Const] Invalid msg_type" << cfg_->msg_type);
     throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
   }
   
@@ -82,20 +79,20 @@ void G1Sim2RealEnv::initWorld() {
   keypoints_publisher_->InitChannel();
 }
 
-void G1Sim2RealEnv::waitForLowState() {
-  FRC_INFO("[G1Sim2RealEnv.waitForLowState] predefine:waiting_connect_robot");
+void Sim2RealEnv::waitForLowState() {
+  FRC_INFO("[Sim2RealEnv.waitForLowState] predefine:waiting_connect_robot");
   while (low_state_buffer_.GetCopy().tick() == 0) {
-      std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
+    std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
   }
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.waitForLowState] predefine:connected_robot_success");
+  FRC_HIGHLIGHT("[Sim2RealEnv.waitForLowState] predefine:connected_robot_success");
 }
 
-void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
+void Sim2RealEnv::LowStateHgHandler(const void *message) {
   const LowState_& msg = *(const LowState_ *)message;
 
   // CRC verify
   if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
-    FRC_ERROR("[G1Sim2RealEnv.LowStateHgHandler] CRC Error");
+    FRC_ERROR("[Sim2RealEnv.LowStateHgHandler] CRC Error");
     std::exit(1);
     return;
   }
@@ -105,7 +102,7 @@ void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
 
   // update mode machine
   if (mode_machine_ != msg.mode_machine()) { 
-    if (mode_machine_ == 0) FRC_HIGHLIGHT("[G1Sim2RealEnv.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
+    if (mode_machine_ == 0) FRC_HIGHLIGHT("[Sim2RealEnv.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
     mode_machine_ = msg.mode_machine(); 
   }
   
@@ -118,7 +115,7 @@ void G1Sim2RealEnv::LowStateHgHandler(const void *message) {
   updateRobotState();
 }
 
-void G1Sim2RealEnv::updateRobotState() {
+void Sim2RealEnv::updateRobotState() {
   LowState_ state = low_state_buffer_.GetCopy();
 
   // === get (generalized coordinates) ===
@@ -176,7 +173,7 @@ void G1Sim2RealEnv::updateRobotState() {
   }
 }
 
-void G1Sim2RealEnv::sendCmd(LowCmd_& cmd) {
+void Sim2RealEnv::sendCmd(LowCmd_& cmd) {
   LowCmd_ dds_low_command{};
   dds_low_command.mode_pr()      = static_cast<uint8_t>(mode_pr_);
   dds_low_command.mode_machine() = mode_machine_;
@@ -194,14 +191,14 @@ void G1Sim2RealEnv::sendCmd(LowCmd_& cmd) {
   lowcmd_publisher_->Write(dds_low_command);
 }
 
-void G1Sim2RealEnv::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_) {
+void Sim2RealEnv::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_) {
   leftHandcmd_publisher_->Write(leftHand_cmd_);
   rightHandcmd_publisher_->Write(rightHand_cmd_);
 }
 
-void G1Sim2RealEnv::zeroTorqueState() {
-  FRC_INFO("[G1Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
+void Sim2RealEnv::zeroTorqueState() {
+  FRC_INFO("[Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
+  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
   Timer zeroTorqueStateTimer(control_dt_);
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
@@ -209,11 +206,11 @@ void G1Sim2RealEnv::zeroTorqueState() {
     sendCmd(low_cmd_);
     zeroTorqueStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
 }
 
-void G1Sim2RealEnv::moveToDefaultPos() {
-  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
+void Sim2RealEnv::moveToDefaultPos() {
+  FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
   Timer moveToDefaultPosTimer(control_dt_);
 
   const float total_time = 2.0f;
@@ -275,12 +272,12 @@ void G1Sim2RealEnv::moveToDefaultPos() {
     sendHandCmd(leftHand_cmd_, rightHand_cmd_);
   }
 
-  FRC_INFO("[G1Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
+  FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
 }
 
-void G1Sim2RealEnv::defaultPosState() {
-  DBG_INFO("[G1Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
+void Sim2RealEnv::defaultPosState() {
+  DBG_INFO("[Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
+  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
 
   Timer defaultPosStateTimer(control_dt_);
 
@@ -301,14 +298,14 @@ void G1Sim2RealEnv::defaultPosState() {
     warmUpOnce();
     defaultPosStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[G1Sim2RealEnv.defaultPosState] predefine:button_a_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
 }
 
-bool G1Sim2RealEnv::isRunning() const {
+bool Sim2RealEnv::isRunning() const {
   // 1. 手柄急停
   if (listenerPtr_ && listenerPtr_->gamepad_.select.pressed == 1) {
-      FRC_INFO("[G1Sim2RealEnv.isRunning] Emergency Stop!");
-      FRC_INFO("[G1Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
+      FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop!");
+      FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
       return false;
   }
 
@@ -317,14 +314,14 @@ bool G1Sim2RealEnv::isRunning() const {
   auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_msg_time_).count();
 
   if (elapsed > 1000) { // 超过 1 秒没消息 → 判定掉线
-      FRC_ERROR("[G1Sim2RealEnv.isRunning] predefine:robot_disconnected_lowstate_timeout");
+      FRC_ERROR("[Sim2RealEnv.isRunning] predefine:robot_disconnected_lowstate_timeout");
       return false;
   }
 
   return running_;
 }
 
-void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
+void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   // resolveCompatibilitySplit
   Eigen::VectorXf position_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.position, actuatorDim_);
   auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(position_vec, cfg_->hand_map.at(hands_type_).joint_split_index);
@@ -357,7 +354,7 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
     if (alpha >= 1.0) {
       in_blending = false;
-      DBG_INFO("[G1Sim2RealEnv.applyAction] Blending finished, policy fully in control.");
+      DBG_INFO("[Sim2RealEnv.applyAction] Blending finished, policy fully in control.");
     }
   }
   else {
@@ -421,6 +418,6 @@ void G1Sim2RealEnv::applyAction(const jointCMD& cmd) {
   }
 }
 
-void G1Sim2RealEnv::run() {
+void Sim2RealEnv::run() {
   runControlLoop();
 }

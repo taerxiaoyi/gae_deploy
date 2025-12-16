@@ -1,16 +1,15 @@
 // ===== include/sim2/real/g1_sim2real_env.h =====
 #pragma once
-#include <memory>
-#include "types/system_defined.h"
+#include <thread>
 #include "sim2/base_env.h"
 #include "tasks/utils/mocap/Keypoints.h" 
 #include "utility/real/unitree_tools.h"                 // unitree related
 #include <wlrobot/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
 namespace custom = wlrobot::robot::channel;
 
-class G1Sim2RealEnv : public BaseEnv {
+class Sim2RealEnv : public BaseEnv {
 public:
-  G1Sim2RealEnv(const std::string& net_interface,
+  Sim2RealEnv(const std::string& net_interface,
             std::shared_ptr<const BaseRobotConfig> cfg,
             const std::string& hands_type,
             std::shared_ptr<StateMachine> state_machine);   

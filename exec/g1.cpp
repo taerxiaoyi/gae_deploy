@@ -3,10 +3,10 @@
 #include "state_machine/StateMachine.h"
 #include "hardware/listener.h"
 #ifdef USE_GLFW
-#include "sim2/simulator/g1_sim2mujoco_env.h"
+#include "sim2/simulator/sim2mujoco_env.h"
 #endif
 #ifdef USE_UNITREE_SDK
-#include "sim2/real/g1_sim2real_env.h"
+#include "sim2/real/sim2real_env.h"
 #endif
 #include "utility/tools.h"
 #include "utility/cxxopts.hpp"
@@ -34,11 +34,11 @@ public:
     state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, hands_type, inference_engine_type, precision);
     
 #ifdef USE_UNITREE_SDK
-    if (mode == "sim2real") hu_env_ = std::make_shared<G1Sim2RealEnv>(net, cfg, hands_type, state_machine_);
+    if (mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(net, cfg, hands_type, state_machine_);
 #endif
 
 #ifdef USE_GLFW
-    if (mode == "sim2mujoco") hu_env_ = std::make_shared<G1Sim2MujocoEnv>(cfg, hands_type, state_machine_);
+    if (mode == "sim2mujoco") hu_env_ = std::make_shared<Sim2MujocoEnv>(cfg, hands_type, state_machine_);
 #endif
 
     if (!hu_env_) {

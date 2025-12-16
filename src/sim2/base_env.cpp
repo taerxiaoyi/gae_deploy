@@ -1,6 +1,5 @@
 // ===== src/sim2/BaseEnv.cpp =====
 #include "sim2/base_env.h"
-#include "utility/timer.h"
 
 BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
                  const std::string& hands_type,

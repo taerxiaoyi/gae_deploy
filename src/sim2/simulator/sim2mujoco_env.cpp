@@ -1,12 +1,7 @@
-// sim2/simulator/G1Sim2MujocoEnv.cpp
-#include <cstring>
-#include <cmath>
-#include <thread>
-#include "utility/logger.h"
-#include "utility/timer.h"
-#include "sim2/simulator/g1_sim2mujoco_env.h"
+// sim2/simulator/Sim2MujocoEnv.cpp
+#include "sim2/simulator/sim2mujoco_env.h"
 
-G1Sim2MujocoEnv::G1Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
+Sim2MujocoEnv::Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
                                  const std::string& hands_type,
                                  std::shared_ptr<StateMachine> state_machine)
     :BaseEnv(cfg, hands_type, state_machine),
@@ -14,21 +9,21 @@ G1Sim2MujocoEnv::G1Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
 {
   tools::checkMujucoVersion();
   initWorld();
-  FRC_INFO("[G1Sim2MujocoEnv.Const] G1Sim2MujocoEnv Ready.");
+  FRC_INFO("[Sim2MujocoEnv.Const] Sim2MujocoEnv Ready.");
 }
 
-void G1Sim2MujocoEnv::initWorld() {
+void Sim2MujocoEnv::initWorld() {
   // Step 1: 调用父类初始化
   BaseEnv::initWorld();
 
   // Step 2: 加载 MJCF/XML 文件
   const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
-  FRC_INFO("[G1Sim2MujocoEnv.initWorld] XML path: " << xml_path);
+  FRC_INFO("[Sim2MujocoEnv.initWorld] XML path: " << xml_path);
 
   char error[1000] = "";
   mj_model_ = mj_loadXML(xml_path.c_str(), nullptr, error, sizeof(error));
   if (!mj_model_) {
-    FRC_ERROR("[G1Sim2MujocoEnv.initWorld] Failed to load XML: " << xml_path << "\nError: " << error);
+    FRC_ERROR("[Sim2MujocoEnv.initWorld] Failed to load XML: " << xml_path << "\nError: " << error);
     std::exit(EXIT_FAILURE);
   }
 
@@ -56,19 +51,19 @@ void G1Sim2MujocoEnv::initWorld() {
               << "  Please check the <actuator> block in XML.";
   }
   if (dimension_mismatch) {
-    throw std::runtime_error("[G1Sim2MujocoEnv.initWorld] Model dimension mismatch:\n" + check_log.str());
+    throw std::runtime_error("[Sim2MujocoEnv.initWorld] Model dimension mismatch:\n" + check_log.str());
   }
 
   // Step 5: 打印初始姿态
   std::ostringstream qpos_log;
   for (int i = 0; i < gcDim_; ++i)
     qpos_log << mj_data_->qpos[i] << " ";
-  FRC_INFO("[G1Sim2MujocoEnv.initWorld] Initial qpos from XML: " << qpos_log.str());
+  FRC_INFO("[Sim2MujocoEnv.initWorld] Initial qpos from XML: " << qpos_log.str());
 }
 
-void G1Sim2MujocoEnv::launchServer() {
+void Sim2MujocoEnv::launchServer() {
   if (headless_) {
-    FRC_INFO("[G1Sim2MujocoEnv.launchServer] Headless mode enabled. Skipping GUI setup.");
+    FRC_INFO("[Sim2MujocoEnv.launchServer] Headless mode enabled. Skipping GUI setup.");
     return;
   }
 
@@ -96,7 +91,7 @@ void G1Sim2MujocoEnv::launchServer() {
     static bool first_move = true;
     static double lastx = 0.0, lasty = 0.0;
 
-    auto* mgr = static_cast<G1Sim2MujocoEnv*>(glfwGetWindowUserPointer(window));
+    auto* mgr = static_cast<Sim2MujocoEnv*>(glfwGetWindowUserPointer(window));
     if (!mgr) return;
 
     if (first_move) {
@@ -128,16 +123,16 @@ void G1Sim2MujocoEnv::launchServer() {
 
   // 鼠标滚轮缩放
   glfwSetScrollCallback(window_, [](GLFWwindow* window, double xoffset, double yoffset) {
-    auto* mgr = static_cast<G1Sim2MujocoEnv*>(glfwGetWindowUserPointer(window));
+    auto* mgr = static_cast<Sim2MujocoEnv*>(glfwGetWindowUserPointer(window));
     if (!mgr) return;
     mjv_moveCamera(mgr->mj_model_, mjMOUSE_ZOOM, 0.0, -0.05 * yoffset, &mgr->scn_, &mgr->cam_);
   });
 
-  FRC_INFO("[G1Sim2MujocoEnv.launchServer] GLFW Initialized");
-  FRC_INFO("[G1Sim2MujocoEnv.launchServer] GLFW Window: " << window_);
+  FRC_INFO("[Sim2MujocoEnv.launchServer] GLFW Initialized");
+  FRC_INFO("[Sim2MujocoEnv.launchServer] GLFW Window: " << window_);
 }
 
-void G1Sim2MujocoEnv::updateRobotState() {
+void Sim2MujocoEnv::updateRobotState() {
   {
     std::lock_guard<std::mutex> stateLock(state_lock_);
     gc_ = Eigen::Map<Eigen::VectorXd>(mj_data_->qpos, gcDim_).cast<float>();
@@ -155,11 +150,11 @@ void G1Sim2MujocoEnv::updateRobotState() {
   }
 }
 
-bool G1Sim2MujocoEnv::isRunning() const {
+bool Sim2MujocoEnv::isRunning() const {
   return running_ && (headless_ || !glfwWindowShouldClose(window_));
 }
 
-void G1Sim2MujocoEnv::applyAction(const jointCMD& cmd) {
+void Sim2MujocoEnv::applyAction(const jointCMD& cmd) {
   memcpy(pTarget.data(), cmd.data.position, sizeof(float) * actuatorDim_);
   memcpy(vTarget.data(), cmd.data.velocity, sizeof(float) * actuatorDim_);
   // memcpy(jointPGain.data(), cmd.data.kp, sizeof(float) * actuatorDim_);
@@ -167,18 +162,18 @@ void G1Sim2MujocoEnv::applyAction(const jointCMD& cmd) {
   // kp and kd need to rethink how to sync
 }
 
-void G1Sim2MujocoEnv::step() {
+void Sim2MujocoEnv::step() {
   runControlLoop();
 }
 
-void G1Sim2MujocoEnv::run() {
+void Sim2MujocoEnv::run() {
   if (headless_) {
-    FRC_INFO("[G1Sim2MujocoEnv.run] Headless mode. Running step loop without rendering.");
+    FRC_INFO("[Sim2MujocoEnv.run] Headless mode. Running step loop without rendering.");
   } else {
     launchServer();  // 初始化 GUI 窗口和渲染上下文等
   }
 
-  step_thread_ = std::thread(&G1Sim2MujocoEnv::step, this);
+  step_thread_ = std::thread(&Sim2MujocoEnv::step, this);
   RateLimiter renderTimer(1.0 / control_dt_, "mujoco render loop", false);
   while (isRunning()) {
     integrate();  // 控制数据集成
@@ -200,7 +195,7 @@ void G1Sim2MujocoEnv::run() {
   }
 }
 
-void G1Sim2MujocoEnv::integrate() {
+void Sim2MujocoEnv::integrate() {
   for (int i = 0; i < int(control_dt_ / simulation_dt_); i++) {
     {   // or mjcb_control 简化结构
       std::lock_guard<std::mutex> stateLock(state_lock_);  
@@ -220,8 +215,8 @@ void G1Sim2MujocoEnv::integrate() {
   }
 }
 
-void G1Sim2MujocoEnv::moveToDefaultPos() {
-  FRC_INFO("[G1Sim2MujocoEnv.moveToDefaultPos] Moving to default position ...");
+void Sim2MujocoEnv::moveToDefaultPos() {
+  FRC_INFO("[Sim2MujocoEnv.moveToDefaultPos] Moving to default position ...");
 
   Eigen::Vector3f start_root_xyz(0.0f, 0.0f, 0.8f);
   Eigen::Vector4f start_root_rot(1.0f, 0.0f, 0.0f, 0.0f);
@@ -269,17 +264,17 @@ void G1Sim2MujocoEnv::moveToDefaultPos() {
   pTarget = Eigen::Map<Eigen::VectorXd>(mj_data_->qpos + 7, actuatorDim_).cast<float>();
   updateRobotState();
 
-  FRC_INFO("[G1Sim2MujocoEnv.moveToDefaultPos] Default pose initialized.");
+  FRC_INFO("[Sim2MujocoEnv.moveToDefaultPos] Default pose initialized.");
 }
 
-void G1Sim2MujocoEnv::stop() {
+void Sim2MujocoEnv::stop() {
   running_ = false;
   if (step_thread_.joinable()) {
     step_thread_.join(); 
   }
 }
 
-G1Sim2MujocoEnv::~G1Sim2MujocoEnv() {
+Sim2MujocoEnv::~Sim2MujocoEnv() {
   if (mj_data_) mj_deleteData(mj_data_);
   if (mj_model_) mj_deleteModel(mj_model_);
 

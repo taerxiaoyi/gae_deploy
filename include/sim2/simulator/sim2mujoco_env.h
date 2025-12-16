@@ -1,23 +1,19 @@
 // ===== include/sim2/simulator/g1_sim2mujoco_env.h =====
 #pragma once
 
+#include <cstring>
 #include <mutex>
-#include <vector>
-#include <memory>
-#include <Eigen/Core>
 #include <GLFW/glfw3.h>
-#include <yaml-cpp/yaml.h>
 #include <mujoco/mujoco.h>
 #include "sim2/base_env.h"
-#include "types/system_defined.h"
 
-class G1Sim2MujocoEnv : public BaseEnv {
+class Sim2MujocoEnv : public BaseEnv {
 public:
-  G1Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
+  Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
                   const std::string& hands_type,
                   std::shared_ptr<StateMachine> state_machine);
 
-  ~G1Sim2MujocoEnv();
+  ~Sim2MujocoEnv();
 
   void initWorld() override;
   void launchServer();
