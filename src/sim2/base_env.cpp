@@ -52,6 +52,8 @@ void BaseEnv::initState() {
     jointPGain      = cfg_->kP;
     leftHandPGain   = cfg_->hand_map.at(hands_type_).kp_left;
     rightHandPGain  = cfg_->hand_map.at(hands_type_).kp_right;
+    handsPGain.resize(handsDim_);
+    handsPGain << leftHandPGain, rightHandPGain;
     Eigen::VectorXf raw_kp(jointPGain.size() + leftHandPGain.size() + rightHandPGain.size());
     raw_kp << jointPGain, leftHandPGain, rightHandPGain;
     fullPGain = tools::resolveCompatibilityConcat(raw_kp, joint_concat_index_);
@@ -59,6 +61,8 @@ void BaseEnv::initState() {
     jointDGain      = cfg_->kD;
     leftHandDGain   = cfg_->hand_map.at(hands_type_).kd_left;
     rightHandDGain  = cfg_->hand_map.at(hands_type_).kd_right;
+    handsDGain.resize(handsDim_);
+    handsDGain << leftHandDGain, rightHandDGain;
     Eigen::VectorXf raw_kd(jointDGain.size() + leftHandDGain.size() + rightHandDGain.size());
     raw_kd << jointDGain, leftHandDGain, rightHandDGain;
     fullDGain = tools::resolveCompatibilityConcat(raw_kd, joint_concat_index_);

@@ -50,7 +50,6 @@ namespace CustomTypes {
     }
 
     typedef struct Action {
-      // 输出给机器人的动作目标：位置、速度、力矩、PD 增益
       Eigen::VectorXf motorPosition;
       Eigen::VectorXf motorVelocity;
       Eigen::VectorXf motorTorque;
@@ -113,14 +112,57 @@ namespace CustomTypes {
       return RobotData(jointNum, handsNum);
     }
 
-    struct MocapConfig{
-      std::string host;
-      int port;
-      int fps;
+    // Robot backend io
+    struct RobotBackendRawState {
+      Eigen::VectorXf joint_pos;
+      Eigen::VectorXf joint_vel;
+      Eigen::Vector4f root_quat;
+      Eigen::Vector3f root_ang_vel;
+      uint64_t tick{0};
+
+      RobotBackendRawState(int jointDim = 12) {
+        joint_pos       = Eigen::VectorXf::Zero(jointDim);
+        joint_vel       = Eigen::VectorXf::Zero(jointDim);
+        root_quat       = Eigen::Vector4f::Zero();
+        root_ang_vel    = Eigen::Vector3f::Zero();
+        tick            = 0;
+      }
     };
 
-    struct VlaConfig{
-      std::string path;
+    struct RobotBackendHands {
+      Eigen::VectorXf joint_pos;
+      Eigen::VectorXf joint_vel;
+
+      Eigen::VectorXf kp;
+      Eigen::VectorXf kd;
+
+      // optional
+      Eigen::VectorXf torque;
+
+      RobotBackendHands(int handsDim = 14) {
+        joint_pos       = Eigen::VectorXf::Zero(handsDim);
+        joint_vel       = Eigen::VectorXf::Zero(handsDim);
+        kp              = Eigen::VectorXf::Zero(handsDim);
+        kd              = Eigen::VectorXf::Zero(handsDim);
+        torque          = Eigen::VectorXf::Zero(handsDim);
+      }
+    };
+    
+    struct RobotBackendAction {
+      Eigen::VectorXf joint_pos;
+      Eigen::VectorXf joint_vel;
+      Eigen::VectorXf kp;
+      Eigen::VectorXf kd;
+      Eigen::VectorXf torque;
+
+      RobotBackendHands hands;
+
+      RobotBackendAction(int jointDim = 12, int handsDim = 0)
+        : joint_pos(Eigen::VectorXf::Zero(jointDim)),
+          joint_vel(Eigen::VectorXf::Zero(jointDim)),
+          kp(Eigen::VectorXf::Zero(jointDim)),
+          kd(Eigen::VectorXf::Zero(jointDim)),
+          torque(Eigen::VectorXf::Zero(jointDim)),
+          hands(handsDim) {}
     };
 };
-

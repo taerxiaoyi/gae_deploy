@@ -1,4 +1,4 @@
-// sim2/simulator/Sim2MujocoEnv.cpp
+// sim2/simulator/sim2mujoco_env.cpp
 #include "sim2/simulator/sim2mujoco_env.h"
 
 Sim2MujocoEnv::Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,

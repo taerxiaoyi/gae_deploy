@@ -1,0 +1,45 @@
+#pragma once
+#include "utility/data_buffer.h"
+#include "utility/real/unitree_tools.h"
+#include "sim2/real/robot_backend/base_robot_backend.h"
+
+class UnitreeG1Backend : public BaseRobotBackend {
+public:
+    UnitreeG1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
+                     const std::string& net_interface,
+                     const std::string& hands_type);
+    void initChannel() override;
+    void waitForLowState();
+    void LowStateHgHandler(const void *message);
+    bool isConnected() const override;
+
+    bool getRawState(CustomTypes::RobotBackendRawState& out) override;
+    void sendCmd(LowCmd_& cmd);
+    void sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_);
+    void sendAction(const CustomTypes::RobotBackendAction& action) override;
+    
+private:
+    // unitree sdk
+    uint8_t mode_machine_;
+    Mode mode_pr_;
+    LowCmd_ low_cmd_;
+    LowState_ low_state_;
+    DataBuffer<CustomTypes::RobotBackendRawState> raw_state_buffer_;
+    std::unique_ptr<ChannelPublisher<LowCmd_>> lowcmd_publisher_;               // publisher
+    std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;        // subscriber
+    std::shared_ptr<unitree::robot::b2::MotionSwitcherClient> msc_;             // shut down motion related service
+    
+    // hands related
+    HandCmd_ leftHand_cmd_;
+    HandState_ leftHand_state_;
+    std::unique_ptr<ChannelPublisher<HandCmd_>> leftHandcmd_publisher_;             // publisher
+    std::unique_ptr<ChannelSubscriber<HandCmd_>> leftHandstate_subscriber_;         // subscriber
+    
+    HandCmd_ rightHand_cmd_;
+    HandState_ rightHand_state_;
+    std::unique_ptr<ChannelPublisher<HandCmd_>> rightHandcmd_publisher_;              // publisher
+    std::unique_ptr<ChannelSubscriber<HandCmd_>> rightHandstate_subscriber_;         // subscriber
+
+    std::atomic<int64_t> last_msg_time_ns_{0};
+};
+

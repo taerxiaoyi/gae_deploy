@@ -52,6 +52,7 @@ protected:
   Eigen::VectorXf jointPGain, jointDGain;
   Eigen::VectorXf leftHandPGain, leftHandDGain;
   Eigen::VectorXf rightHandPGain, rightHandDGain;
+  Eigen::VectorXf handsPGain, handsDGain;
   Eigen::VectorXf fullPGain, fullDGain;
   Eigen::VectorXf tauCmd;
 
