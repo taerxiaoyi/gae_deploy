@@ -37,10 +37,12 @@ add_compile_definitions(PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 set(ROBOT_SHARED_DIR    ${CMAKE_SOURCE_DIR}/library/robot_shared)                        # Set robot_shared path
 set(UNITREE_SDK2_DIR    ${ROBOT_SHARED_DIR}/library/unitree_sdk2)                        # Set Unitree SDK path
 set(YAML_DIR            ${ROBOT_SHARED_DIR}/library/yaml)                                # Set yaml path
+set(CUSTOM_SDK_DIR      ${ROBOT_SHARED_DIR}/library/custom_cyclone_sdk)                  # Set Custom Cyclone DDS SDK path             
 set(WESTLAKE_SDK_DIR    ${ROBOT_SHARED_DIR}/library/wlrobot_cyclone_sdk)                 # Set Westlake Cyclone DDS SDK path             
 
 color_message(STATUS cyan "[INFO] UNITREE_SDK2_DIR: ${UNITREE_SDK2_DIR}")
 color_message(STATUS cyan "[INFO] YAML_DIR: ${YAML_DIR}")
+color_message(STATUS cyan "[INFO] CUSTOM_SDK_DIR: ${CUSTOM_SDK_DIR}")
 color_message(STATUS cyan "[INFO] WESTLAKE_SDK_DIR: ${WESTLAKE_SDK_DIR}")
 
 ##################### Collect all cxx files Recursively #####################
@@ -91,12 +93,13 @@ set(COMMON_LIBS
     pthread
 
     # robot_shared
-    robot_shared_utility
     robot_shared_eigen
+    robot_shared_yaml
+    robot_shared_utility
     robot_shared_cyclonedds
     robot_shared_unitree_sdk2
+    robot_shared_custom_cyclonedds_sdk
     robot_shared_westlake_cyclonedds_sdk
-    robot_shared_yaml
 )
 
 ##################### Add additional libs according to rules #####################
@@ -180,18 +183,12 @@ endif()
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/policy)
 include(ExecutableHelpers)
 
-add_subdirectory(library/wlrobot_sdk2)
-list(APPEND COMMON_LIBS wlrobot2_sdk)
-
 add_policy_exec(g1)
 add_policy_exec(subscriber_class)
 add_policy_exec(publisher_dds)
 if(USE_BODYPOS)
     add_policy_exec(subscriber_BodyPos)
 endif()
-
-# add_policy_exec(robot_info_publisher)
-# add_policy_exec(controller_listenser)
 
 # if (USE_UNITREE_SDK AND USE_GLEW AND USE_MUJOCO)
 #     add_policy_exec(simulate_robot)

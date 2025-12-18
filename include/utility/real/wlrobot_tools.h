@@ -4,13 +4,13 @@
 #include <cstdint>
 // wlrobot
 // DDS
-#include <wlrobot2/robot/channel/channel_publisher.hpp>
-#include <wlrobot2/robot/channel/channel_subscriber.hpp>
+#include <wlrobot/robot/channel/channel_publisher.hpp>
+#include <wlrobot/robot/channel/channel_subscriber.hpp>
 
 // IDL
-#include <wlrobot2/idl/hg/IMUState_.hpp>
-#include <wlrobot2/idl/hg/LowCmd_.hpp>
-#include <wlrobot2/idl/hg/LowState_.hpp>
+#include <wlrobot/idl/hg/IMUState_.hpp>
+#include <wlrobot/idl/hg/LowCmd_.hpp>
+#include <wlrobot/idl/hg/LowState_.hpp>
 
 using namespace wlrobot::robot;
 using namespace agile::msg::dds_;
@@ -24,5 +24,5 @@ enum class Mode {
 };
 
 namespace wlrobot_tools {
-    void init_cmd_hg(LowCmd_& cmd, uint8_t mode_machine, Mode mode_pr);
+  void init_cmd_hg(LowCmd_& cmd, uint8_t mode_machine, Mode mode_pr);
 }

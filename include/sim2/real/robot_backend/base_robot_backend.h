@@ -3,8 +3,8 @@
 #include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/Keypoints.h" 
 #include "state_machine/StateMachine.h"
-#include <wlrobot/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
-namespace custom = wlrobot::robot::channel;
+#include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
+namespace custom = alan::robot::channel;
 
 class BaseRobotBackend {
 public:

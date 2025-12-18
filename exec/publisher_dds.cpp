@@ -2,12 +2,12 @@
 #include <thread>
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
-#include "wlrobot/robot/channel/channel_publisher.hpp"
+#include "custom/robot/channel/channel_publisher.hpp"
 #include "tasks/utils/mocap/MocapUEG1Msg.h"
 #include "utility/tools.h"
 #include "utility/logger.h"
 
-namespace custom = wlrobot::robot::channel;
+namespace custom = alan::robot::channel;
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 

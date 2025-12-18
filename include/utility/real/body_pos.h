@@ -2,10 +2,10 @@
 #include <mujoco/mujoco.h>
 #include "config/BaseRobotConfig.h"
 #include "utility/real/unitree_tools.h"                 // unitree related
-#include <wlrobot/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
+#include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
 #include "tasks/utils/mocap/BodyPositionsMsg.h"
 
-namespace custom = wlrobot::robot::channel;
+namespace custom = alan::robot::channel;
 
 class BodyPos {
  public:

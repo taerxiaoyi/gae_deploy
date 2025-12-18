@@ -6,8 +6,8 @@
 #include "tasks/utils/mocap/BodyPositionsMsg.h"
 #include "utility/tools.h"
 
-#include "wlrobot/robot/channel/channel_subscriber.hpp"
-namespace custom = wlrobot::robot::channel;
+#include "custom/robot/channel/channel_subscriber.hpp"
+namespace custom = alan::robot::channel;
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 
