@@ -16,6 +16,7 @@ public:
   void publishKeypoints(const Eigen::VectorXf& keypoints);
 
   virtual bool isConnected() const = 0;
+  virtual void waitForLowState() = 0;
   static bool checkTimeout(int64_t last_ns, std::chrono::milliseconds timeout);
   virtual bool getRawState(CustomTypes::RobotBackendRawState& out) = 0;
   virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}

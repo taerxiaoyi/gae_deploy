@@ -180,6 +180,9 @@ endif()
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/policy)
 include(ExecutableHelpers)
 
+add_subdirectory(library/wlrobot_sdk2)
+list(APPEND COMMON_LIBS wlrobot2_sdk)
+
 add_policy_exec(g1)
 add_policy_exec(subscriber_class)
 add_policy_exec(publisher_dds)

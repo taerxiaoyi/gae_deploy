@@ -71,7 +71,7 @@ void UnitreeG1Backend::initChannel()
     rightHand_state_.press_sensor_state().resize(SENSOR_MAX);
     rightHand_cmd_.motor_cmd().resize(MOTOR_MAX);
   }
-  unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);   // Initialize the command msg
+  unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
 }
 
 void UnitreeG1Backend::waitForLowState() {

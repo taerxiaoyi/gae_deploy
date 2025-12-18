@@ -79,7 +79,7 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
     FRC_INFO("[MocapTask.resolveKeyboardInput] Key pressed: " << key);
 }
 
-void MocapTask::resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) {
+void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
 //   if(gamepad.A.on_press && !flags_initialized_){
 //        // change flags value when button A first timec on press
 //        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] Gamepad A on press, So set flags to ones!");

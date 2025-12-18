@@ -1,13 +1,7 @@
 #include "hardware/listener.h"
-#include "hardware/conio.h"
-#include "utility/logger.h"
-#include <iostream>
-#include <thread>
-#include <cctype>  // for std::tolower
-#include <stdexcept>
 
 void Listener::start() {
-  if (isRunning_) return;  // 防止重复启动
+  if (isRunning_) return; 
   isRunning_ = true;
   keyboard_thread_ = std::thread(&Listener::listenKeyboard, this);
 }
@@ -27,20 +21,20 @@ void Listener::listenKeyboard() {
     if (kbhit()) {
       char c = getchar();
 
-      // 转小写
+      // lowercase
       c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
       if (c != '\n') {
         keyboard_input_ = c;
         FRC_INFO("[Listener.kbd] Pressed Button: " << c);
 
-        // 如果是 'z'，先退出
+        // exit keyboard listener
         if (c == 'z') {
           FRC_INFO("[Listener.kbd] Received 'z', stopping listener.");
           stop();
           break;
         }
 
-        // 安全触发回调
+        // callback func
         try {
           if (key_callback_) {
             key_callback_(c);
@@ -50,7 +44,7 @@ void Listener::listenKeyboard() {
         }
       }
     } else {
-      usleep(10000);  // 减少 CPU 占用
+      usleep(10000);  
     }
   }
   FRC_INFO("[Listener.kbd] predefine:keyboard_listener_terminated");

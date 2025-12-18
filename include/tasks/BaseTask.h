@@ -53,7 +53,7 @@ public:
     
     virtual void resolveObservation(const CustomTypes::RobotData& robotData);
     virtual void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) = 0;
-    virtual void resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) = 0;
+    virtual void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) = 0;
     virtual void reset();
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);

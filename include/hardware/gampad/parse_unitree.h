@@ -1,0 +1,44 @@
+#pragma once
+
+#include "hardware/common_gamepad.h"
+#include "hardware/gampad/unitree_gamepad.h"
+
+inline void parseUnitree(const uint8_t* buf, size_t len, CommonGamepad& out)
+{
+    unitree::common::REMOTE_DATA_RX rx;
+    memcpy(rx.buff, buf, len);
+
+    unitree::common::Gamepad ug;
+    ug.update(rx.RF_RX);
+
+    // Axes
+    out.lx = ug.lx;
+    out.ly = ug.ly;
+    out.rx = ug.rx;
+    out.ry = ug.ry;
+    out.lt = ug.l2;
+    out.rt = 0.f;
+
+    // Buttons
+    out.A.update(ug.A.pressed);
+    out.B.update(ug.B.pressed);
+    out.X.update(ug.X.pressed);
+    out.Y.update(ug.Y.pressed);
+
+    out.L1.update(ug.L1.pressed);
+    out.R1.update(ug.R1.pressed);
+    out.L2btn.update(ug.L2.pressed);
+    out.R2btn.update(ug.R2.pressed);
+
+    out.start.update(ug.start.pressed);
+    out.select.update(ug.select.pressed);
+
+    out.up.update(ug.up.pressed);
+    out.down.update(ug.down.pressed);
+    out.left.update(ug.left.pressed);
+    out.right.update(ug.right.pressed);
+
+    // 🚨 手柄 emergency 映射（你决定）
+    out.emergency.update( ug.F1.pressed );   // example: F1 = emergency
+}
+

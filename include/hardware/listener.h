@@ -5,17 +5,22 @@
 #include <cstdint>
 #include <functional>
 #include <thread>
-#include "gamepad.hpp"
+#include <cctype>  
+#include <stdexcept>
+#include "hardware/conio.h"
+#include "utility/logger.h"
+#include "hardware/common_gamepad.h"
+#include "hardware/gampad/parse_logitech.h"
+#include "hardware/gampad/parse_unitree.h"
 
-// 键盘与遥控器监听器
 class Listener {
- public:
+public:
   Listener() = default;
   ~Listener();
 
-  void start();                // 启动监听线程
-  void stop();                 // 请求退出
-  void join();                 // 等待线程退出
+  void start();                
+  void stop();                
+  void join();               
   bool isRunning() const { return isRunning_.load(); }
   
   char getKeyboardInput() const { return keyboard_input_.load(); }
@@ -26,31 +31,46 @@ class Listener {
     key_callback_ = std::move(cb);
   }
 
-  // register unitree gamepad callback
-  void setGamepadCallback(std::function<void(const unitree::common::Gamepad&)> cb) {
+  // register common gamepad callback
+  void setGamepadCallback(std::function<void(const CommonGamepad&)> cb) {
     gamepad_callback_ = std::move(cb);
   }
 
-  // update unitree gamepad value 
+  // set gamepad type
+  void setGamepadType(const std::string& type) {
+    gamepad_type_ = type;
+    std::transform(gamepad_type_.begin(), gamepad_type_.end(), gamepad_type_.begin(), ::tolower);
+    if (gamepad_type_ != "unitree" && gamepad_type_ != "logitech") {
+      FRC_ERROR("[Listener.setGamepadType] Unknown gamepad type: " << type);
+      throw std::runtime_error("Unknown gamepad type: " + type);
+    }
+    DBG_INFO("[Listener.setGamepadType] Set Gamepad type: " << gamepad_type_);
+  }
+
+  // update common gamepad value 
   void updateGamepadFromLowState(const uint8_t* buf, size_t len) {
-    memcpy(rx_.buff, buf, len);
-    gamepad_.update(rx_.RF_RX);
+    if (gamepad_type_ == "unitree"){
+      parseUnitree(buf, len, gamepad_);
+    }
+    
+    if(gamepad_type_ == "logitech"){
+      parseLogitech(buf, len, gamepad_);
+    }
 
     if(gamepad_callback_) gamepad_callback_(gamepad_);
   }
+  CommonGamepad gamepad_;
 
-    // unitree official remote control
-  unitree::common::Gamepad gamepad_;
-  unitree::common::REMOTE_DATA_RX rx_;
-
- private:
+private:
   void listenKeyboard();  // keyboard listening loop
 
   std::atomic<bool> isRunning_{false};
   std::atomic<char> keyboard_input_ = {'\0'};
   std::thread keyboard_thread_;
-
   std::function<void(char)> key_callback_;
-  std::function<void(const unitree::common::Gamepad&)> gamepad_callback_;
+  
+  std::string gamepad_type_;
+  std::function<void(const CommonGamepad&)> gamepad_callback_;
 };
+
 

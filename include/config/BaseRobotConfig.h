@@ -62,6 +62,7 @@ public:
     std::string mujoco_lowstate_topic;
     std::string mocap_ue5_topic;
     std::string mujoco_keypoints_topic;
+    std::string gamepad_type;
     float obs_scale_projected_gravity_b;
     std::vector<std::string> actor_joint_names;
     std::vector<std::string> env_joint_names;

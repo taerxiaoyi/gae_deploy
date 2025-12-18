@@ -53,7 +53,7 @@ void CmdTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) 
     FRC_INFO("[CmdTask.resolveKeyboardInput] Cmd state = " << cmd_states_.transpose());
 }
 
-void CmdTask::resolveGamepadInput(const unitree::common::Gamepad& gamepad, CustomTypes::RobotData &robotData) {
+void CmdTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
     if(gamepad.start.pressed){
         FRC_INFO("[CmdTask.resolveGamepadInput] Gamepad start pressed!");
     }

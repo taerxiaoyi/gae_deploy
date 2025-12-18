@@ -91,7 +91,7 @@ env_joint_names: [
 ]
 
 # custom
-robot_name: g1_eman
+robot_name: o1_eman
 simulation_dt: 0.00125
 control_decimation: 16
 cmd_init: [0, 0, 0]
@@ -102,7 +102,7 @@ print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
 mocap_ue5_topic: MocapUE5G115Topic
-
+gamepad_type: logitech
 task_registers:
     # - task: CmdTask
     #   key: '1'

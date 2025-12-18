@@ -29,7 +29,7 @@ public:
                      const std::string& precision);
                      
     void handleKeyboardInput(char c);
-    void handleGamepadInput(const unitree::common::Gamepad& gamepad);
+    void handleGamepadInput(const CommonGamepad& gamepad);
     void step();
     void stepWarmUp();
     

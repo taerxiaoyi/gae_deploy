@@ -23,17 +23,6 @@ namespace unitree_tools {
         }
         return CRC32;
     };
-    
-    void create_zero_cmd(LowCmd_& cmd) {
-        size_t size = cmd.motor_cmd().size();
-        for (size_t i = 0; i < size; ++i) {
-            cmd.motor_cmd()[i].q() = 0.0f;
-            cmd.motor_cmd()[i].dq() = 0.0f;
-            cmd.motor_cmd()[i].kp() = 0.0f;
-            cmd.motor_cmd()[i].kd() = 0.0f;
-            cmd.motor_cmd()[i].tau() = 0.0f;
-        }
-    }
 
     void init_cmd_hg(LowCmd_& cmd, uint8_t mode_machine, Mode mode_pr) {
         cmd.mode_machine() = mode_machine;
@@ -50,24 +39,4 @@ namespace unitree_tools {
             cmd.motor_cmd()[i].tau() = 0;
         }
     }
-
-    void print_lowcmd(const LowCmd_& cmd) {
-        std::cout << "=== LowCmd_ ===" << std::endl;
-        std::cout << "Mode PR: " << (int)cmd.mode_pr() << std::endl;
-        std::cout << "Mode Machine: " << (int)cmd.mode_machine() << std::endl;
-
-        for (size_t i = 0; i < cmd.motor_cmd().size(); ++i) {
-            const auto& m = cmd.motor_cmd().at(i);
-            std::cout << "Motor[" << i << "]"
-                    << "  mode=" << (int)m.mode()
-                    << "  tau=" << m.tau()
-                    << "  q=" << m.q()
-                    << "  dq=" << m.dq()
-                    << "  kp=" << m.kp()
-                    << "  kd=" << m.kd()
-                    << std::endl;
-        }
-    }
-
-
 }

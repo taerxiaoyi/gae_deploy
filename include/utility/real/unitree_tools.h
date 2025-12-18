@@ -48,7 +48,5 @@ private:
 
 namespace unitree_tools {
     uint32_t Crc32Core(uint32_t *ptr, uint32_t len);
-    void create_zero_cmd(LowCmd_& cmd);
     void init_cmd_hg(LowCmd_& cmd, uint8_t mode_machine, Mode mode_pr);
-    void print_lowcmd(const LowCmd_& cmd);
 }

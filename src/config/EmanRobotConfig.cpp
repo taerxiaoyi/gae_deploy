@@ -106,6 +106,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     xml_with_hand_path = getPath(root_["xml_with_hand_path"].as<std::string>());
     // ========== 自定义参数 ==========
     robot_name = root_["robot_name"].as<std::string>();
+    gamepad_type = root_["gamepad_type"].as<std::string>();
     
     msg_type = root_["msg_type"].as<std::string>();
     imu_type = root_["imu_type"].as<std::string>();

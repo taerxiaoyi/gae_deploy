@@ -1,7 +1,7 @@
 #pragma once
 #include "utility/data_buffer.h"
 #include "utility/real/unitree_tools.h"
-#include "sim2/real/robot_backend/base_robot_backend.h"
+#include "sim2/real/robot_backend/robot_backend_registry.h"
 
 class UnitreeG1Backend : public BaseRobotBackend {
 public:
@@ -9,7 +9,7 @@ public:
                      const std::string& net_interface,
                      const std::string& hands_type);
     void initChannel() override;
-    void waitForLowState();
+    void waitForLowState() override;
     void LowStateHgHandler(const void *message);
     bool isConnected() const override;
 
@@ -42,4 +42,16 @@ private:
 
     std::atomic<int64_t> last_msg_time_ns_{0};
 };
+
+static bool registered_g1_backend = [](){
+    RobotBackendRegistry::instance().registerBackend(
+        "g1_eman",
+        [](auto cfg, auto net, auto hands){
+            return std::make_unique<UnitreeG1Backend>(cfg, net, hands);
+        }
+    );
+    return true;
+}();
+
+
 

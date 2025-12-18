@@ -1,7 +1,7 @@
 // ===== include/sim2/real/g1_sim2real_env.h =====
 #pragma once
 #include "sim2/base_env.h"
-#include "sim2/real/robot_backend/robot_backend.h"
+#include "sim2/real/robot_backend/robot_backend_registry.h"
 
 class Sim2RealEnv : public BaseEnv {
 public:
@@ -26,7 +26,7 @@ public:
 
 private:
   std::string net_interface_;
-  std::unique_ptr<RobotBackend> robot_backend_;
+  std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction   robot_backend_action_;
 };

@@ -120,7 +120,7 @@ void StateMachine::handleKeyboardInput(char c) {
   }
 }
 
-void StateMachine::handleGamepadInput(const unitree::common::Gamepad& gamepad) {
+void StateMachine::handleGamepadInput(const CommonGamepad& gamepad) {
   {
     std::lock_guard<std::mutex> lock(task_lock_);
     if(tasks_.count(current_task_)){

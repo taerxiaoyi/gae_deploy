@@ -1,0 +1,136 @@
+// sim2/real/robot_backend/wlrobot_o1/wlrobot_o1_backend.cpp
+#include "sim2/real/robot_backend/wlrobot_o1/wlrobot_o1_backend.h"
+
+WlrobotO1Backend::WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
+                                   const std::string& net_interface,
+                                   const std::string& hands_type)
+    : BaseRobotBackend(cfg, net_interface, hands_type)
+{
+  last_msg_time_ns_.store(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()
+    ).count(),
+    std::memory_order_relaxed
+  );
+}
+
+void WlrobotO1Backend::initChannel()
+{
+  BaseRobotBackend::initChannel();
+  DBG_INFO("[WlrobotO1Backend.initChannel] net_interface: " << net_interface_);
+  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
+  
+  // add robot state and action pub / sub
+  if(cfg_->msg_type == "hg"){
+    // g1 and h1_2 use the hg msg type
+    mode_pr_ = Mode::PR;
+    mode_machine_ = 0;
+
+    // create publisher
+    lowcmd_publisher_ = std::make_unique<ChannelPublisher<LowCmd_>>(cfg_->lowcmd_topic);
+    lowcmd_publisher_->InitChannel();
+    
+    // create subscriber
+    lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
+    lowstate_subscriber_->InitChannel(
+      [this](const void *message) {
+        this->LowStateHgHandler(message);
+      }, 1
+    );
+  } else {
+    FRC_ERROR("[WlrobotO1Backend.initChannel] Invalid msg_type" << cfg_->msg_type);
+    throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
+  }
+
+  wlrobot_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);  
+}
+
+void WlrobotO1Backend::waitForLowState() {
+  FRC_INFO("[WlrobotO1Backend.waitForLowState] predefine:waiting_connect_robot");
+  while (raw_state_buffer_.GetCopy().tick == 0) {
+    std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
+  }
+  FRC_HIGHLIGHT("[WlrobotO1Backend.waitForLowState] predefine:connected_robot_success");
+} 
+
+void WlrobotO1Backend::LowStateHgHandler(const void *message) {
+  const LowState_& msg = *(const LowState_ *)message;
+  
+  // update lowstate receive time
+  last_msg_time_ns_.store(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()
+    ).count(),
+    std::memory_order_relaxed
+  );
+
+  // update mode machine
+  if (mode_machine_ != msg.mode_machine()) { 
+    if (mode_machine_ == 0) FRC_HIGHLIGHT("[WlrobotO1Backend.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
+    mode_machine_ = msg.mode_machine(); 
+  }
+  
+  // update unitree gamepad
+  if (listenerPtr_) {
+    listenerPtr_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
+  }
+  
+  CustomTypes::RobotBackendRawState raw_state;
+  raw_state.tick = msg.sequences();
+
+  raw_state.root_quat << msg.imu_state().quaternion()[0],
+                  msg.imu_state().quaternion()[1],
+                  msg.imu_state().quaternion()[2],
+                  msg.imu_state().quaternion()[3];
+
+  raw_state.root_ang_vel << msg.imu_state().gyroscope()[0],
+                msg.imu_state().gyroscope()[1],
+                msg.imu_state().gyroscope()[2];
+                
+  raw_state.joint_pos.resize(jointDim_);
+  raw_state.joint_vel.resize(jointDim_);  
+  for (int i = 0; i < jointDim_; ++i) {
+    raw_state.joint_pos[i] = msg.motor_state()[i].q();
+    raw_state.joint_vel[i] = msg.motor_state()[i].dq();
+  }
+
+  raw_state_buffer_.SetData(raw_state);
+}
+
+bool WlrobotO1Backend::getRawState(CustomTypes::RobotBackendRawState& out){
+  out = raw_state_buffer_.GetCopy();
+  return true;
+}
+
+void WlrobotO1Backend::sendAction(const CustomTypes::RobotBackendAction& action) {
+  for (size_t i = 0; i < jointDim_; ++i) {
+    low_cmd_.motor_cmd().at(i).mode() = 0x02; 
+    low_cmd_.motor_cmd().at(i).tau()  = action.torque[i];
+    low_cmd_.motor_cmd().at(i).q()    = action.joint_pos[i];
+    low_cmd_.motor_cmd().at(i).dq()   = action.joint_vel[i];
+    low_cmd_.motor_cmd().at(i).kp()   = action.kp[i];
+    low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
+  }
+  sendCmd(low_cmd_);
+}
+
+void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
+  LowCmd_ dds_low_command{};
+  dds_low_command.mode_pr()      = static_cast<uint8_t>(mode_pr_);
+  dds_low_command.mode_machine() = mode_machine_;
+
+  for (size_t i = 0; i < jointDim_; ++i) {
+    dds_low_command.motor_cmd().at(i).mode() = 0x02;  
+    dds_low_command.motor_cmd().at(i).tau()  = cmd.motor_cmd().at(i).tau();
+    dds_low_command.motor_cmd().at(i).q()    = cmd.motor_cmd().at(i).q();
+    dds_low_command.motor_cmd().at(i).dq()   = cmd.motor_cmd().at(i).dq();
+    dds_low_command.motor_cmd().at(i).kp()   = cmd.motor_cmd().at(i).kp();
+    dds_low_command.motor_cmd().at(i).kd()   = cmd.motor_cmd().at(i).kd();
+  }
+  lowcmd_publisher_->Write(dds_low_command);
+}
+
+bool WlrobotO1Backend::isConnected() const{
+  auto last = last_msg_time_ns_.load(std::memory_order_relaxed);
+  return checkTimeout(last, std::chrono::milliseconds(1000));
+}
