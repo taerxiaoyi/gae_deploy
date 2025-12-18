@@ -87,12 +87,12 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
 //        flags_initialized_ = true;
 //    }
 
-    if(gamepad.X.on_press){
+    if(gamepad.hold_position_mode_btn.on_press){
         FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_press");
         flags_.setZero();
     }
 
-    if(gamepad.X.on_release){
+    if(gamepad.hold_position_mode_btn.on_release){
         FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_release");
         flags_.setOnes();
     }

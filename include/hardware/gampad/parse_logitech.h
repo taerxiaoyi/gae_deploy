@@ -39,6 +39,10 @@ inline void parseLogitech(const uint8_t* buf, size_t len, CommonGamepad& out)
     out.left.update(lg.left.pressed);
     out.right.update(lg.right.pressed);
 
-    out.emergency.update( lg.start.pressed && lg.back.pressed ); // 示例：同时按 start+back = emergency
+    // custom
+    out.moveto_default_pos_btn.update( lg.start.pressed );  
+    out.start_policy_btn.update( lg.A.pressed );  
+    out.hold_position_mode_btn.update( lg.X.pressed );  
+    out.emergency_btn.update( lg.back.pressed );  
 }
 

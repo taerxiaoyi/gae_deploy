@@ -32,7 +32,10 @@ struct CommonGamepad {
     CommonButton start, select;
     CommonButton up, down, left, right;
 
-    // Vendor-agnostic: emergency button
-    CommonButton emergency;
+    // Custom btn
+    CommonButton emergency_btn;
+    CommonButton moveto_default_pos_btn;
+    CommonButton start_policy_btn;
+    CommonButton hold_position_mode_btn;
 };
 

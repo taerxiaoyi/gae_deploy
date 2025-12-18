@@ -83,7 +83,7 @@ void Sim2RealEnv::zeroTorqueState() {
     robot_backend_action_.hands.torque.setZero();
   }
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.start.pressed != 1) {
+  while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1) {
     robot_backend_->sendAction(robot_backend_action_);
     zeroTorqueStateTimer.wait();
   }
@@ -128,7 +128,7 @@ void Sim2RealEnv::defaultPosState() {
   Timer defaultPosStateTimer(control_dt_);
   const auto& default_joint_pos = cfg_->default_angles;
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.A.pressed != 1) {
+  while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1) {
     robot_backend_action_.joint_pos = cfg_->default_angles;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain;
@@ -150,7 +150,7 @@ void Sim2RealEnv::defaultPosState() {
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
-  if (listenerPtr_ && listenerPtr_->gamepad_.select.pressed == 1) {
+  if (listenerPtr_ && listenerPtr_->gamepad_.emergency_btn.pressed == 1) {
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop!");
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;

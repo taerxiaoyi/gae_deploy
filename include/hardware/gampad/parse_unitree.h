@@ -38,7 +38,10 @@ inline void parseUnitree(const uint8_t* buf, size_t len, CommonGamepad& out)
     out.left.update(ug.left.pressed);
     out.right.update(ug.right.pressed);
 
-    // 🚨 手柄 emergency 映射（你决定）
-    out.emergency.update( ug.F1.pressed );   // example: F1 = emergency
+    // custom
+    out.moveto_default_pos_btn.update( ug.start.pressed );  
+    out.start_policy_btn.update( ug.A.pressed );  
+    out.hold_position_mode_btn.update( ug.X.pressed );  
+    out.emergency_btn.update( ug.select.pressed );  
 }
 

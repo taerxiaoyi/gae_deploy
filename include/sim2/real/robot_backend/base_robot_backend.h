@@ -11,6 +11,12 @@ public:
   BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg,
                    const std::string& net_interface,
                    const std::string& hands_type);
+  virtual ~BaseRobotBackend() {
+    if (listenerPtr_) {
+        listenerPtr_->stop();
+        listenerPtr_->join();
+    }
+  }
   virtual void initChannel();
   void initKeypointsPublisher();
   void publishKeypoints(const Eigen::VectorXf& keypoints);
