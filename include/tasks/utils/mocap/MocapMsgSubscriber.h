@@ -9,7 +9,7 @@
 #include <chrono>
 #include <cstring>
 #include "dds/dds.h"
-#include "tasks/utils/mocap/MocapUEG1Msg.h"
+#include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapMsg.h"
 #include "config/BaseRobotConfig.h"
 #include "utility/logger.h"
@@ -21,7 +21,7 @@ public:
     MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg);
     ~MocapMsgSubscriber();
 
-    MocapUEG1Data_MocapUEG1Msg subscribe();
+    WR_GAE_MocapUEMsg subscribe();
     std::unordered_map<std::string, Eigen::VectorXf> subscribeHands();
 
 private:
@@ -35,7 +35,7 @@ private:
     dds_entity_t topic_{0};
     dds_entity_t reader_{0};
 
-    MocapUEG1Data_MocapUEG1Msg last_msg_;  
+    WR_GAE_MocapUEMsg last_msg_;  
     bool has_msg_{false};                
 
     // hands related

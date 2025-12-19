@@ -9,7 +9,7 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS participant");
     }
 
-    topic_ = dds_create_topic(participant_, &MocapUEG1Data_MocapUEG1Msg_desc, cfg->mocap_ue5_topic.c_str(), nullptr, nullptr);
+    topic_ = dds_create_topic(participant_, &WR_GAE_MocapUEMsg_desc, cfg->mocap_ue5_topic.c_str(), nullptr, nullptr);
     if (topic_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] Failed to create DDS topic.");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS topic");
@@ -29,14 +29,28 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     }
 
     FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_publisher");
-    dds_set_status_mask(reader_, DDS_SUBSCRIPTION_MATCHED_STATUS);
+    dds_set_status_mask(reader_, DDS_SUBSCRIPTION_MATCHED_STATUS | DDS_DATA_AVAILABLE_STATUS);
+
+    bool matched = false;
+    WR_GAE_MocapUEMsg samples[MAX_SAMPLES];
+    void* samples_void[MAX_SAMPLES];
+    dds_sample_info_t infos[MAX_SAMPLES];
 
     while (true) {
         uint32_t status = 0;
         dds_get_status_changes(reader_, &status);
-        if (status & DDS_SUBSCRIPTION_MATCHED_STATUS) {
+        if (!matched && (status & DDS_SUBSCRIPTION_MATCHED_STATUS)) {
             FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] predefine:found_mocap_publisher");
-            break;
+            FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_first_mocap_data");
+            matched = true;
+        }
+        if (matched) {
+            for (int i = 0; i < MAX_SAMPLES; ++i) samples_void[i] = &samples[i];
+            int ret = dds_read(reader_, samples_void, infos, MAX_SAMPLES, MAX_SAMPLES);
+            if (ret > 0 && infos[ret - 1].valid_data) {
+                FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] predefine:first_mocap_data_received");
+                break;
+            }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
@@ -48,8 +62,8 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     DBG_INFO("[MocapMsgSubscriber.Const] Initialization Done!");
 }
 
-MocapUEG1Data_MocapUEG1Msg MocapMsgSubscriber::subscribe() {
-    MocapUEG1Data_MocapUEG1Msg samples[MAX_SAMPLES];
+WR_GAE_MocapUEMsg MocapMsgSubscriber::subscribe() {
+    WR_GAE_MocapUEMsg samples[MAX_SAMPLES];
     void* samples_void[MAX_SAMPLES];
     dds_sample_info_t infos[MAX_SAMPLES];
 
