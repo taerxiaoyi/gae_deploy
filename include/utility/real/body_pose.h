@@ -1,18 +1,18 @@
 #pragma once
 #include <mujoco/mujoco.h>
 #include "config/BaseRobotConfig.h"
-#include "utility/real/unitree_tools.h"                 // unitree related
-#include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
-#include "tasks/utils/mocap/BodyPositionsMsg.h"
+#include "utility/real/unitree_tools.h"
+#include "tasks/utils/mocap/BodyPoseMsg.h"
 
+#include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
 namespace custom = alan::robot::channel;
 
-class BodyPos {
+class BodyPose {
  public:
-  BodyPos(std::shared_ptr<const BaseRobotConfig> cfg);
-  ~BodyPos();
+  BodyPose(std::shared_ptr<const BaseRobotConfig> cfg);
+  ~BodyPose();
   void LowStateHgHandler(const void *message);
-  void publisherG1Pos();
+  void publisherPose();
 
  private:  
 
@@ -22,8 +22,8 @@ class BodyPos {
     mjModel* model_;
     mjData* data_;
     char error[1000] = "Could not load model";
-    BodyPositions_Msg bodypoints_msg_;
-    std::unique_ptr<custom::ChannelPublisher<BodyPositions_Msg>> bodypos_publisher_;
+    WR_GAE_BodyPoseMsg bodypose_msg_;
+    std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPoseMsg>> bodypose_publisher_;
 
     // LowState variable
     LowState_ low_state_;
