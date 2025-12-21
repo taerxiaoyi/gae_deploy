@@ -1,0 +1,12 @@
+// LogGAEMsg.idl
+//topic: WR/LogGAE
+module WR_GAE {
+    module LogGAE {
+        struct Msg {
+            short level;       // 0=INFO, 1=WARNING, 2=ERROR
+            string log_info;       // 日志内容
+            long timestamp;   // Unix时间戳
+        };
+    };
+};
+
