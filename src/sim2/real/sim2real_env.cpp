@@ -83,11 +83,11 @@ void Sim2RealEnv::zeroTorqueState() {
     robot_backend_action_.hands.torque.setZero();
   }
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1) {
+  while (listenerPtr_ && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1) {
     robot_backend_->sendAction(robot_backend_action_);
     zeroTorqueStateTimer.wait();
   }
-
+  robot_backend_->publishCmdsResponse(WR_GAE_WebCmds_READY_POSE);
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
 }
 
@@ -128,7 +128,7 @@ void Sim2RealEnv::defaultPosState() {
   Timer defaultPosStateTimer(control_dt_);
   const auto& default_joint_pos = cfg_->default_angles;
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1) {
+  while (listenerPtr_ && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START && listenerPtr_->gamepad_.start_policy_btn.pressed != 1) {
     robot_backend_action_.joint_pos = cfg_->default_angles;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain;
@@ -145,12 +145,14 @@ void Sim2RealEnv::defaultPosState() {
     warmUpOnce();
     defaultPosStateTimer.wait();
   }
+  robot_backend_->publishCmdsResponse(WR_GAE_WebCmds_FOLLOW_START);
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
 }
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
-  if (listenerPtr_ && listenerPtr_->gamepad_.emergency_btn.pressed == 1) {
+  if (listenerPtr_ && (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->gamepad_.emergency_btn.pressed == 1)) {
+    robot_backend_->publishCmdsResponse(WR_GAE_WebCmds_KILL_PROGRAM);
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop!");
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;

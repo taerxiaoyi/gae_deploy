@@ -7,6 +7,10 @@
 #include "utility/json.hpp"
 #include "utility/project_path_resolver.h"
 
+#include "tasks/utils/mocap/WebCmdsMsg.h"  
+#include "custom/robot/channel/channel_publisher.hpp"
+namespace custom = alan::robot::channel;
+
 using json = nlohmann::json;
 
 struct MocapTaskCfg : public BaseTaskCfg {
@@ -113,6 +117,8 @@ public:
     CustomTypes::Action getAction(const CustomTypes::RobotData &robotData) override;
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
     void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;
+    void resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) override;
+    void publishKeypoints(const WR_GAE_WebCmds_Type& cmds);
     
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
@@ -128,6 +134,8 @@ private:
 
     std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;
+    
+    std::unique_ptr<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>> cmds_response_publisher_; 
 };
 
 

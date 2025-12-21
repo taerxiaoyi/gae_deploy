@@ -64,6 +64,15 @@ void TeleopTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::
     }
 }
 
+void TeleopTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
+    if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
+        FRC_INFO("[TeleopTask.resolveWebCommandInput] hold_position on press!");
+    }
+    if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
+        FRC_INFO("[TeleopTask.resolveWebCommandInput] hold_position on release!");
+    }
+}
+
 void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
     // add heading 

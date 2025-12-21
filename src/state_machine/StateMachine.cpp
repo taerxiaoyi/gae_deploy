@@ -129,6 +129,15 @@ void StateMachine::handleGamepadInput(const CommonGamepad& gamepad) {
   }
 }
 
+void StateMachine::handleWebCommandInput(const WR_GAE_WebCmds_Msg& web_command) {
+  {
+    std::lock_guard<std::mutex> lock(task_lock_);
+    if(tasks_.count(current_task_)){
+      tasks_[current_task_]->resolveWebCommandInput(web_command, robotData);
+    }
+  }
+}
+
 void StateMachine::step() {
   getRawObs();
   {

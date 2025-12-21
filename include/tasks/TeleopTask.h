@@ -76,6 +76,7 @@ public:
                const std::string& precision);
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
     void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;
+    void resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) override;
     
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;

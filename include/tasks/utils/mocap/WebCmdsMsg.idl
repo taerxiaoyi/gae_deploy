@@ -1,0 +1,20 @@
+// WebCmdsMsg.idl
+//topic: WR/WebCmds
+//topic: WR/CmdsResponse
+module WR_GAE {
+    module WebCmds {
+        enum Type {
+            READY_POSE,
+            FOLLOW_START,
+            HOLD_POSITION,
+            RELEASE_POSITION,
+            KILL_PROGRAM,
+            NONE
+        };
+        @final
+        struct Msg {
+            Type cmds;
+            long timestamp;
+        };
+    };
+};

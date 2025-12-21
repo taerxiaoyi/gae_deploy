@@ -59,6 +59,15 @@ void CmdTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::Rob
     }
 }
 
+void CmdTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
+    if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
+        FRC_INFO("[CmdTask.resolveWebCommandInput] hold_position on press!");
+    }
+    if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
+        FRC_INFO("[CmdTask.resolveWebCommandInput] hold_position on release!");
+    }
+}
+
 void CmdTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
 }

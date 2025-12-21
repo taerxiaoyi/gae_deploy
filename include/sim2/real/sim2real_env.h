@@ -3,6 +3,8 @@
 #include "sim2/base_env.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 
+#include "tasks/utils/mocap/WebCmdsMsg.h"
+
 class Sim2RealEnv : public BaseEnv {
 public:
   Sim2RealEnv(const std::string& net_interface,

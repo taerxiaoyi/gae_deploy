@@ -9,6 +9,7 @@
 #include "utility/data_buffer.h"
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
+#include "tasks/utils/mocap/WebCmdsMsg.h"
 #include "hardware/listener.h"
 #include "utility/timer.h"
 #include "utility/tools.h"
@@ -30,6 +31,7 @@ public:
                      
     void handleKeyboardInput(char c);
     void handleGamepadInput(const CommonGamepad& gamepad);
+    void handleWebCommandInput(const WR_GAE_WebCmds_Msg& web_command);
     void step();
     void stepWarmUp();
     

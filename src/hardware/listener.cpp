@@ -1,5 +1,23 @@
 #include "hardware/listener.h"
 
+Listener::Listener(std::shared_ptr<const BaseRobotConfig> cfg) {
+  // create WebCommand subscriber
+  FRC_INFO("[Listener.Listener] Web Command Subscriber Starting ...");
+  custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+  web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>>(
+    "WR/WebCmds", 
+    &WR_GAE_WebCmds_Msg_desc,
+    [this](const WR_GAE_WebCmds_Msg& msg) { this->WebCommandHandler(msg); }
+  );
+  web_command_subscriber_->InitChannel(); 
+}
+
+void Listener::WebCommandHandler(const WR_GAE_WebCmds_Msg& msg) {
+    // 将收到的消息保存到成员变量
+    web_command_ = msg;
+    if(web_command_callback_) web_command_callback_(web_command_);
+}
+
 void Listener::start() {
   if (isRunning_) return; 
   isRunning_ = true;
