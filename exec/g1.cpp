@@ -12,8 +12,8 @@
 #include "utility/cxxopts.hpp"
 #include "utility/logger.h"
 #include "utility/cli.h"
-#ifdef USE_BODYPOS
-#include "utility/real/body_pos.h"
+#ifdef USE_BODYPOSE
+#include "utility/real/body_pose.h"
 #endif
 #ifdef USE_ENCRYPTION
 #include "hasp_watcher.h"
@@ -46,18 +46,19 @@ public:
       throw std::runtime_error("Invalid or unsupported mode: " + mode);
     }
 
-    listener_ = std::make_shared<Listener>();
+    listener_ = std::make_shared<Listener>(cfg);
     listener_->setGamepadType(cfg->gamepad_type);
     listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
     listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
+    listener_->setWebCommandCallback(std::bind(&StateMachine::handleWebCommandInput, state_machine_.get(), std::placeholders::_1));
     listener_->start();
 
     hu_env_->setHeadless(headless); 
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
     
-#ifdef USE_BODYPOS
-    if(mode == "sim2real") body_pos_ = std::make_shared<BodyPos>(cfg);
+#ifdef USE_BODYPOSE
+    if(mode == "sim2real") body_pose_ = std::make_shared<BodyPose>(cfg);
 #endif
   }
 
@@ -89,8 +90,8 @@ private:
   std::shared_ptr<Listener> listener_ = nullptr;
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
   std::shared_ptr<BaseEnv> hu_env_ = nullptr;
-#ifdef USE_BODYPOS
-  std::shared_ptr<BodyPos> body_pos_ = nullptr;
+#ifdef USE_BODYPOSE
+  std::shared_ptr<BodyPose> body_pose_ = nullptr;
 #endif
 };
 
@@ -207,8 +208,8 @@ int main(int argc, char** argv) {
 
     // sim2real: net args required
     if (opts.mode == "sim2real" && opts.net.empty()) {
-      FRC_ERROR("Missing <net> argument for mode 'sim2real'.");
-      FRC_ERROR("Usage: " << exec_name << " --mode sim2real --config g1_eman --net <interface>");
+      FRC_ERROR("[Main] Missing <net> argument for mode 'sim2real'.");
+      FRC_ERROR("[Main] Usage: " << exec_name << " --mode sim2real --config g1_eman --net <interface>");
       return -1;
     }
 
@@ -216,12 +217,12 @@ int main(int argc, char** argv) {
     if (opts.mode == "sim2real") {
       if (opts.config_name != "g1_eman" && opts.config_name != "o1_eman") 
       {
-        FRC_ERROR("sim2real mode supports only: g1_eman, o1_eman");
+        FRC_ERROR("[Main] sim2real mode supports only: g1_eman, o1_eman");
         return -1;
       }
     }
   } catch (const std::exception& e) {
-    FRC_ERROR("[Argument Parsing Error] " << e.what());
+    FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());
     return 1;
   }
 
