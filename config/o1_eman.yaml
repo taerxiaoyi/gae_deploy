@@ -1,4 +1,4 @@
-xml: "g1_29dof"
+xml: "o1_29dof"
 DT: 0.02
 
 msg_type: "hg"     # "hg" or "go"
@@ -101,7 +101,7 @@ print_interval: 300
 
 domain_id: 0
 mocap_domain_id: 1
-mocap_ue5_topic: MocapUE5G115Topic
+mocap_ue5_topic: WR/MocapUEMsg
 gamepad_type: logitech
 task_registers:
     # - task: CmdTask

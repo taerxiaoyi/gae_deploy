@@ -58,7 +58,7 @@ fi
 export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml
 
 # === 4.进入构建目录并启动程序 ===
-EXEC_PATH="$BUILD_PATH/subscriber_class"
+EXEC_PATH="$BUILD_PATH/subscriber_MocapUEMsg"
 if [ ! -f "$EXEC_PATH" ]; then
     echo "❌ 找不到可执行文件: $EXEC_PATH"
     exit 1
