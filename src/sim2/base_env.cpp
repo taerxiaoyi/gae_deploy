@@ -17,6 +17,10 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
     if (cfg_->hand_map.find(hands_type_) == cfg_->hand_map.end()) {
         throw std::runtime_error("[BaseEnv.Const] Unknown hands_type: " + hands_type_);
     }
+
+    custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+    infinfo_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_InfInfo_Msg>>("WR/InfInfo", &WR_GAE_InfInfo_Msg_desc);
+    infinfo_publisher_->InitChannel();
 }
 
 void BaseEnv::initWorld() {
@@ -110,6 +114,7 @@ void BaseEnv::runControlLoop() {
                 double avg = run_sum_us / run_count;
                 double stddev = std::sqrt(run_sum_sq_us / run_count - avg * avg);
                 FRC_INFO("[StateMachine.step] " << print_interval << " steps AVG: " << avg << " ms | STDDEV: " << stddev << " ms");
+                infInfoPublish(avg, stddev);
                 run_sum_us = run_sum_sq_us = run_count = 0;  // reset
             }
         }
@@ -129,5 +134,20 @@ void BaseEnv::runControlLoop() {
         }
         controlTimer.wait();
     }
+}
+
+void BaseEnv::infInfoPublish(const double &latency, const double &stddev) {
+    if (!infinfo_publisher_) return;
+    
+    WR_GAE_InfInfo_Msg infinfo_msg;
+    infinfo_msg.latency = latency;
+    infinfo_msg.stddev = stddev;
+    infinfo_msg.timestamp = static_cast<long>(
+        std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now().time_since_epoch()
+        ).count()
+    );
+    // 发布 DDS 消息
+    infinfo_publisher_->Write(infinfo_msg);
 }
 

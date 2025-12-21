@@ -1,0 +1,13 @@
+// InfInfoMsg.idl
+//topic: WR/InfInfo
+module WR_GAE {
+    module InfInfo {
+        struct Msg {
+            double latency;
+            double stddev;
+            long timestamp;   // Unix时间戳
+        };
+    };
+};
+
+

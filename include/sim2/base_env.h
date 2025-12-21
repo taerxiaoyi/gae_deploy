@@ -8,6 +8,10 @@
 #include "state_machine/StateMachine.h"
 #include "utility/tools.h"
 #include "types/system_defined.h"
+#include "tasks/utils/mocap/InfInfoMsg.h"
+
+#include <custom/robot/channel/channel_publisher.hpp>
+namespace custom = alan::robot::channel;
 
 class BaseEnv {
 public:
@@ -31,6 +35,7 @@ public:
   virtual bool isRunning() const { return running_; } // 可被 override
   void warmUpOnce(); 
   void runControlLoop(); // 公共控制主循环（供子类调用）
+  void infInfoPublish(const double &latency, const double &stddev);
 
 protected:
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
@@ -70,4 +75,6 @@ protected:
   int right_hand_num_dof_;
   Eigen::VectorXi joint_concat_index_;
   std::unordered_map<std::string, Eigen::VectorXi> joint_split_index_;
+  
+  std::unique_ptr<custom::ChannelPublisher<WR_GAE_InfInfo_Msg>> infinfo_publisher_;
 };
