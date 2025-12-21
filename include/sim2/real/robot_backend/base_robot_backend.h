@@ -2,8 +2,10 @@
 #include <thread>
 #include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/Keypoints.h" 
+#include "tasks/utils/mocap/WebCmdsMsg.h"
 #include "state_machine/StateMachine.h"
-#include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
+
+#include <custom/robot/channel/channel_publisher.hpp>
 namespace custom = alan::robot::channel;
 
 class BaseRobotBackend {
@@ -19,7 +21,9 @@ public:
   }
   virtual void initChannel();
   void initKeypointsPublisher();
+  void initCmdsResponsePublisher();
   void publishKeypoints(const Eigen::VectorXf& keypoints);
+  void publishCmdsResponse(const WR_GAE_WebCmds_Type& cmds);
 
   virtual bool isConnected() const = 0;
   virtual void waitForLowState() = 0;
@@ -41,5 +45,8 @@ protected:
   // visualization 
   mujoco_visualization_KeypointsMsg keypoints_msg_;
   std::unique_ptr<custom::ChannelPublisher<mujoco_visualization_KeypointsMsg>> keypoints_publisher_; 
+
+  mutable WR_GAE_WebCmds_Msg cmds_response_msg_;
+  std::unique_ptr<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>> cmds_response_publisher_; 
 };
 

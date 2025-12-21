@@ -17,6 +17,7 @@ BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg,
 void BaseRobotBackend::initChannel()
 {
   initKeypointsPublisher();
+  initCmdsResponsePublisher();
 }
 
 void BaseRobotBackend::initKeypointsPublisher() 
@@ -26,12 +27,28 @@ void BaseRobotBackend::initKeypointsPublisher()
   keypoints_publisher_->InitChannel();
 }
 
+void BaseRobotBackend::initCmdsResponsePublisher() 
+{
+  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+  cmds_response_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>>("WR/CmdsResponse", &WR_GAE_WebCmds_Msg_desc);
+  cmds_response_publisher_->InitChannel();
+}
+
 void BaseRobotBackend::publishKeypoints(const Eigen::VectorXf& keypoints) 
 {
   if (!keypoints_publisher_) return;
   if (keypoints.size() != 90) return;
   Eigen::Map<Eigen::VectorXf>(keypoints_msg_.keypoints, 90) = keypoints;
   keypoints_publisher_->Write(keypoints_msg_);
+}
+
+void BaseRobotBackend::publishCmdsResponse(const WR_GAE_WebCmds_Type& cmds) 
+{
+  if (!cmds_response_publisher_) return;
+  cmds_response_msg_.cmds = cmds;
+  cmds_response_msg_.timestamp = static_cast<int32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now().time_since_epoch()).count());
+  cmds_response_publisher_->Write(cmds_response_msg_); 
 }
 
 bool BaseRobotBackend::checkTimeout(int64_t last_ns, std::chrono::milliseconds timeout)
