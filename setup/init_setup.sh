@@ -4,7 +4,9 @@
 #  功能：
 #    1. 添加 TensorRT 环境变量
 #    2. 安装 HASP 规则文件
-#    3. 注册 test_connection 和 run_g1 为系统可执行命令
+#    3. 注册 test_connection 和 run 为系统可执行命令
+#    4. 安装tmux（适配不同ubuntu系统）
+#    5. 创建 switch_model systemd 服务并启动
 # ===============================================================
 
 set -e  # 出错即退出
@@ -142,12 +144,67 @@ install_tmux() {
   echo "tmux installation finished."
 }
 
+# === 5. 创建 switch_model systemd 服务 ===
+install_switch_model_service() {
+  local SERVICE_NAME="switch_model"
+  local SERVICE_FILE="/etc/systemd/system/$SERVICE_NAME.service"
+  local RUN_MODEL_PATH="${SCRIPT_DIR}/bin/switch_model"
+  local DDS_CFG_PATH="$SCRIPT_DIR/etc/cyclonedds.xml"
+
+  # 检查可执行文件
+  if [ ! -f "$RUN_MODEL_PATH" ]; then
+    echo "[ERROR] 找不到可执行文件: $RUN_MODEL_PATH"
+    exit 1
+  fi
+
+  # === 新增：检查 cyclonedds.xml 是否存在 ===
+  if [ ! -f "$DDS_CFG_PATH" ]; then
+    echo "[ERROR] 找不到 DDS 配置文件: $DDS_CFG_PATH"
+    echo "[ERROR] 请确保 cyclonedds.xml 放在 $SCRIPT_DIR/etc/ 下"
+    exit 1
+  fi
+  # =========================================
+
+  echo "[INFO] 创建 systemd 服务文件..."
+  sudo tee "$SERVICE_FILE" > /dev/null <<EOF
+[Unit]
+Description=WestLake $SERVICE_NAME Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=$RUN_MODEL_PATH -c g1_eman
+Restart=always
+RestartSec=2
+WorkingDirectory=$SCRIPT_DIR
+User=$USER
+Environment=CYCLONEDDS_URI=$DDS_CFG_PATH
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+  echo "[INFO] 重新加载 systemd 配置..."
+  sudo systemctl daemon-reload
+
+  echo "[INFO] 启动 $SERVICE_NAME 服务..."
+  sudo systemctl enable $SERVICE_NAME
+  sudo systemctl restart $SERVICE_NAME
+
+  echo "[OK] $SERVICE_NAME systemd 服务已创建并启动"
+  echo "[INFO] 查看日志: journalctl -u $SERVICE_NAME -f"
+}
+
 # === 主执行逻辑 ===
 echo "==================== 初始化开始 ===================="
 add_tensorrt_path
 install_hasp_rule
 install_exec_links
 install_tmux
+install_switch_model_service
 echo "==================== 初始化完成 ===================="
 echo "👉 请重新打开终端以使环境变量生效。"
 

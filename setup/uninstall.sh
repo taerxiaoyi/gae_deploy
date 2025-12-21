@@ -67,10 +67,35 @@ remove_exec_links() {
   done
 }
 
+# === 4. 停止并删除 switch_model systemd 服务 ===
+remove_switch_model_service() {
+  local SERVICE_NAME="switch_model"
+  local SERVICE_FILE="/etc/systemd/system/$SERVICE_NAME.service"
+
+  if [ -f "$SERVICE_FILE" ]; then
+    echo "[INFO] 停止 $SERVICE_NAME 服务..."
+    sudo systemctl stop "$SERVICE_NAME" || true
+
+    echo "[INFO] 禁用开机启动..."
+    sudo systemctl disable "$SERVICE_NAME" || true
+
+    echo "[INFO] 删除 systemd 服务文件..."
+    sudo rm -f "$SERVICE_FILE"
+
+    echo "[INFO] 重新加载 systemd 配置..."
+    sudo systemctl daemon-reload
+
+    echo "[OK] $SERVICE_NAME 服务已卸载"
+  else
+    echo "[SKIP] 未检测到 $SERVICE_NAME 服务文件 ($SERVICE_FILE)"
+  fi
+}
+
 # === 主逻辑 ===
 echo "==================== 卸载开始 ===================="
 remove_tensorrt_path
 remove_hasp_rule
 remove_exec_links
+remove_switch_model_service
 echo "==================== 卸载完成 ===================="
 echo "👉 建议重新打开终端以刷新环境变量。"

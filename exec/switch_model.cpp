@@ -1,0 +1,278 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <filesystem>
+#include <regex>
+#include <cstdio>
+#include <cstdlib>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <thread>
+#include <chrono>
+
+#include "config/BaseRobotConfig.h"
+#include "utility/cxxopts.hpp"
+#include "utility/real/log_GAE.h"
+#include "tasks/utils/mocap/ModelSwitchMsg.h"
+#include "utility/tools.h"
+
+#include "custom/robot/channel/channel_publisher.hpp"
+#include "custom/robot/channel/channel_subscriber.hpp"
+namespace custom = alan::robot::channel;
+namespace fs = std::filesystem;
+
+std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<LogGAE> logGAE = nullptr;
+
+std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>> web_command_subscriber_;
+std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>> model_response_publisher_; 
+
+bool isRunning = false;
+pid_t g1_pid = -1;
+int pipe_fd[2]; // pipe for parent process to read child logs
+
+// Execute command and return output
+std::string exec_cmd(const std::string &cmd) {
+    std::array<char, 256> buffer{};
+    std::string result;
+    FILE *pipe = popen(cmd.c_str(), "r");
+    if (!pipe) return "";
+    while (fgets(buffer.data(), buffer.size(), pipe)) {
+        result += buffer.data();
+    }
+    pclose(pipe);
+    return result;
+}
+
+bool update_cyclone_interface() {
+    // ---------- 1. Auto detect Wi-Fi interface ----------
+    auto get_wifi_iface = []() -> std::string {
+        std::string iface = exec_cmd(
+            "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':wifi:connected' | cut -d: -f1");
+        iface.erase(std::remove(iface.begin(), iface.end(), '\n'), iface.end());
+        return iface;
+    };
+
+    std::string iface;
+    while (true) {
+        iface = get_wifi_iface();
+        if (iface.empty()) {
+            FRC_ERROR("[switch_model.update_cyclone_interface] Wi-Fi interface not found, retrying in 2 seconds...");
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+        } else {
+            FRC_INFO("[switch_model.update_cyclone_interface] Detected Wi-Fi interface: " << iface);
+            break;
+        }
+    }
+
+    // ---------- 2. Resolve program path ----------
+    fs::path exec_path;
+    try {
+        exec_path = fs::canonical("/proc/self/exe");
+    } catch (const std::exception &e) {
+        FRC_ERROR("[switch_model.update_cyclone_interface] Failed to get program path: " << e.what());
+        return false;
+    }
+
+    fs::path script_dir = exec_path.parent_path();
+    std::string cyclone_file = (script_dir / "../etc/cyclonedds.xml").string();
+
+    // ---------- 3. Open and update CycloneDDS XML ----------
+    std::ifstream in(cyclone_file);
+    if (!in.is_open()) {
+        FRC_ERROR("[switch_model.update_cyclone_interface] Unable to open CycloneDDS file: " << cyclone_file);
+        return false;
+    }
+
+    std::stringstream buffer;
+    buffer << in.rdbuf();
+    std::string content = buffer.str();
+    in.close();
+
+    std::string updated = std::regex_replace(
+        content,
+        std::regex(R"(name=\"[^\"]*\")"),
+        "name=\"" + iface + "\""
+    );
+
+    std::ofstream out(cyclone_file);
+    if (!out.is_open()) {
+        FRC_ERROR("[switch_model.update_cyclone_interface] Unable to write CycloneDDS file");
+        return false;
+    }
+
+    out << updated;
+    out.close();
+
+    // ---------- 4. Set environment variable ----------
+    setenv("CYCLONEDDS_URI", cyclone_file.c_str(), 1);
+
+    FRC_INFO("[switch_model.update_cyclone_interface] CycloneDDS interface updated to: " << iface);
+    FRC_INFO("[switch_model.update_cyclone_interface] CYCLONEDDS_URI = " << cyclone_file);
+
+    return true;
+}
+
+void StartProcess() {
+    if (isRunning) return;
+
+    if (!update_cyclone_interface()) {
+        FRC_ERROR("[switch_model.StartProcess] Failed to update CycloneDDS interface, cannot start g1");
+        logGAE->publisher("[switch_model.StartProcess] Failed to update CycloneDDS interface, cannot start g1", 3);
+        return;
+    }
+
+    fs::path exec_path = fs::canonical("/proc/self/exe");
+    fs::path script_dir = exec_path.parent_path();
+    std::string build_path = script_dir.string();
+    std::string cyclone_file = (script_dir / "../etc/cyclonedds.xml").string();
+
+    std::string g1_cmd =
+        "export CYCLONEDDS_URI=" + cyclone_file + " ; " +
+        build_path + "/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt";
+
+    if (pipe(pipe_fd) < 0) {
+        perror("pipe");
+        return;
+    }
+
+    g1_pid = fork();
+    if (g1_pid < 0) {
+        perror("fork");
+        return;
+    }
+
+    if (g1_pid == 0) {
+        setsid();
+        close(pipe_fd[0]);
+
+        dup2(pipe_fd[1], STDOUT_FILENO);
+        dup2(pipe_fd[1], STDERR_FILENO);
+        close(pipe_fd[1]);
+
+        execl("/bin/bash", "bash", "-c", g1_cmd.c_str(), nullptr);
+        perror("execl failed");
+        exit(1);
+    }
+
+    close(pipe_fd[1]);
+    isRunning = true;
+    FRC_INFO("[switch_model.StartProcess] g1 started as background daemon (PID = " << g1_pid << ")");
+    logGAE->publisher("[switch_model.StartProcess] g1 started as background daemon (PID = " + std::to_string(g1_pid) + ")", 1);
+
+    std::thread log_thread([]() {
+        char buffer[512];
+        std::string line;
+        while (isRunning) {
+            ssize_t n = read(pipe_fd[0], buffer, sizeof(buffer));
+            if (n <= 0) break;
+            for (ssize_t i = 0; i < n; i++) {
+                if (buffer[i] == '\n') {
+                    if (line.find("H0007") != std::string::npos) {
+                        FRC_ERROR("[switch_model.StartProcess] License key not detected, please insert the authorized device.");
+                        FRC_ERROR("[switch_model.StartProcess] Insert the key and retry (Ctrl+C to terminate).");
+                        logGAE->publisher("[switch_model.StartProcess] License key not detected, please insert the authorized device.", 3);
+                        logGAE->publisher("[switch_model.StartProcess] Insert the key and retry (Ctrl+C to terminate).", 3);
+                    } else {
+                        int level = 1;
+                        if (line.find("HIGHLIGHT") != std::string::npos) level = 4;
+                        else if (line.find("ERROR") != std::string::npos) level = 3;
+                        else if (line.find("WARN") != std::string::npos) level = 2;
+                        else if (line.find("INFO") != std::string::npos) level = 1;
+
+                        logGAE->publisher(line, level);
+                        std::cout << line << std::endl;
+                    }
+                    line.clear();
+                } else {
+                    line.push_back(buffer[i]);
+                }
+            }
+        }
+        isRunning = false;
+        FRC_INFO("[switch_model.StartProcess] Log thread exited, isRunning reset to false");
+    });
+    log_thread.detach();
+}
+
+void StopProcess() {
+    FRC_INFO("[switch_model.StopProcess] Stopping g1 process");
+    if (!isRunning || g1_pid < 0) {
+        if (!isRunning) FRC_WARN("[switch_model.StopProcess] g1 process not running");
+        if (g1_pid < 0) FRC_WARN("[switch_model.StopProcess] g1 PID invalid, no process found");
+        return;
+    }
+
+    kill(-g1_pid, SIGKILL);
+    int status;
+    waitpid(g1_pid, &status, 0);
+    close(pipe_fd[0]);
+    FRC_INFO("[switch_model.StopProcess] g1 process stopped");
+
+    isRunning = false;
+    g1_pid = -1;
+}
+
+void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
+    std::cout << "===============================================" << std::endl;
+    std::cout << "cmds: " << msg.cmds << std::endl;
+    std::cout << "timestamp: " << msg.timestamp << std::endl;
+    std::cout << "===============================================" << std::endl;
+    logGAE->publisher("收到ModelSwitch信号，msg.cmds ： " + msg.cmds, 1);
+
+    WR_GAE_ModelSwitch_Msg model_response_msg_;
+    model_response_msg_.cmds = msg.cmds;
+    model_response_msg_.timestamp = static_cast<int32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
+    model_response_publisher_->Write(model_response_msg_); 
+
+    if (msg.cmds == WR_GAE_ModelSwitch_LOAD_MODEL && !isRunning) StartProcess();
+    if (msg.cmds == WR_GAE_ModelSwitch_KILL_MODEL) StopProcess();
+}
+
+int main(int argc, char** argv) {
+    cxxopts::Options options("switch_model", "model switch");
+    options.add_options()
+        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>()->default_value("g1_eman"))
+        ("h,help", "Print usage");
+
+    auto result = options.parse(argc, argv);
+    if (result.count("help") || !result.count("config")) {
+        std::cout << options.help() << std::endl;
+        return 0;
+    }
+
+    std::string config_name = result["config"].as<std::string>();
+    cfg = tools::loadConfig(config_name);
+
+    if (!update_cyclone_interface()) {
+        FRC_ERROR("[switch_model.main] Failed to update CycloneDDS interface, cannot start g1");
+        return -1;
+    }
+
+    logGAE = std::make_shared<LogGAE>();
+    logGAE->publisher("Program switch_model started.", 1);
+    FRC_INFO("[switch_model.main] Program switch_model started ...");
+    
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
+    model_response_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>>(
+        "WR/ModelResponse", 
+        &WR_GAE_ModelSwitch_Msg_desc
+    );
+    model_response_publisher_->InitChannel();
+
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+    web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
+        "WR/ModelSwitch", 
+        &WR_GAE_ModelSwitch_Msg_desc,
+        ModelHandler
+    );
+    web_command_subscriber_->InitChannel(); 
+
+    while (true) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+
+    return 0;
+}

@@ -1,8 +1,9 @@
 ##################### Install executable file #####################
 install(TARGETS 
     g1
-    publisher_dds
-    subscriber_class
+    publisher_MocapUEMsg
+    subscriber_MocapUEMsg
+    switch_model
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
