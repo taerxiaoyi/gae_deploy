@@ -10,9 +10,9 @@ set(USE_YAML ON)
 set(USE_TORCH OFF)
 set(USE_TENSORRT ON)
 set(USE_ENCRYPTION OFF)
-set(USE_GLFW OFF)
+set(USE_MUJOCO ON)
+set(USE_GLFW ON)
 set(USE_BODYPOSE OFF)
-set(USE_MUJOCO OFF)
 
 # ENCRYPTION switch
 option(ENCRYPTION "Enable encryption build mode" OFF)

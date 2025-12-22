@@ -1,6 +1,3 @@
-xml: "o1_29dof"
-DT: 0.02
-
 msg_type: "hg"     # "hg" or "go"
 imu_type: "pelvis"    # "torso" or "pelvis"
 
@@ -27,7 +24,6 @@ kds: [
     1, 1, 0.4, 1, 1, 1, 1,
     1, 1, 0.4, 1, 1, 1, 1
 ]
-effort_limit: []
 default_joint_pos: [
     -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
     -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
