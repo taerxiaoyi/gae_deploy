@@ -20,6 +20,7 @@ public:
     }
   }
   virtual void initChannel();
+  virtual void initHgLowstateChannels() = 0;
   void initKeypointsPublisher();
   void initCmdsResponsePublisher();
   void publishKeypoints(const Eigen::VectorXf& keypoints);

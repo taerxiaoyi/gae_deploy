@@ -71,6 +71,17 @@ void UnitreeG1Backend::initHgChannels(){
   );
 }
 
+void UnitreeG1Backend::initHgLowstateChannels(){
+  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
+  // create subscriber
+  lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
+  lowstate_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->LowStateHgHandler(message);
+    }, 1
+  );
+}
+
 void UnitreeG1Backend::initDex3Hands(){
   leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(cfg_->hand_map.at(hands_type_).left_cmd_topic);
   leftHandcmd_publisher_->InitChannel();

@@ -1,78 +1,75 @@
-#include <Eigen/Dense>
 #include <mujoco/mujoco.h>
 #include <GLFW/glfw3.h>
-#include <iostream>
 #include <stdexcept>
-#include <string>
 #include <thread>
 #include <random>
-#include "utility/real/unitree_tools.h"
+#include "utility/cli.h"
 #include "utility/tools.h"
 #include "utility/timer.h"
 #include "utility/cxxopts.hpp"
-#include "utility/logger.h"
-
-// global low state
-LowState_ latestLowState;
-std::mutex lowstate_mutex;
+#include "sim2/real/robot_backend/robot_backend_registry.h"
 
 class MinimalMujocoViewer {
 public:
-    MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg)
+    MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg,
+                        const std::string& hands_type)
         :cfg_(cfg), 
-        robotName_(cfg->robot_name),
+        hands_type_(hands_type),
+        robot_name_(cfg->robot_name),
         simulation_dt_(cfg->simulation_dt),
-        control_dt_(cfg->getPolicyDt())
+        control_dt_(cfg->getPolicyDt()),
+        jointDim_(cfg_->num_actions),
+        handsDim_(cfg->hand_map.at(hands_type).hands_num)
     {
         tools::checkMujucoVersion();
         initWorld();
         initState();
+        robot_backend_->waitForLowState();
         launchServer();
     }
 
     void initWorld() {
         char error[1000] = "";
-        mj_model_ = mj_loadXML(cfg_->xml_path.c_str(), nullptr, error, 1000);
+        const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
+        mj_model_ = mj_loadXML(xml_path.c_str(), nullptr, error, 1000);
         if (!mj_model_) {
             FRC_ERROR("[MinimalMujocoViewer.initWorld] Failed to load XML: " << error);
             std::exit(1);
         }
         mj_data_ = mj_makeData(mj_model_);
         mj_model_->opt.timestep = simulation_dt_;
-
-        // 取消重力
+        mj_model_->opt.disableflags |= mjDSBL_CONSTRAINT;
+        mj_model_->opt.disableflags |= mjDSBL_CONTACT;
         mju_zero3(mj_model_->opt.gravity);
 
-        gcDim_ = mj_model_->nq; // nq 是 广义坐标（generalized coordinates） 的维度。
-        gvDim_ = mj_model_->nv; // nv 是 广义速度（generalized velocities） 的维度。
-        jointDim_ = mj_model_->nu; // nu 是 控制输入（actuator）的数量，即 ctrl 数组的长度。
+        actuatorDim_ = jointDim_ + handsDim_; 
+        gcDim_ = actuatorDim_ + 7;
+        gvDim_ = actuatorDim_ + 6;
 
-        FRC_INFO("[MinimalMujocoViewer.initWorld] Loaded robot: " << robotName_ << " with XML: " << cfg_->xml_path.c_str());
+        FRC_INFO("[MinimalMujocoViewer.initWorld] Loaded robot: " << robot_name_ << " with XML: " << xml_path.c_str());
         FRC_INFO("[MinimalMujocoViewer.initWorld] generalize Coordinate dimensions: " << gcDim_);
         FRC_INFO("[MinimalMujocoViewer.initWorld] generalize Vel dimensions: " << gvDim_);
-        FRC_INFO("[MinimalMujocoViewer.initWorld] Joint Num: " << jointDim_);
+        FRC_INFO("[MinimalMujocoViewer.initWorld] Joint Dim: " << jointDim_ << ", Hands Dim: " << handsDim_);
         FRC_INFO("[MinimalMujocoViewer.initWorld] Initial qpos from XML:");
         std::ostringstream oss;
         for (int i = 0; i < gcDim_; ++i)
             oss << mj_data_->qpos[i] << " ";
-        FRC_INFO("[MinimalMujocoViewer.initWorld]: XML Pos " <<oss.str());
+        FRC_INFO("[MinimalMujocoViewer.initWorld] XML Pos: " <<oss.str());
+
+        robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
+        robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, 0);
+        robot_backend_           = RobotBackendRegistry::instance().create(robot_name_, cfg_, "eth0", "box");
+        robot_backend_->initHgLowstateChannels();
     }
     
     void initState() {
-        // ① 机器人状态变量
-        gc_.setZero(gcDim_);      //  当前 generalized coordinate（广义坐标，位置）
-        gv_.setZero(gvDim_);      //  当前 generalized velocity（广义速度）
-
-        // ② 控制增益
+        gc_.setZero(gcDim_);
+        gv_.setZero(gvDim_);     
         jointPGain.setZero(jointDim_); 
         jointDGain.setZero(jointDim_); 
-
-        // ③ 动作目标
-        pTarget.setZero(jointDim_); // desired position（用于位置控制）
-        vTarget.setZero(jointDim_); // desired velocity（用于速度控制）
-
-        // ④ 力矩命令
-        tauCmd.setZero(jointDim_); //	最终输出的控制力矩（全体）
+        pTarget.setZero(jointDim_); 
+        vTarget.setZero(jointDim_); 
+        tauCmd.setZero(jointDim_); 
     }
 
     void launchServer() {
@@ -145,38 +142,39 @@ public:
         Timer worldTimer(control_dt_);
         while (!glfwWindowShouldClose(window_)) {
             {
-                std::lock_guard<std::mutex> lock(lowstate_mutex);
-
-                const auto& motor_state = latestLowState.motor_state();
-                const auto& imu = latestLowState.imu_state();
-                int joint_num = std::min(int(motor_state.size()), jointDim_);
-
-                // root xyz
-                mj_data_->qpos[0] = 0;
-                mj_data_->qpos[1] = 0;
-                mj_data_->qpos[2] = 1.2;
-
-                // 写入 base 姿态（IMU → 四元数）
-                Eigen::AngleAxisf rollAngle(imu.rpy()[0], Eigen::Vector3f::UnitX());
-                Eigen::AngleAxisf pitchAngle(imu.rpy()[1], Eigen::Vector3f::UnitY());
-                Eigen::AngleAxisf yawAngle(imu.rpy()[2], Eigen::Vector3f::UnitZ());
-
-                Eigen::Quaternionf quat = yawAngle * pitchAngle * rollAngle;  // ZYX顺序
-               
-                mj_data_->qpos[3] = quat.w();
-                mj_data_->qpos[4] = quat.x();
-                mj_data_->qpos[5] = quat.y();
-                mj_data_->qpos[6] = quat.z();
+                if(!robot_backend_->getRawState(robot_backend_raw_state_)) return;
                 
-                // 写入 base angular velocity（IMU gyroscope → base twist 的旋转部分）
-                mj_data_->qvel[3] = imu.gyroscope()[0];  // ωx
-                mj_data_->qvel[4] = imu.gyroscope()[1];  // ωy
-                mj_data_->qvel[5] = imu.gyroscope()[2];  // ωz
+                Eigen::Vector3f rootPos = Eigen::Vector3f::Zero();  // currently set 0
+                Eigen::Vector3f rootVel = Eigen::Vector3f::Zero();  // currently set 0
+                rootPos[2] = 1.2;
+
+                // Insert Root Pose 
+                gc_.segment(0, 3) = rootPos;
+                gc_.segment(3, 4) = robot_backend_raw_state_.root_quat;
+                // Insert Root Velocity 
+                gv_.segment(0, 3) = rootVel;
+                gv_.segment(3, 3) = robot_backend_raw_state_.root_ang_vel;
                 
-                // 写入关节数据
-                for (int i = 0; i < joint_num; ++i) {
-                    mj_data_->qpos[7 + i] = motor_state.at(i).q();
-                    mj_data_->qvel[6 + i] = motor_state.at(i).dq();
+                // Hands State (TODO)
+                Eigen::VectorXf handsJointPos = Eigen::VectorXf::Zero(handsDim_);
+                Eigen::VectorXf handsJointVel = Eigen::VectorXf::Zero(handsDim_);
+                
+                // construct full_position and full_velocity（joint + hands）
+                Eigen::VectorXf full_position = tools::concatJointAndHand(robot_backend_raw_state_.joint_pos, handsJointPos, jointDim_, handsDim_);
+                Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, handsJointVel, jointDim_, handsDim_);
+                
+                if (handsDim_ > 0) { // reorder hands position
+                    gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, cfg_->hand_map.at(hands_type_).joint_concat_index);
+                    gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, cfg_->hand_map.at(hands_type_).joint_concat_index);
+                } else {
+                    gc_.tail(actuatorDim_) = full_position;
+                    gv_.tail(actuatorDim_) = full_velocity;
+                }
+                for (int i = 0; i < mj_model_->nq; ++i) {
+                    mj_data_->qpos[i] = static_cast<double>(gc_[i]);
+                }
+                for (int i = 0; i < mj_model_->nv; ++i) {
+                    mj_data_->qvel[i] = static_cast<double>(gv_[i]);
                 }
             }
             worldTimer.wait();
@@ -184,8 +182,6 @@ public:
     }
 
     void renderLoop() {
-        // 每秒渲染频率
-        // const float render_dt = 1.0 / 120.0;
         Timer renderTimer(control_dt_);
         while (!glfwWindowShouldClose(window_)) {
             {
@@ -196,7 +192,6 @@ public:
                 glfwGetFramebufferSize(window_, &width, &height);
                 mjr_render({0, 0, width, height}, &scn_, &con_);
             }
-
             glfwSwapBuffers(window_);
             glfwPollEvents();
             renderTimer.wait();
@@ -214,18 +209,16 @@ public:
 
 private:
     std::shared_ptr<BaseRobotConfig> cfg_ = nullptr;
-    
-    std::string robotName_;
+    std::string robot_name_;
+    std::string hands_type_;
     float simulation_dt_ = 5e-4;
     float control_dt_;
-    int gcDim_, gvDim_, jointDim_;
-    Eigen::VectorXd gc_, gv_;
+    int gcDim_, gvDim_, jointDim_, handsDim_, actuatorDim_;
+    Eigen::VectorXf gc_, gv_;
     Eigen::VectorXf pTarget, vTarget;
     Eigen::VectorXf jointPGain, jointDGain;
     Eigen::VectorXf tauCmd;
-    
     std::mutex state_lock_;
-    std::mutex action_lock_;
 
     // MuJoCo core members
     mjModel* mj_model_ = nullptr;
@@ -235,50 +228,78 @@ private:
     mjvOption opt_;
     mjvScene scn_;
     mjrContext con_;
+
+    std::unique_ptr<BaseRobotBackend> robot_backend_;
+    CustomTypes::RobotBackendRawState robot_backend_raw_state_;
+    CustomTypes::RobotBackendAction   robot_backend_action_;
 };
 
-void Handler(const void* message)
-{   
-    const LowState_& msg = *(const LowState_ *)message;
-    if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
-        FRC_ERROR("[Handler] CRC Error");
-        return;
-    }
-    FRC_INFO("low_state with tick: " << msg.tick());
-    {
-        std::lock_guard<std::mutex> lock(lowstate_mutex);
-        latestLowState = msg;
-    }
-}
-
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("check_robot_status", "Check G1 robot input and visualize using Mujoco viewer");
-    options.add_options()
-        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-        ("h,help", "Print usage");
-
-    auto result = options.parse(argc, argv);
-    if (result.count("help") || !result.count("config")) {
-        std::cout << options.help() << std::endl;
-        return 0;
-    }
-    std::string config_name = result["config"].as<std::string>();
-    cfg = tools::loadConfig(config_name);
-
-    ChannelFactory::Instance()->Init(cfg->domain_id);
-    ChannelSubscriber<LowState_> subscriber(cfg->lowcmd_topic);
-    subscriber.InitChannel(Handler);
+    std::string exec_name = std::filesystem::path(argv[0]).filename().string();
+  
+    struct ProgramOptions {
+        std::string config_name;
+        std::string hands_type;
+        std::string topic_name;
+        bool headless;
+    };
+    ProgramOptions opts;
 
     try {
-      MinimalMujocoViewer viewer(cfg);
-      std::thread integrate_thread(&MinimalMujocoViewer::integrate, &viewer);
-      viewer.renderLoop();
-      integrate_thread.join();
+        cxxopts::Options options(exec_name, "Check robot input and visualize using Mujoco viewer");
+        options.add_options()
+            ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
+            ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
+            ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+            ("v,version", "Show version information")
+            ("h,help", "Print usage");
+
+        auto result = options.parse(argc, argv);
+
+        if (result.count("version") || result.count("v")) {
+            FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
+            return 0;
+        }
+
+        if (result.count("help") || !result.count("config")) {
+            FRC_INFO("[Main] \n" << options.help());
+            return 0;
+        }
+
+        // parse arguments
+        opts.config_name = result["config"].as<std::string>();
+        opts.hands_type = result["hands_type"].as<std::string>();
+        opts.topic_name = result["topic_name"].as<std::string>();
+
+        // lowercase string args
+        cli::to_lower(opts.hands_type);
+        cli::to_lower(opts.topic_name);
+
     } catch (const std::exception& e) {
-      std::cerr << "Exception: " << e.what() << std::endl;
-      return 1;
+        FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());
+        return 1;
+    }
+
+    try {
+        config = tools::loadConfig(opts.config_name);
+        // change topic name according to topic name type
+        if (opts.topic_name == "rt") {
+            config->lowcmd_topic   = config->unitree_lowcmd_topic;
+            config->lowstate_topic = config->unitree_lowstate_topic;
+        } else {
+            config->lowcmd_topic   = config->mujoco_lowcmd_topic;
+            config->lowstate_topic = config->mujoco_lowstate_topic;
+        }
+    
+        MinimalMujocoViewer viewer(config, opts.hands_type);
+        std::thread integrate_thread(&MinimalMujocoViewer::integrate, &viewer);
+        viewer.renderLoop();
+        integrate_thread.join();
+    } catch (const std::exception& e) {
+        FRC_ERROR("[Main] Failed to construct MinimalMujocoViewer: " << e.what());
+        return 1;
     }
     return 0;
 }

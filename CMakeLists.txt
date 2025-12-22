@@ -200,10 +200,10 @@ if(USE_BODYPOSE)
     add_policy_exec(subscriber_BodyPoseMsg exec/test/)
 endif()
 
-# if (USE_UNITREE_SDK AND USE_GLEW AND USE_MUJOCO)
-#     add_policy_exec(simulate_robot exec/test/)
-#     add_policy_exec(check_robot_status exec/test/)
-# endif()
+if (USE_GLFW AND USE_MUJOCO)
+    # add_policy_exec(simulate_robot exec/test/)
+    add_policy_exec(check_robot_status exec/test/)
+endif()
 
 ##################### Install and CPack rules #####################
 include(InstallRules)

@@ -58,6 +58,17 @@ void WlrobotO1Backend::initHgChannels(){
   );
 }
 
+void WlrobotO1Backend::initHgLowstateChannels(){
+  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
+  // create subscriber
+  lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
+  lowstate_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->LowStateHgHandler(message);
+    }, 1
+  );
+}
+
 void WlrobotO1Backend::initDex3Hands(){
 
 }

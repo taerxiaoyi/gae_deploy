@@ -12,6 +12,7 @@ public:
     void shutdownMotionService();
     void initRobotIO();
     void initHgChannels();
+    void initHgLowstateChannels() override;
     void initDex3Hands();
     void waitForLowState() override;
     void LowStateHgHandler(const void *message);
