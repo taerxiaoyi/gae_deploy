@@ -19,30 +19,47 @@ void WlrobotO1Backend::initChannel()
   BaseRobotBackend::initChannel();
   DBG_INFO("[WlrobotO1Backend.initChannel] net_interface: " << net_interface_);
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
-  
-  // add robot state and action pub / sub
-  if(cfg_->msg_type == "hg"){
-    // g1 and h1_2 use the hg msg type
-    mode_pr_ = Mode::PR;
-    mode_machine_ = 0;
+  shutdownMotionService();
+  initRobotIO();
+  wlrobot_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);  
+}
 
-    // create publisher
-    lowcmd_publisher_ = std::make_unique<ChannelPublisher<LowCmd_>>(cfg_->lowcmd_topic);
-    lowcmd_publisher_->InitChannel();
-    
-    // create subscriber
-    lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
-    lowstate_subscriber_->InitChannel(
-      [this](const void *message) {
-        this->LowStateHgHandler(message);
-      }, 1
-    );
+void WlrobotO1Backend::shutdownMotionService(){
+ 
+}
+
+void WlrobotO1Backend::initRobotIO(){
+  if(cfg_->msg_type == "hg"){
+    initHgChannels();
   } else {
     FRC_ERROR("[WlrobotO1Backend.initChannel] Invalid msg_type" << cfg_->msg_type);
     throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
   }
 
-  wlrobot_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);  
+  if(hands_type_ == "dex3"){
+   initDex3Hands();
+  }
+}
+
+void WlrobotO1Backend::initHgChannels(){
+  mode_pr_ = Mode::PR;
+  mode_machine_ = 0;
+
+  // create publisher
+  lowcmd_publisher_ = std::make_unique<ChannelPublisher<LowCmd_>>(cfg_->lowcmd_topic);
+  lowcmd_publisher_->InitChannel();
+  
+  // create subscriber
+  lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
+  lowstate_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->LowStateHgHandler(message);
+    }, 1
+  );
+}
+
+void WlrobotO1Backend::initDex3Hands(){
+
 }
 
 void WlrobotO1Backend::waitForLowState() {
@@ -66,7 +83,7 @@ void WlrobotO1Backend::LowStateHgHandler(const void *message) {
 
   // update mode machine
   if (mode_machine_ != msg.mode_machine()) { 
-    if (mode_machine_ == 0) FRC_HIGHLIGHT("[WlrobotO1Backend.LowStateHgHandler] G1 mode_machine: " << unsigned(msg.mode_machine()));
+    if (mode_machine_ == 0) FRC_HIGHLIGHT("[WlrobotO1Backend.LowStateHgHandler] O1 mode_machine: " << unsigned(msg.mode_machine()));
     mode_machine_ = msg.mode_machine(); 
   }
   

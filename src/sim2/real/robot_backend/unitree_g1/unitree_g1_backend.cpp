@@ -19,7 +19,12 @@ void UnitreeG1Backend::initChannel()
   BaseRobotBackend::initChannel();
   DBG_INFO("[UnitreeG1Backend.initChannel] net_interface: " << net_interface_);
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
-  
+  shutdownMotionService();
+  initRobotIO();
+  unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
+}
+
+void UnitreeG1Backend::shutdownMotionService(){
   // try to shutdown motion control-related service
   msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
   msc_->SetTimeout(5.0f);
@@ -33,45 +38,53 @@ void UnitreeG1Backend::initChannel()
       FRC_INFO("[UnitreeG1Backend.initChannel] predefine:release_mode_success");
     sleep(5);
   }
+}
 
-  // add robot state and action pub / sub
+void UnitreeG1Backend::initRobotIO(){
   if(cfg_->msg_type == "hg"){
-    // g1 and h1_2 use the hg msg type
-    mode_pr_ = Mode::PR;
-    mode_machine_ = 0;
-
-    // create publisher
-    lowcmd_publisher_ = std::make_unique<ChannelPublisher<LowCmd_>>(cfg_->lowcmd_topic);
-    lowcmd_publisher_->InitChannel();
-    
-    // create subscriber
-    lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
-    lowstate_subscriber_->InitChannel(
-    [this](const void *message) {
-      this->LowStateHgHandler(message);
-    }, 1
-    );
+    initHgChannels();
   } else {
     FRC_ERROR("[UnitreeG1Backend.initChannel] Invalid msg_type" << cfg_->msg_type);
     throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
   }
 
   if(hands_type_ == "dex3"){
-    leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(cfg_->hand_map.at(hands_type_).left_cmd_topic);
-    leftHandcmd_publisher_->InitChannel();
-    
-    rightHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(cfg_->hand_map.at(hands_type_).right_cmd_topic);
-    rightHandcmd_publisher_->InitChannel();
-
-    leftHand_state_.motor_state().resize(MOTOR_MAX);
-    leftHand_state_.press_sensor_state().resize(SENSOR_MAX);
-    leftHand_cmd_.motor_cmd().resize(MOTOR_MAX);
-
-    rightHand_state_.motor_state().resize(MOTOR_MAX);
-    rightHand_state_.press_sensor_state().resize(SENSOR_MAX);
-    rightHand_cmd_.motor_cmd().resize(MOTOR_MAX);
+   initDex3Hands();
   }
-  unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
+}
+
+void UnitreeG1Backend::initHgChannels(){
+  // g1 and h1_2 use the hg msg type
+  mode_pr_ = Mode::PR;
+  mode_machine_ = 0;
+
+  // create publisher
+  lowcmd_publisher_ = std::make_unique<ChannelPublisher<LowCmd_>>(cfg_->lowcmd_topic);
+  lowcmd_publisher_->InitChannel();
+  
+  // create subscriber
+  lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
+  lowstate_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->LowStateHgHandler(message);
+    }, 1
+  );
+}
+
+void UnitreeG1Backend::initDex3Hands(){
+  leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(cfg_->hand_map.at(hands_type_).left_cmd_topic);
+  leftHandcmd_publisher_->InitChannel();
+
+  rightHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(cfg_->hand_map.at(hands_type_).right_cmd_topic);
+  rightHandcmd_publisher_->InitChannel();
+
+  leftHand_state_.motor_state().resize(MOTOR_MAX);
+  leftHand_state_.press_sensor_state().resize(SENSOR_MAX);
+  leftHand_cmd_.motor_cmd().resize(MOTOR_MAX);
+
+  rightHand_state_.motor_state().resize(MOTOR_MAX);
+  rightHand_state_.press_sensor_state().resize(SENSOR_MAX);
+  rightHand_cmd_.motor_cmd().resize(MOTOR_MAX);
 }
 
 void UnitreeG1Backend::waitForLowState() {

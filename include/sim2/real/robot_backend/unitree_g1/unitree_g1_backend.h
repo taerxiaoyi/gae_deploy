@@ -9,6 +9,10 @@ public:
                      const std::string& net_interface,
                      const std::string& hands_type);
     void initChannel() override;
+    void shutdownMotionService();
+    void initRobotIO();
+    void initHgChannels();
+    void initDex3Hands();
     void waitForLowState() override;
     void LowStateHgHandler(const void *message);
     bool isConnected() const override;

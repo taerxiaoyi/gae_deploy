@@ -87,7 +87,7 @@ done
 
 echo
 echo \"程序已退出（状态码 \$?），按回车关闭...\"
-# read
+read
 '"
 fi
 

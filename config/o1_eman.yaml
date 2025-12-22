@@ -61,7 +61,7 @@ obs_scale_projected_gravity_b: 1.0
 obs_scale_root_ang_vel_b: 0.25
 obs_scale_joint_pos: 1.0
 obs_scale_joint_vel: 0.05
-obs_scale_action: 1.0
+obs_scale_action: 0.25 # 1.0 # note: 1222 after 0.25; before 1.0
 obs_scale_cmd: [2.0, 2.0, 0.25]
 
 max_cmd: [0.8, 0.5, 1.57]
