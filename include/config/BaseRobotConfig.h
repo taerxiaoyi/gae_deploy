@@ -45,7 +45,8 @@ public:
     float dof_pos_scale;
     float dof_vel_scale;
     float action_scale;
-    
+    float obs_scale_action;
+
     std::string xml_path;
     std::string xml_with_hand_path;
     std::string robot_name;

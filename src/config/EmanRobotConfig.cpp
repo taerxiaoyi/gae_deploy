@@ -100,6 +100,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     dof_pos_scale = root_["obs_scale_joint_pos"].as<float>();
     dof_vel_scale = root_["obs_scale_joint_vel"].as<float>();
     action_scale  = root_["action_scale"].as<float>();
+    obs_scale_action  = root_["obs_scale_action"].as<float>();
 
     // ========== 路径信息 ==========
     xml_path = getPath(root_["xml_path"].as<std::string>());

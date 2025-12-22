@@ -65,7 +65,7 @@ obs_scale_projected_gravity_b: 1.0
 obs_scale_root_ang_vel_b: 0.25
 obs_scale_joint_pos: 1.0
 obs_scale_joint_vel: 0.05
-obs_scale_action: 1.0
+obs_scale_action: 0.25
 obs_scale_cmd: [2.0, 2.0, 0.25]
 
 max_cmd: [0.8, 0.5, 1.57]
@@ -101,7 +101,8 @@ print_interval: 300
 
 domain_id: 0
 mocap_domain_id: 1
-mocap_ue5_topic: WR/MocapUEMsg
+# mocap_ue5_topic: WR/MocapUEMsg
+mocap_ue5_topic: MocapUE5G115Topic
 gamepad_type: unitree
 task_registers:
     # - task: CmdTask

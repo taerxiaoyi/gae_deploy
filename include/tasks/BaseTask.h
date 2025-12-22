@@ -12,6 +12,8 @@
 #include "utility/logger.h"
 #include "utility/tools.h"
 #include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "inference_engine/BasePolicyInferenceEngine.h"
+#include "inference_engine/PolicyInferenceEngineFactory.h"
 
 // #include "inference_engine/BasePolicyInferenceEngine.h"
 

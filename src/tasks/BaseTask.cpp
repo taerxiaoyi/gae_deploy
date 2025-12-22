@@ -1,7 +1,5 @@
 // tasks/BaseTask.cpp
 #include "tasks/BaseTask.h"
-#include "inference_engine/BasePolicyInferenceEngine.h"
-#include "inference_engine/PolicyInferenceEngineFactory.h"
 
 BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                    std::shared_ptr<const BaseTaskCfg> task_cfg, 
@@ -45,15 +43,15 @@ void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
   Eigen::Vector3f root_ang_vel_b = raw_obs.root_ang_vel * cfg_->ang_vel_scale;
   Eigen::VectorXf joint_pos = (raw_obs.joint_pos - cfg_->default_angles) * cfg_->dof_pos_scale;
   Eigen::VectorXf joint_vel = raw_obs.joint_vel * cfg_->dof_vel_scale;
-  Eigen::VectorXf last_action = actionPrev * cfg_->action_scale;
+  Eigen::VectorXf last_action_scaled = actionPrev * cfg_->obs_scale_action;
   // Eigen::Vector3f cmd = raw_obs.targetCMD.cwiseProduct(cfg_->cmd_scale);
 
   observation.segment(0, 3)                  = projected_gravity_b;
   observation.segment(3, 3)                  = root_ang_vel_b;
   observation.segment(6, acDim)              = joint_pos(cfg_->env2actor);
   observation.segment(6 + acDim, acDim)      = joint_vel(cfg_->env2actor);
-  if (is_warm_up == 1) observation.segment(6 + 2 * acDim, acDim)  = (joint_pos(cfg_->env2actor) - cfg_->default_angles) / cfg_->action_scale;
-  else observation.segment(6 + 2 * acDim, acDim)  = actionPrev;
+  if (is_warm_up == 1) observation.segment(6 + 2 * acDim, acDim)  = (joint_pos(cfg_->env2actor) - cfg_->default_angles) / cfg_->obs_scale_action;
+  else observation.segment(6 + 2 * acDim, acDim)  = last_action_scaled;
   // observation.segment(6 + 3 * acDim, 3)      = cmd;
 }
 
