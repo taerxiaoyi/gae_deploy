@@ -104,6 +104,7 @@ void WlrobotO1Backend::LowStateHgHandler(const void *message) {
   }
   
   CustomTypes::RobotBackendRawState raw_state;
+  raw_state =  CustomTypes::RobotBackendRawState(jointDim_);
   raw_state.tick = msg.sequences();
 
   raw_state.root_quat << msg.imu_state().quaternion()[0],
@@ -114,9 +115,7 @@ void WlrobotO1Backend::LowStateHgHandler(const void *message) {
   raw_state.root_ang_vel << msg.imu_state().gyroscope()[0],
                 msg.imu_state().gyroscope()[1],
                 msg.imu_state().gyroscope()[2];
-                
-  raw_state.joint_pos.resize(jointDim_);
-  raw_state.joint_vel.resize(jointDim_);  
+
   for (int i = 0; i < jointDim_; ++i) {
     raw_state.joint_pos[i] = msg.motor_state()[i].q();
     raw_state.joint_vel[i] = msg.motor_state()[i].dq();
@@ -161,4 +160,62 @@ void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
 bool WlrobotO1Backend::isConnected() const{
   auto last = last_msg_time_ns_.load(std::memory_order_relaxed);
   return checkTimeout(last, std::chrono::milliseconds(1000));
+}
+
+void WlrobotO1Backend::initSimulateChannel(){
+  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
+  raw_action_buffer_.SetData(CustomTypes::RobotBackendAction(jointDim_, handsDim_));
+  lowstate_publisher_ = std::make_unique<ChannelPublisher<LowState_>>(cfg_->lowstate_topic);
+  lowstate_publisher_->InitChannel();
+
+  // create subscriber
+  lowcmd_subscriber_ = std::make_unique<ChannelSubscriber<LowCmd_>>(cfg_->lowcmd_topic);
+  lowcmd_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->LowCmdHgHandler(message);
+    }, 1
+  );
+}
+
+void WlrobotO1Backend::LowCmdHgHandler(const void *message) {
+  const LowCmd_& msg = *(const LowCmd_ *)message;
+  
+  CustomTypes::RobotBackendAction raw_action;
+  raw_action = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
+  for (int i = 0; i < jointDim_; ++i) {
+    raw_action.joint_pos[i] = msg.motor_cmd()[i].q();
+    raw_action.joint_vel[i] = msg.motor_cmd()[i].dq();
+    raw_action.kp[i]        = msg.motor_cmd()[i].kp();
+    raw_action.kd[i]        = msg.motor_cmd()[i].kd();
+    raw_action.torque[i]    = msg.motor_cmd()[i].tau();
+  }
+
+  raw_action_buffer_.SetData(raw_action);
+}
+
+bool WlrobotO1Backend::getRawAction(CustomTypes::RobotBackendAction& out){
+  out = raw_action_buffer_.GetCopy();
+  return true;
+}
+
+void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& raw_state) {
+  LowState_ dds_low_state{};
+  dds_low_state.sequences() = raw_state.tick;
+
+  dds_low_state.imu_state().rpy()[0] = raw_state.root_ang_vel[0];
+  dds_low_state.imu_state().rpy()[1] = raw_state.root_ang_vel[1];
+  dds_low_state.imu_state().rpy()[2] = raw_state.root_ang_vel[2];
+
+  dds_low_state.imu_state().quaternion()[0] = raw_state.root_quat[0];
+  dds_low_state.imu_state().quaternion()[1] = raw_state.root_quat[1];
+  dds_low_state.imu_state().quaternion()[2] = raw_state.root_quat[2];
+  dds_low_state.imu_state().quaternion()[3] = raw_state.root_quat[3];
+
+  for (int i = 0; i < jointDim_; ++i) {
+    dds_low_state.motor_state()[i].q()  = raw_state.joint_pos[i];
+    dds_low_state.motor_state()[i].dq() = raw_state.joint_vel[i];
+  }
+
+  // dds_low_state.crc() = unitree_tools::Crc32Core((uint32_t *)&dds_low_state,(sizeof(dds_low_state) >> 2) - 1);
+  lowstate_publisher_->Write(dds_low_state);
 }

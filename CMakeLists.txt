@@ -188,7 +188,7 @@ add_policy_exec(switch_model exec/)
 
 add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEMsg exec/test/)
-# add_policy_exec(publisher_WebCmdsMsg exec/test/)
+add_policy_exec(publisher_WebCmdsMsg exec/test/)
 # add_policy_exec(publisher_ModelSwitchMsg exec/test/)
 # add_policy_exec(subscriber_WebCmdsMsg exec/test/)
 # add_policy_exec(subscriber_ModelSwitchMsg exec/test/)
@@ -201,7 +201,7 @@ if(USE_BODYPOSE)
 endif()
 
 if (USE_GLFW AND USE_MUJOCO)
-    # add_policy_exec(simulate_robot exec/test/)
+    add_policy_exec(simulate_robot exec/test/)
     add_policy_exec(check_robot_status exec/test/)
 endif()
 

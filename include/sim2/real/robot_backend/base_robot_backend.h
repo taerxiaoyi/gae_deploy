@@ -33,6 +33,11 @@ public:
   virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}
   virtual void sendAction(const CustomTypes::RobotBackendAction& action) = 0;
   
+  // for simulate robot
+  virtual void initSimulateChannel() {};
+  virtual bool getRawAction(CustomTypes::RobotBackendAction& out) = 0;
+  virtual void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) = 0;
+
 protected:
   float control_dt_;
   int jointDim_, handsDim_;

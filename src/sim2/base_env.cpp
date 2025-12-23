@@ -1,15 +1,10 @@
-// ===== src/sim2/BaseEnv.cpp =====
+// ===== src/sim2/base_env.cpp =====
 #include "sim2/base_env.h"
 
 BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
                  const std::string& hands_type,
                  std::shared_ptr<StateMachine> state_machine)
-    :cfg_(cfg),
-     hands_type_(hands_type),
-     robotName_(cfg->robot_name),
-     jointDim_(cfg_->num_actions),
-     handsDim_(cfg->hand_map.at(hands_type).hands_num),
-     control_dt_(cfg->getPolicyDt()),
+    : BaseEnvAttribute(cfg, hands_type),
      state_machine_(state_machine),
      jointCMDBufferPtr_(state_machine->getJointCMDBufferPtr()),
      robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
@@ -24,59 +19,15 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
 }
 
 void BaseEnv::initWorld() {
-    actuatorDim_ = jointDim_ + handsDim_; 
-    gcDim_ = actuatorDim_ + 7;
-    gvDim_ = actuatorDim_ + 6;
-
-    // 加载手部控制配置
-    const auto& hand_cfg = cfg_->hand_map.at(hands_type_);
-    left_hand_num_dof_   = hand_cfg.left_hand_num_dof;
-    right_hand_num_dof_  = hand_cfg.right_hand_num_dof;
-    joint_concat_index_  = hand_cfg.joint_concat_index;
-    joint_split_index_   = hand_cfg.joint_split_index;
-
-    // print info
-    DBG_INFO("[BaseEnv.initWorld] Robot name: " << robotName_);
-    DBG_INFO("[BaseEnv.initWorld] GC (qpos) Dim: " << gcDim_);
-    DBG_INFO("[BaseEnv.initWorld] GV (qvel) Dim: " << gvDim_);
-    DBG_INFO("[BaseEnv.initWorld] Actuator Dim: " << actuatorDim_);
-    DBG_INFO("[BaseEnv.initWorld] Joint Dim: " << jointDim_ << ", Hands Dim: " << handsDim_);
-    DBG_INFO("[BaseEnv.initWorld] Hands type: " << hands_type_);
-    
+    BaseEnvAttribute::computeModelDimensions();
+    BaseEnvAttribute::loadHandsConfig();
+    BaseEnvAttribute::printConfingInfo();
     initState();
 }
 
 void BaseEnv::initState() {
-    // ① 机器人状态变量
-    gc_.setZero(gcDim_);                //  当前 generalized coordinate（广义坐标，位置）
-    gv_.setZero(gvDim_);                //  当前 generalized velocity（广义速度）
-    joint_torques_.setZero(actuatorDim_);  //  当前 tau
-    
-    // ② 控制增益 P and D Gain
-    jointPGain      = cfg_->kP;
-    leftHandPGain   = cfg_->hand_map.at(hands_type_).kp_left;
-    rightHandPGain  = cfg_->hand_map.at(hands_type_).kp_right;
-    handsPGain.resize(handsDim_);
-    handsPGain << leftHandPGain, rightHandPGain;
-    Eigen::VectorXf raw_kp(jointPGain.size() + leftHandPGain.size() + rightHandPGain.size());
-    raw_kp << jointPGain, leftHandPGain, rightHandPGain;
-    fullPGain = tools::resolveCompatibilityConcat(raw_kp, joint_concat_index_);
-    
-    jointDGain      = cfg_->kD;
-    leftHandDGain   = cfg_->hand_map.at(hands_type_).kd_left;
-    rightHandDGain  = cfg_->hand_map.at(hands_type_).kd_right;
-    handsDGain.resize(handsDim_);
-    handsDGain << leftHandDGain, rightHandDGain;
-    Eigen::VectorXf raw_kd(jointDGain.size() + leftHandDGain.size() + rightHandDGain.size());
-    raw_kd << jointDGain, leftHandDGain, rightHandDGain;
-    fullDGain = tools::resolveCompatibilityConcat(raw_kd, joint_concat_index_);
-
-    // ③ 动作目标
-    pTarget.setZero(actuatorDim_); // desired position（用于位置控制）
-    vTarget.setZero(actuatorDim_); // desired velocity（用于速度控制）
-
-    // ④ 力矩命令
-    tauCmd.setZero(actuatorDim_); //	最终输出的控制力矩（全体）
+    BaseEnvAttribute::setZeroState();
+    BaseEnvAttribute::setPDGain();
 }
 
 void BaseEnv::warmUpOnce() {

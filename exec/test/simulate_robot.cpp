@@ -1,64 +1,196 @@
 #include <memory>
 #include <csignal>
-#include <random>
+#include "utility/cli.h"
 #include "utility/timer.h"
-#include "utility/real/unitree_tools.h"
 #include "utility/logger.h"
+#include "utility/cxxopts.hpp"
+#include "sim2/base_env_attribute.h"
+#include "sim2/simulator/base_mujoco.h"
+#include "sim2/real/robot_backend/robot_backend_registry.h"
 
-bool stop_flag = false;
+class MujocoPublisher: public BaseMujoco, public BaseEnvAttribute{
+public:
+    MujocoPublisher(std::shared_ptr<BaseRobotConfig> cfg,
+                    const std::string& hands_type)
+        : BaseMujoco(),
+          BaseEnvAttribute(cfg, hands_type)
+    {
+        initWorld();
+        initState();
+        initPublisher();
+    }
 
-void handle_sigint(int) {
-    FRC_INFO("Shutting down simulate_robot...");
-    stop_flag = true;
-}
+    void initWorld() {
+        const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
+        BaseMujoco::loadXMLFile(xml_path);
+        BaseMujoco::setSimulationTimestep(simulation_dt_);
+        
+        BaseEnvAttribute::computeModelDimensions();
+        BaseEnvAttribute::loadHandsConfig();
+        BaseEnvAttribute::printConfingInfo();
+    }
 
+    void initState() {
+        BaseEnvAttribute::setZeroState();
+        BaseEnvAttribute::setPDGain();
+    }
+
+    void initPublisher() {
+        robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
+        robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
+        robot_backend_           = RobotBackendRegistry::instance().create(robotName_, cfg_, "eth0", hands_type_);
+        robot_backend_->initSimulateChannel();
+    }
+
+    void renderLoop() {
+        BaseMujoco::launchViewer();
+        
+        RateLimiter renderTimer(1.0 / control_dt_, "mujoco render loop", false);
+        while (BaseMujoco::isViewerRunning()) {
+            integrate();  
+            simulatePublisher();
+            BaseMujoco::renderFrame();
+            renderTimer.wait();
+        }
+    }
+    
+    void integrate() {
+        if(!robot_backend_->getRawAction(robot_backend_action_)) return;
+        FRC_INFO(robot_backend_action_.kd.transpose());
+
+        pTarget     = robot_backend_action_.joint_pos;
+        vTarget     = robot_backend_action_.joint_vel;
+        jointPGain  = robot_backend_action_.kp;
+        jointDGain  = robot_backend_action_.kd;
+        
+        stepSimulation(int(control_dt_ / simulation_dt_));
+    }
+
+    void computeAndApplyActuation(){
+        std::lock_guard<std::mutex> actionLock(action_lock_);
+        Eigen::VectorXf joint_pos = Eigen::Map<Eigen::VectorXd>(mj_data_->qpos + 7, actuatorDim_).cast<float>();
+        Eigen::VectorXf joint_vel = Eigen::Map<Eigen::VectorXd>(mj_data_->qvel + 6, actuatorDim_).cast<float>();
+        tauCmd = tools::pd_control(pTarget, joint_pos, jointPGain, vTarget, joint_vel, jointDGain);
+        for (int i = 0; i < actuatorDim_; ++i) mj_data_->ctrl[i] = tauCmd[i];
+    }
+
+    void simulatePublisher() {
+        updateData();
+        publishState();
+    }
+    
+    // minic real robot motor state value and order 
+    void updateData() {
+        robot_backend_raw_state_.root_quat =
+            Eigen::Vector4f(
+                mj_data_->qpos[3],
+                mj_data_->qpos[4],
+                mj_data_->qpos[5],
+                mj_data_->qpos[6]
+            );
+        robot_backend_raw_state_.root_ang_vel =
+            Eigen::Vector3f(
+                mj_data_->qvel[3],
+                mj_data_->qvel[4],
+                mj_data_->qvel[5]
+            );
+
+        robot_backend_raw_state_.joint_pos =
+            Eigen::Map<const Eigen::VectorXd>(
+                mj_data_->qpos + 7,
+                jointDim_
+            ).cast<float>();
+
+        robot_backend_raw_state_.joint_vel =
+            Eigen::Map<const Eigen::VectorXd>(
+                mj_data_->qvel + 6,
+                jointDim_
+            ).cast<float>();
+    }
+
+    void publishState() {
+        static int64_t timestamp = 1;
+        robot_backend_raw_state_.tick = timestamp;
+        robot_backend_->publishLowstate(robot_backend_raw_state_);
+        ++timestamp;
+    }
+
+private:
+    Eigen::VectorXf jointPos, jointVel;
+    
+    std::mutex state_lock_;
+    std::mutex action_lock_;
+    std::thread run_thread_;
+        
+    std::unique_ptr<BaseRobotBackend> robot_backend_;
+    CustomTypes::RobotBackendRawState robot_backend_raw_state_;
+    CustomTypes::RobotBackendAction   robot_backend_action_;
+};
 
 int main(int argc, char** argv) {
-  signal(SIGINT, handle_sigint);
-  ChannelFactory::Instance()->Init(0);
+    std::string exec_name = std::filesystem::path(argv[0]).filename().string();
 
-  auto state_pub = std::make_unique<ChannelPublisher<LowState_>>("mujoco/rt/lowcmd");
-  state_pub->InitChannel();
+    struct ProgramOptions {
+        std::string config_name;
+        std::string hands_type;
+        std::string topic_name;
+        bool headless;
+    };
+    ProgramOptions opts;
 
-  // 构造初始 LowState_
-  LowState_ fake_state;
+    try {
+        cxxopts::Options options(exec_name, "Simulate robot to publish lowstate and proceed torque");
+        options.add_options()
+            ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
+            ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
+            ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+            ("v,version", "Show version information")
+            ("h,help", "Print usage");
 
-  // IMU 数据
-  fake_state.imu_state().rpy()[0] = 0.1;
-  fake_state.imu_state().rpy()[1] = 0.2;
-  fake_state.imu_state().rpy()[2] = 0.3;
+        auto result = options.parse(argc, argv);
 
-  fake_state.imu_state().quaternion()[0] = 0.1;
-  fake_state.imu_state().quaternion()[1] = 0.2;
-  fake_state.imu_state().quaternion()[2] = 0.3;
-  fake_state.imu_state().quaternion()[3] = 0.4;
+        if (result.count("version") || result.count("v")) {
+            FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
+            return 0;
+        }
 
-  // 示例遥控器数据（按实际结构填充）
-  auto& remote = fake_state.wireless_remote();
-  // remote[0] = ...;  // 可填充 bitmap/float 数据
+        if (result.count("help") || !result.count("config")) {
+            FRC_INFO("[Main] \n" << options.help());
+            return 0;
+        }
 
-  uint64_t tick_counter = 0;
-  Timer simulateRobotTimer(0.1); // 每秒 1 次
+        // parse arguments
+        opts.config_name = result["config"].as<std::string>();
+        opts.hands_type = result["hands_type"].as<std::string>();
+        opts.topic_name = result["topic_name"].as<std::string>();
 
-  // 随机数引擎
-  std::default_random_engine rng(std::random_device{}());
-  std::uniform_real_distribution<float> pos_dist(-0.3f, 0.3f); // 位置扰动范围
-  std::uniform_real_distribution<float> vel_dist(-0.05f, 0.05f); // 速度扰动范围
-  int joint_num = 29;
+        // lowercase string args
+        cli::to_lower(opts.hands_type);
+        cli::to_lower(opts.topic_name);
 
-  while (!stop_flag) {
-    fake_state.tick() = tick_counter++;
-    for (int i = 0; i < joint_num; ++i) {
-      fake_state.motor_state().at(i).q() = pos_dist(rng);  
-      fake_state.motor_state().at(i).dq() = vel_dist(rng);  
+    } catch (const std::exception& e) {
+        FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());
+        return 1;
     }
-    fake_state.crc() = unitree_tools::Crc32Core((uint32_t*)&fake_state, (sizeof(LowState_) >> 2) - 1);     // CRC 校验
-    state_pub->Write(fake_state);
-    FRC_INFO("[simulate_robot] Publishing fake LowState_ with tick " << fake_state.tick());
-    simulateRobotTimer.wait();
-  }
 
-  return 0;
+    try {
+        auto config = tools::loadConfig(opts.config_name);
+        // change topic name according to topic name type
+        if (opts.topic_name == "rt") {
+            config->lowcmd_topic   = config->unitree_lowcmd_topic;
+            config->lowstate_topic = config->unitree_lowstate_topic;
+        } else {
+            config->lowcmd_topic   = config->mujoco_lowcmd_topic;
+            config->lowstate_topic = config->mujoco_lowstate_topic;
+        }
+    
+        MujocoPublisher publisher(config, opts.hands_type);
+        publisher.renderLoop();
+    } catch (const std::exception& e) {
+        FRC_ERROR("Exception: " << e.what());
+        return 1;
+    }
+    return 0;
 }
 
 

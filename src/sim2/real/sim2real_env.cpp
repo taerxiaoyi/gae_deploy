@@ -18,8 +18,7 @@ void Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
   robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-  // robot_backend_           = std::make_unique<RobotBackend>(cfg_, net_interface_, hands_type_);
-  robot_backend_ = RobotBackendRegistry::instance().create(robotName_, cfg_, net_interface_, hands_type_);
+  robot_backend_           = RobotBackendRegistry::instance().create(robotName_, cfg_, net_interface_, hands_type_);
   robot_backend_->initChannel();
 }
 

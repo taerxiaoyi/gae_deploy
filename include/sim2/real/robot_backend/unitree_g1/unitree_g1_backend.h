@@ -12,7 +12,7 @@ public:
     void shutdownMotionService();
     void initRobotIO();
     void initHgChannels();
-    void initHgLowstateChannels() override;
+    void initHgLowstateChannels() override; // robot sync
     void initDex3Hands();
     void waitForLowState() override;
     void LowStateHgHandler(const void *message);
@@ -22,6 +22,12 @@ public:
     void sendCmd(LowCmd_& cmd);
     void sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_);
     void sendAction(const CustomTypes::RobotBackendAction& action) override;
+    
+    // for simulate robot
+    void initSimulateChannel() override;
+    void LowCmdHgHandler(const void *message);
+    bool getRawAction(CustomTypes::RobotBackendAction& out) override;
+    void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) override;
     
 private:
     // unitree sdk
@@ -46,6 +52,11 @@ private:
     std::unique_ptr<ChannelSubscriber<HandCmd_>> rightHandstate_subscriber_;         // subscriber
 
     std::atomic<int64_t> last_msg_time_ns_{0};
+
+    // for simulate robot
+    DataBuffer<CustomTypes::RobotBackendAction> raw_action_buffer_;
+    std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             
+    std::unique_ptr<ChannelPublisher<LowState_>> lowstate_publisher_;    
 };
 
 static bool registered_g1_backend = [](){
