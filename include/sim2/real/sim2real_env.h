@@ -20,6 +20,7 @@ public:
   
   void zeroTorqueState() override;
   void moveToDefaultPos() override;
+  void moveToCrouch();
   void defaultPosState() override;
   void run() override;
   
@@ -28,6 +29,7 @@ public:
 
 private:
   std::string net_interface_;
+  mutable bool is_crouch = false;
   std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction   robot_backend_action_;

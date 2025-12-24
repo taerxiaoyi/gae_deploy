@@ -82,12 +82,13 @@ void Sim2RealEnv::zeroTorqueState() {
     robot_backend_action_.hands.torque.setZero();
   }
 
-  while (listenerPtr_ && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1) {
+  while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1 
+    && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE
+  ) {
     robot_backend_->sendAction(robot_backend_action_);
     zeroTorqueStateTimer.wait();
   }
-  robot_backend_->publishCmdsResponse(WR_GAE_WebCmds_READY_POSE);
-  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] [0x700000] predefine:start_signal_received");
 }
 
 void Sim2RealEnv::moveToDefaultPos() {
@@ -121,13 +122,46 @@ void Sim2RealEnv::moveToDefaultPos() {
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
 }
 
+void Sim2RealEnv::moveToCrouch() {
+  FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
+  Timer moveToDefaultPosTimer(control_dt_);
+
+  updateRobotState();
+  const float total_time = 1.0f;
+  int num_step = static_cast<int>(total_time / control_dt_);
+  Eigen::VectorXf init_dof_pos = robot_backend_raw_state_.joint_pos;
+
+  // move to default pos
+  for (int i = 0; i < num_step; ++i) {
+    float alpha = static_cast<float>(i + 1) / num_step;
+    robot_backend_action_.joint_pos = init_dof_pos * (1.0f - alpha) + cfg_->crouch_angles * alpha;
+    robot_backend_action_.joint_vel.setZero();
+    robot_backend_action_.kp        = jointPGain * (num_step - i - 1);
+    robot_backend_action_.kd        = jointDGain;
+    robot_backend_action_.torque.setZero();
+
+    if (handsDim_ > 0) {
+      robot_backend_action_.hands.joint_pos.setZero();
+      robot_backend_action_.hands.joint_vel.setZero();
+      robot_backend_action_.hands.kp = handsPGain;
+      robot_backend_action_.hands.kd = handsDGain;
+      robot_backend_action_.hands.torque.setZero();
+    }
+    robot_backend_->sendAction(robot_backend_action_);
+    moveToDefaultPosTimer.wait();
+  }
+  FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
+}
+
 void Sim2RealEnv::defaultPosState() {
   DBG_INFO("[Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
   Timer defaultPosStateTimer(control_dt_);
   const auto& default_joint_pos = cfg_->default_angles;
 
-  while (listenerPtr_ && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START && listenerPtr_->gamepad_.start_policy_btn.pressed != 1) {
+  while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1
+    && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START 
+  ) {
     robot_backend_action_.joint_pos = cfg_->default_angles;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain;
@@ -144,22 +178,21 @@ void Sim2RealEnv::defaultPosState() {
     warmUpOnce();
     defaultPosStateTimer.wait();
   }
-  robot_backend_->publishCmdsResponse(WR_GAE_WebCmds_FOLLOW_START);
-  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] [0x700001] predefine:button_a_received");
 }
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
-  if (listenerPtr_ && (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->gamepad_.emergency_btn.pressed == 1)) {
-    robot_backend_->publishCmdsResponse(WR_GAE_WebCmds_KILL_PROGRAM);
-    FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop!");
+  if (listenerPtr_ && (listenerPtr_->gamepad_.emergency_btn.pressed == 1 || listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM)) {
+    if (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM) is_crouch = true;
+    FRC_INFO("[Sim2RealEnv.isRunning] [0x700004] Emergency Stop!");
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;
   }
 
   // check if robot still in connection
   if(!robot_backend_->isConnected()){
-    FRC_ERROR("[Sim2RealEnv.isRunning] predefine:robot_disconnected_lowstate_timeout");
+    FRC_ERROR("[Sim2RealEnv.isRunning] [0x600011] predefine:robot_disconnected_lowstate_timeout");
     return false;
   }
   return running_;
@@ -216,6 +249,7 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
 void Sim2RealEnv::run() {
   runControlLoop();
+  if (is_crouch == true) moveToCrouch();
 }
 
 void Sim2RealEnv::setUserInputPtr(std::shared_ptr<Listener> listener){
