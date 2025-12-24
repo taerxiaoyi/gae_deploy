@@ -74,7 +74,7 @@ if (NOT USE_TORCH)
 endif()
 
 if (NOT USE_MUJOCO OR NOT USE_BODYPOSE)
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/body_pos.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/body_pose.*")
 endif()
 
 ##################### Set final SRC_FILES #####################
@@ -186,14 +186,10 @@ include(ExecutableHelpers)
 add_policy_exec(g1 exec/)
 add_policy_exec(switch_model exec/)
 
+add_policy_exec(subscriber_client exec/test/)
+add_policy_exec(publisher_client exec/test/)
 add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEMsg exec/test/)
-add_policy_exec(publisher_WebCmdsMsg exec/test/)
-# add_policy_exec(publisher_ModelSwitchMsg exec/test/)
-# add_policy_exec(subscriber_WebCmdsMsg exec/test/)
-# add_policy_exec(subscriber_ModelSwitchMsg exec/test/)
-# add_policy_exec(subscriber_InfInfoMsg exec/test/)
-# add_policy_exec(subscriber_LogGAEMsg exec/test/)
 
 if(USE_BODYPOSE)
     add_compile_definitions(USE_BODYPOSE)
