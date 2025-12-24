@@ -60,7 +60,7 @@ void BaseEnv::runControlLoop() {
             if (run_count % print_interval == 0) {
                 double avg = run_sum_us / run_count;
                 double stddev = std::sqrt(run_sum_sq_us / run_count - avg * avg);
-                FRC_INFO("[StateMachine.step] [0x700010]" << print_interval << " steps AVG: " << avg << " ms | STDDEV: " << stddev << " ms");
+                FRC_INFO("[StateMachine.step] [0x610010]" << print_interval << " steps AVG: " << avg << " ms | STDDEV: " << stddev << " ms");
                 run_sum_us = run_sum_sq_us = run_count = 0;  // reset
             }
         }

@@ -88,12 +88,12 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
 //    }
 
     if(gamepad.hold_position_mode_btn.on_press){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] [0x700002] predefine:gamepad_x_press");
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] [0x610002] predefine:gamepad_x_press");
         flags_.setZero();
     }
 
     if(gamepad.hold_position_mode_btn.on_release){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] [0x700003] predefine:gamepad_x_release");
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] [0x610003] predefine:gamepad_x_release");
         flags_.setOnes();
     }
 }
@@ -101,11 +101,11 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
 void MocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
     if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
             flags_(0) = 0.0f;
-            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] [0x700002] predefine:hold_position_active");
+            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] [0x610002] predefine:hold_position_active");
     }
     if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
             flags_(0) = 1.0f;
-            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] [0x700003] predefine:release_position_active");
+            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] [0x610003] predefine:release_position_active");
     }
 }
 

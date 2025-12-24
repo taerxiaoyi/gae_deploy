@@ -63,7 +63,7 @@ void Sim2RealEnv::updateRobotState() {
 
 void Sim2RealEnv::zeroTorqueState() {
   FRC_INFO("[Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
-  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
+  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] [0x630000] predefine:waiting_start_signal");
   Timer zeroTorqueStateTimer(control_dt_);
 
   constexpr float SAFE_KD = 1.0f;  
@@ -88,7 +88,7 @@ void Sim2RealEnv::zeroTorqueState() {
     robot_backend_->sendAction(robot_backend_action_);
     zeroTorqueStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] [0x700000] predefine:start_signal_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] [0x610000] predefine:start_signal_received");
 }
 
 void Sim2RealEnv::moveToDefaultPos() {
@@ -178,21 +178,21 @@ void Sim2RealEnv::defaultPosState() {
     warmUpOnce();
     defaultPosStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] [0x700001] predefine:button_a_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] [0x610001] predefine:button_a_received");
 }
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
   if (listenerPtr_ && (listenerPtr_->gamepad_.emergency_btn.pressed == 1 || listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM)) {
     if (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM) is_crouch = true;
-    FRC_INFO("[Sim2RealEnv.isRunning] [0x700004] Emergency Stop!");
+    FRC_INFO("[Sim2RealEnv.isRunning] [0x610004] Emergency Stop!");
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;
   }
 
   // check if robot still in connection
   if(!robot_backend_->isConnected()){
-    FRC_ERROR("[Sim2RealEnv.isRunning] [0x600011] predefine:robot_disconnected_lowstate_timeout");
+    FRC_ERROR("[Sim2RealEnv.isRunning] [0x610004] predefine:robot_disconnected_lowstate_timeout");
     return false;
   }
   return running_;

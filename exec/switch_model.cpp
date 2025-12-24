@@ -153,9 +153,9 @@ void ProcessLogLine(std::string& line) {
         static_cast<int32_t>(std::chrono::system_clock::to_time_t(
             std::chrono::system_clock::now()));
 
-    if (line.find("[0x700010]") != std::string::npos) {
+    if (line.find("[0x610010]") != std::string::npos) {
         WR_GAE_InfInfo_Msg inf_info_msg;
-        line.erase(line.find("[0x700010]"), 10);
+        line.erase(line.find("[0x610010]"), 10);
 
         std::regex rgx(
             R"(AVG:\s*([0-9.]+)\s*ms\s*\|\s*STDDEV:\s*([0-9.]+)\s*ms)");
@@ -168,34 +168,34 @@ void ProcessLogLine(std::string& line) {
         inf_info_msg.timestamp = now_ts;
         // inf_info_publisher_->Write(inf_info_msg);
 
-    } else if (line.find("[0x700000]") != std::string::npos) {
+    } else if (line.find("[0x610000]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x700000]"), 10);
+        line.erase(line.find("[0x610000]"), 10);
         msg.cmds = WR_GAE_WebCmds_READY_POSE;
         msg.timestamp = now_ts;
         // webcmds_publisher_->Write(msg);
 
-    } else if (line.find("[0x700001]") != std::string::npos) {
+    } else if (line.find("[0x610001]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x700001]"), 10);
+        line.erase(line.find("[0x610001]"), 10);
         msg.cmds = WR_GAE_WebCmds_FOLLOW_START;
         msg.timestamp = now_ts;
 
-    } else if (line.find("[0x700002]") != std::string::npos) {
+    } else if (line.find("[0x610002]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x700002]"), 10);
+        line.erase(line.find("[0x610002]"), 10);
         msg.cmds = WR_GAE_WebCmds_HOLD_POSITION;
         msg.timestamp = now_ts;
 
-    } else if (line.find("[0x700003]") != std::string::npos) {
+    } else if (line.find("[0x610003]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x700003]"), 10);
+        line.erase(line.find("[0x610003]"), 10);
         msg.cmds = WR_GAE_WebCmds_RELEASE_POSITION;
         msg.timestamp = now_ts;
 
-    } else if (line.find("[0x700004]") != std::string::npos) {
+    } else if (line.find("[0x610004]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x700004]"), 10);
+        line.erase(line.find("[0x610004]"), 10);
         msg.cmds = WR_GAE_WebCmds_KILL_PROGRAM;
         msg.timestamp = now_ts;
     }
