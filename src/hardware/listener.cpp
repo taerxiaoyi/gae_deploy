@@ -2,7 +2,7 @@
 
 Listener::Listener(std::shared_ptr<const BaseRobotConfig> cfg) {
   // create WebCommand subscriber
-  FRC_INFO("[Listener.Const] Web Command Subscriber Starting ...");
+  FRC_INFO("[Listener.Listener] Web Command Subscriber Starting ...");
   custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
   web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>>(
     "WR/WebCmds", 
@@ -58,7 +58,7 @@ void Listener::listenKeyboard() {
             key_callback_(c);
           }
         } catch (const std::exception& e) {
-          FRC_ERROR("[Listener.kbd] Exception in key callback: " << e.what());
+          FRC_ERROR("[Listener.kbd] [0x600020] Exception in key callback: " << e.what());
         }
       }
     } else {

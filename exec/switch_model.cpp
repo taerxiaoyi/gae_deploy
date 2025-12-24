@@ -15,6 +15,9 @@
 #include "utility/cxxopts.hpp"
 #include "utility/real/log_GAE.h"
 #include "tasks/utils/mocap/ModelSwitchMsg.h"
+#include "tasks/utils/mocap/InfInfoMsg.h"
+#include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "tasks/utils/mocap/FaultCodeInfoMsg.h"
 #include "utility/tools.h"
 
 #include "custom/robot/channel/channel_publisher.hpp"
@@ -27,6 +30,7 @@ std::shared_ptr<LogGAE> logGAE = nullptr;
 
 std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>> web_command_subscriber_;
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>> model_response_publisher_; 
+std::unique_ptr<custom::ChannelPublisher<WR_GAE_FaultCodeInfoMsg>> fault_code_publisher_; 
 
 bool isRunning = false;
 pid_t g1_pid = -1;
@@ -114,6 +118,95 @@ bool update_cyclone_interface() {
     return true;
 }
 
+void ProcessLogLine(std::string& line) {
+    // ========== 1. 计算日志级别 ==========
+    int level = 1;
+    if (line.find("HIGHLIGHT") != std::string::npos) level = 4;
+    else if (line.find("ERROR") != std::string::npos) {
+        level = 3;
+        // std::regex code_regex(R"(0x6000[0-9A-Fa-f]{2})");
+        // std::smatch match;
+        // if (std::regex_search(line, match, code_regex)) {
+        //     uint32_t code = std::stoul(match.str(), nullptr, 16);
+        //     WR_GAE_FaultCodeInfoMsg fault_code_msg_;
+        //     fault_code_msg_.warnlevel = "FAULT";
+        //     fault_code_msg_.code = code;
+        //     fault_code_publisher_->Write(fault_code_msg_);
+        // }
+    }
+    else if (line.find("WARN") != std::string::npos) {
+        level = 2;
+        // std::regex code_regex(R"(0x6000[0-9A-Fa-f]{2})");
+        // std::smatch match;
+        // if (std::regex_search(line, match, code_regex)) {
+        //     uint32_t code = std::stoul(match.str(), nullptr, 16);
+        //     WR_GAE_FaultCodeInfoMsg fault_code_msg_;
+        //     fault_code_msg_.warnlevel = "WARNING";
+        //     fault_code_msg_.code = code;
+        //     fault_code_publisher_->Write(fault_code_msg_);
+        // }
+    }
+    else if (line.find("INFO") != std::string::npos) level = 1;
+
+    // ========== 2. 业务消息解析 ==========
+    const auto now_ts =
+        static_cast<int32_t>(std::chrono::system_clock::to_time_t(
+            std::chrono::system_clock::now()));
+
+    if (line.find("[0x700010]") != std::string::npos) {
+        WR_GAE_InfInfo_Msg inf_info_msg;
+        line.erase(line.find("[0x700010]"), 10);
+
+        std::regex rgx(
+            R"(AVG:\s*([0-9.]+)\s*ms\s*\|\s*STDDEV:\s*([0-9.]+)\s*ms)");
+        std::smatch match;
+        if (std::regex_search(line, match, rgx) && match.size() == 3) {
+            inf_info_msg.latency = std::stod(match[1].str());
+            inf_info_msg.stddev  = std::stod(match[2].str());
+        }
+
+        inf_info_msg.timestamp = now_ts;
+        // inf_info_publisher_->Write(inf_info_msg);
+
+    } else if (line.find("[0x700000]") != std::string::npos) {
+        WR_GAE_WebCmds_Msg msg;
+        line.erase(line.find("[0x700000]"), 10);
+        msg.cmds = WR_GAE_WebCmds_READY_POSE;
+        msg.timestamp = now_ts;
+        // webcmds_publisher_->Write(msg);
+
+    } else if (line.find("[0x700001]") != std::string::npos) {
+        WR_GAE_WebCmds_Msg msg;
+        line.erase(line.find("[0x700001]"), 10);
+        msg.cmds = WR_GAE_WebCmds_FOLLOW_START;
+        msg.timestamp = now_ts;
+
+    } else if (line.find("[0x700002]") != std::string::npos) {
+        WR_GAE_WebCmds_Msg msg;
+        line.erase(line.find("[0x700002]"), 10);
+        msg.cmds = WR_GAE_WebCmds_HOLD_POSITION;
+        msg.timestamp = now_ts;
+
+    } else if (line.find("[0x700003]") != std::string::npos) {
+        WR_GAE_WebCmds_Msg msg;
+        line.erase(line.find("[0x700003]"), 10);
+        msg.cmds = WR_GAE_WebCmds_RELEASE_POSITION;
+        msg.timestamp = now_ts;
+
+    } else if (line.find("[0x700004]") != std::string::npos) {
+        WR_GAE_WebCmds_Msg msg;
+        line.erase(line.find("[0x700004]"), 10);
+        msg.cmds = WR_GAE_WebCmds_KILL_PROGRAM;
+        msg.timestamp = now_ts;
+    }
+
+    // ========== 3. 日志输出 ==========
+    logGAE->publisher(line, level);
+    std::cout << line << std::endl;
+
+    line.clear();
+}
+
 void StartProcess() {
     if (isRunning) return;
 
@@ -169,22 +262,7 @@ void StartProcess() {
             if (n <= 0) break;
             for (ssize_t i = 0; i < n; i++) {
                 if (buffer[i] == '\n') {
-                    if (line.find("H0007") != std::string::npos) {
-                        FRC_ERROR("[switch_model.StartProcess] License key not detected, please insert the authorized device.");
-                        FRC_ERROR("[switch_model.StartProcess] Insert the key and retry (Ctrl+C to terminate).");
-                        logGAE->publisher("[switch_model.StartProcess] License key not detected, please insert the authorized device.", 3);
-                        logGAE->publisher("[switch_model.StartProcess] Insert the key and retry (Ctrl+C to terminate).", 3);
-                    } else {
-                        int level = 1;
-                        if (line.find("HIGHLIGHT") != std::string::npos) level = 4;
-                        else if (line.find("ERROR") != std::string::npos) level = 3;
-                        else if (line.find("WARN") != std::string::npos) level = 2;
-                        else if (line.find("INFO") != std::string::npos) level = 1;
-
-                        logGAE->publisher(line, level);
-                        std::cout << line << std::endl;
-                    }
-                    line.clear();
+                    ProcessLogLine(line);
                 } else {
                     line.push_back(buffer[i]);
                 }
@@ -254,6 +332,13 @@ int main(int argc, char** argv) {
     logGAE = std::make_shared<LogGAE>();
     logGAE->publisher("Program switch_model started.", 1);
     FRC_INFO("[switch_model.main] Program switch_model started ...");
+    
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
+    fault_code_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_FaultCodeInfoMsg>>(
+        "WR/FaultCodeInfo", 
+        &WR_GAE_FaultCodeInfoMsg_desc
+    );
+    fault_code_publisher_->InitChannel();
     
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     model_response_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>>(
