@@ -7,10 +7,7 @@
 #include "types/CustomTypes.h"
 #include "state_machine/StateMachine.h"
 #include "types/system_defined.h"
-#include "tasks/utils/mocap/InfInfoMsg.h"
 #include "sim2/base_env_attribute.h"
-#include <custom/robot/channel/channel_publisher.hpp>
-namespace custom = alan::robot::channel;
 
 class BaseEnv : public BaseEnvAttribute{
 public:
@@ -34,7 +31,6 @@ public:
   virtual bool isRunning() const { return running_; } // 可被 override
   void warmUpOnce(); 
   void runControlLoop(); // 公共控制主循环（供子类调用）
-  void infInfoPublish(const double &latency, const double &stddev);
 
 protected:
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
@@ -52,6 +48,4 @@ protected:
   int run_count = 0;
   double run_sum_us = 0;
   double run_sum_sq_us = 0;
-  
-  std::unique_ptr<custom::ChannelPublisher<WR_GAE_InfInfo_Msg>> infinfo_publisher_;
 };

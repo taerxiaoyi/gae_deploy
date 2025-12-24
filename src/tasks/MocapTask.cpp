@@ -10,11 +10,6 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
         task_cfg_() 
 {
     FRC_INFO("[MocapTask.Const] MocapTask Created!");
-
-    // create CmdsResponse publisher
-    custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id); 
-    cmds_response_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>>("WR/CmdsResponse", &WR_GAE_WebCmds_Msg_desc);
-    cmds_response_publisher_->InitChannel();
     
     // 1. 提取 track_keypoints 对应的下标索引
     const auto& body_names = task_cfg_.BODY_NAMES;
@@ -93,12 +88,12 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
 //    }
 
     if(gamepad.hold_position_mode_btn.on_press){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_press");
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] [0x700002] predefine:gamepad_x_press");
         flags_.setZero();
     }
 
     if(gamepad.hold_position_mode_btn.on_release){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_release");
+        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] [0x700003] predefine:gamepad_x_release");
         flags_.setOnes();
     }
 }
@@ -106,24 +101,12 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
 void MocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
     if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
             flags_(0) = 0.0f;
-            publishKeypoints(WR_GAE_WebCmds_HOLD_POSITION);
-            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] predefine:hold_position_active");
-            // FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] hold position active, The robot cannot move or turn!");
+            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] [0x700002] predefine:hold_position_active");
     }
     if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
             flags_(0) = 1.0f;
-            publishKeypoints(WR_GAE_WebCmds_RELEASE_POSITION);
-            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] predefine:release_position_active");
-            // FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] hold position deactive, The robot can move or turn!");
+            FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] [0x700003] predefine:release_position_active");
     }
-}
-
-void MocapTask::publishKeypoints(const WR_GAE_WebCmds_Type& cmds){
-    WR_GAE_WebCmds_Msg cmds_response_msg_;
-    cmds_response_msg_.cmds = cmds;
-    cmds_response_msg_.timestamp = static_cast<int32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count());
-    cmds_response_publisher_->Write(cmds_response_msg_);
 }
 
 void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
