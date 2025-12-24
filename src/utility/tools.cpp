@@ -20,11 +20,11 @@ namespace tools {
     
 #ifdef USE_MUJOCO
     void checkMujucoVersion(){
-        if (mjVERSION_HEADER != mj_version()) {  // Mujoco版本检查
-            FRC_ERROR("[checkMujucoVersion] MuJoCo header and library version mismatch!");
-            throw std::runtime_error("MuJoCo header and library version mismatch!");
+        if (mjVERSION_HEADER != mj_version()) { 
+            FRC_ERROR("[checkMujucoVersion] Headers and library have different versions!");
+            throw std::runtime_error("Headers and library have different versions!");
         }
-        FRC_INFO("[checkMujucoVersion] Using MuJoCo("<< mj_version() << ")!");
+        FRC_INFO("[checkMujucoVersion] MuJoCo version: "<< mj_versionString());
     }
 #endif
 
