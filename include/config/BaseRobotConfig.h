@@ -37,6 +37,7 @@ public:
     Eigen::VectorXf kP;
     Eigen::VectorXf kD;
     Eigen::VectorXf default_angles;
+    Eigen::VectorXf crouch_angles;
     Eigen::Vector3f cmd_init;
     Eigen::Vector3f cmd_scale;
     Eigen::Vector3f max_cmd;

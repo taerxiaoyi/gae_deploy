@@ -87,6 +87,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     // ========== 默认关节角 ==========
     const auto& angles = root_["default_joint_pos"].as<std::vector<float>>();
     default_angles = Eigen::Map<const Eigen::VectorXf>(angles.data(), angles.size());
+    const auto& angles1 = root_["crouch_joint_pos"].as<std::vector<float>>();
+    crouch_angles = Eigen::Map<const Eigen::VectorXf>(angles1.data(), angles1.size());
 
     // ========== 命令缩放与初始值 ==========
     const auto& cmd_scale_vec = root_["obs_scale_cmd"].as<std::vector<float>>();
