@@ -1,9 +1,0 @@
-module MocapUEG1Data{
-	struct MocapUEG1Msg{
-		float fps;
-		int64 timestamp;
-		float xyz[45];
-		float wxyz[60];
-		float fingers[15]; // # [1] enable; [7] left hands; [7] right hands
-	};
-};
