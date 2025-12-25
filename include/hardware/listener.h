@@ -16,6 +16,7 @@
 
 #ifdef USE_WEBCTRL
 #include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "tasks/utils/mocap/SpecCmdsMsg.h"
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
 #endif
@@ -45,13 +46,14 @@ public:
 
 #ifdef USE_WEBCTRL
   void WebCommandHandler(const WR_GAE_WebCmds_Msg& msg);
-
   // register WebCommand callback
   void setWebCommandCallback(std::function<void(const WR_GAE_WebCmds_Msg&)> cb) {
     web_command_callback_ = std::move(cb);
   }
-
   WR_GAE_WebCmds_Msg  web_command_ = {WR_GAE_WebCmds_NONE, 0};
+
+  void SpecCmdsHandler(const WR_GAE_SpecCmdsMsg& msg);
+  WR_GAE_SpecCmdsMsg  spec_cmds_ = {WR_GAE_NONE, 0};
 #endif
 
   // set gamepad type
@@ -93,6 +95,7 @@ private:
 #ifdef USE_WEBCTRL  
   std::function<void(const WR_GAE_WebCmds_Msg&)> web_command_callback_;
   std::unique_ptr<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>> web_command_subscriber_;
+  std::unique_ptr<custom::ChannelSubscriber<WR_GAE_SpecCmdsMsg>> spec_cmds_subscriber_;
 #endif
 };
 

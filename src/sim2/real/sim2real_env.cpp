@@ -195,13 +195,15 @@ bool Sim2RealEnv::isRunning() const {
   if (listenerPtr_ && (listenerPtr_->gamepad_.emergency_btn.pressed == 1 
 #ifdef USE_WEBCTRL
     || listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM
+    || listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop
 #endif
   )){
 #ifdef USE_WEBCTRL    
-    if (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM) is_crouch = true;
+    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop) is_crouch = true;
+    FRC_INFO("[Sim2RealEnv.isRunning] [0x610005] Emergency Stop! at " << run_count << " count");
+    return false;
 #endif
-    FRC_INFO("[Sim2RealEnv.isRunning] [0x610004] Emergency Stop!");
-    FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
+    FRC_INFO("[Sim2RealEnv.isRunning] [0x610004] Kill Program! at " << run_count << " count");
     return false;
   }
 

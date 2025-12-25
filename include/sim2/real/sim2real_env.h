@@ -4,6 +4,7 @@
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 #ifdef USE_WEBCTRL
 #include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "tasks/utils/mocap/SpecCmdsMsg.h"
 #endif
 
 class Sim2RealEnv : public BaseEnv {

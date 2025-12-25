@@ -17,6 +17,7 @@
 #include "tasks/utils/mocap/ModelSwitchMsg.h"
 #include "tasks/utils/mocap/InfInfoMsg.h"
 #include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "tasks/utils/mocap/SpecCmdsMsg.h"
 #include "tasks/utils/mocap/FaultCodeInfoMsg.h"
 #include "utility/tools.h"
 
@@ -32,6 +33,9 @@ std::shared_ptr<LogGAE> logGAE = nullptr;
 std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>> web_command_subscriber_;
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>> model_response_publisher_; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_FaultCodeInfoMsg>> fault_code_publisher_; 
+std::unique_ptr<custom::ChannelPublisher<WR_GAE_SpecCmdsMsg>> spec_cmds_publisher_; 
+std::unique_ptr<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>> web_cmds_publisher_; 
+std::unique_ptr<custom::ChannelPublisher<WR_GAE_InfInfo_Msg>> inf_info_publisher_; 
 
 bool isRunning = false;
 pid_t g1_pid = -1;
@@ -150,14 +154,11 @@ void ProcessLogLine(std::string& line) {
     else if (line.find("INFO") != std::string::npos) level = 1;
 
     // ========== 2. 业务消息解析 ==========
-    const auto now_ts =
-        static_cast<int32_t>(std::chrono::system_clock::to_time_t(
+    const auto now_ts = static_cast<int32_t>(std::chrono::system_clock::to_time_t(
             std::chrono::system_clock::now()));
-
     if (line.find("[0x610010]") != std::string::npos) {
         WR_GAE_InfInfo_Msg inf_info_msg;
         line.erase(line.find("[0x610010]"), 10);
-
         std::regex rgx(
             R"(AVG:\s*([0-9.]+)\s*ms\s*\|\s*STDDEV:\s*([0-9.]+)\s*ms)");
         std::smatch match;
@@ -165,46 +166,49 @@ void ProcessLogLine(std::string& line) {
             inf_info_msg.latency = std::stod(match[1].str());
             inf_info_msg.stddev  = std::stod(match[2].str());
         }
-
         inf_info_msg.timestamp = now_ts;
-        // inf_info_publisher_->Write(inf_info_msg);
-
+        inf_info_publisher_->Write(inf_info_msg);
     } else if (line.find("[0x610000]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
         line.erase(line.find("[0x610000]"), 10);
         msg.cmds = WR_GAE_WebCmds_READY_POSE;
         msg.timestamp = now_ts;
-        // webcmds_publisher_->Write(msg);
-
+        web_cmds_publisher_->Write(msg);
     } else if (line.find("[0x610001]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
         line.erase(line.find("[0x610001]"), 10);
         msg.cmds = WR_GAE_WebCmds_FOLLOW_START;
         msg.timestamp = now_ts;
-
+        web_cmds_publisher_->Write(msg);
     } else if (line.find("[0x610002]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
         line.erase(line.find("[0x610002]"), 10);
         msg.cmds = WR_GAE_WebCmds_HOLD_POSITION;
         msg.timestamp = now_ts;
-
+        web_cmds_publisher_->Write(msg);
     } else if (line.find("[0x610003]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
         line.erase(line.find("[0x610003]"), 10);
         msg.cmds = WR_GAE_WebCmds_RELEASE_POSITION;
         msg.timestamp = now_ts;
-
+        web_cmds_publisher_->Write(msg);
     } else if (line.find("[0x610004]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
         line.erase(line.find("[0x610004]"), 10);
         msg.cmds = WR_GAE_WebCmds_KILL_PROGRAM;
         msg.timestamp = now_ts;
+        web_cmds_publisher_->Write(msg);
+    } else if (line.find("[0x610005]") != std::string::npos) {
+        WR_GAE_SpecCmdsMsg msg;
+        line.erase(line.find("[0x610005]"), 10);
+        msg.cmds = WR_GAE_EStop;
+        msg.timestamp = now_ts;
+        spec_cmds_publisher_->Write(msg);
     }
 
     // ========== 3. 日志输出 ==========
     logGAE->publisher(line, level);
     std::cout << line << std::endl;
-
     line.clear();
 }
 
@@ -373,11 +377,32 @@ int main(int argc, char** argv) {
     fault_code_publisher_->InitChannel();
     
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
+    inf_info_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_InfInfo_Msg>>(
+        "WR/InfInfo", 
+        &WR_GAE_InfInfo_Msg_desc
+    );
+    inf_info_publisher_->InitChannel();
+    
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     model_response_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>>(
         "WR/ModelResponse", 
         &WR_GAE_ModelSwitch_Msg_desc
     );
     model_response_publisher_->InitChannel();
+    
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
+    spec_cmds_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_SpecCmdsMsg>>(
+        "WR/SpecCmdsResponse", 
+        &WR_GAE_SpecCmdsMsg_desc
+    );
+    spec_cmds_publisher_->InitChannel();
+    
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
+    web_cmds_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>>(
+        "WR/CmdsResponse", 
+        &WR_GAE_WebCmds_Msg_desc
+    );
+    web_cmds_publisher_->InitChannel();
 
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
