@@ -12,18 +12,19 @@
 #include "hardware/common_gamepad.h"
 #include "hardware/gampad/parse_logitech.h"
 #include "hardware/gampad/parse_unitree.h"
-
 #include "config/BaseRobotConfig.h"
+
+#ifdef USE_WEBCTRL
 #include "tasks/utils/mocap/WebCmdsMsg.h"
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
+#endif
 
 class Listener {
 public:
   Listener(std::shared_ptr<const BaseRobotConfig> cfg);
   ~Listener();
 
-  void WebCommandHandler(const WR_GAE_WebCmds_Msg& msg);
   void start();                
   void stop();                
   void join();               
@@ -42,11 +43,16 @@ public:
     gamepad_callback_ = std::move(cb);
   }
 
+#ifdef USE_WEBCTRL
+  void WebCommandHandler(const WR_GAE_WebCmds_Msg& msg);
+
   // register WebCommand callback
   void setWebCommandCallback(std::function<void(const WR_GAE_WebCmds_Msg&)> cb) {
     web_command_callback_ = std::move(cb);
   }
 
+  WR_GAE_WebCmds_Msg  web_command_ = {WR_GAE_WebCmds_NONE, 0};
+#endif
 
   // set gamepad type
   void setGamepadType(const std::string& type) {
@@ -73,8 +79,6 @@ public:
   }
   CommonGamepad gamepad_;
 
-  WR_GAE_WebCmds_Msg  web_command_ = {WR_GAE_WebCmds_NONE, 0};
-
 private:
   void listenKeyboard();  // keyboard listening loop
 
@@ -85,9 +89,11 @@ private:
   
   std::string gamepad_type_;
   std::function<void(const CommonGamepad&)> gamepad_callback_;
-  std::function<void(const WR_GAE_WebCmds_Msg&)> web_command_callback_;
 
+#ifdef USE_WEBCTRL  
+  std::function<void(const WR_GAE_WebCmds_Msg&)> web_command_callback_;
   std::unique_ptr<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>> web_command_subscriber_;
+#endif
 };
 
 

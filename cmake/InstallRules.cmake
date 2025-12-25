@@ -3,9 +3,15 @@ install(TARGETS
     g1
     publisher_MocapUEMsg
     subscriber_MocapUEMsg
-    switch_model
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+if(USE_WEBCTRL)
+    install(TARGETS
+        switch_model
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 
 ##################### Copy necessary lib dependencies #####################
 if(USE_MUJOCO)

@@ -2,8 +2,9 @@
 #pragma once
 #include "sim2/base_env.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
-
+#ifdef USE_WEBCTRL
 #include "tasks/utils/mocap/WebCmdsMsg.h"
+#endif
 
 class Sim2RealEnv : public BaseEnv {
 public:

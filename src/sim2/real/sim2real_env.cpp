@@ -83,7 +83,9 @@ void Sim2RealEnv::zeroTorqueState() {
   }
 
   while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1 
+#ifdef USE_WEBCTRL
     && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE
+#endif
   ) {
     robot_backend_->sendAction(robot_backend_action_);
     zeroTorqueStateTimer.wait();
@@ -134,7 +136,12 @@ void Sim2RealEnv::moveToCrouch() {
   // move to default pos
   for (int i = 0; i < num_step; ++i) {
     float alpha = static_cast<float>(i + 1) / num_step;
-    robot_backend_action_.joint_pos = init_dof_pos * (1.0f - alpha) + cfg_->crouch_angles * alpha;
+    robot_backend_action_.joint_pos = init_dof_pos;
+    robot_backend_action_.joint_pos[0] = init_dof_pos[0] * (1.0f - alpha) + (cfg_->crouch_angles)[0] * alpha;
+    robot_backend_action_.joint_pos[6] = init_dof_pos[6] * (1.0f - alpha) + (cfg_->crouch_angles)[6] * alpha;
+    robot_backend_action_.joint_pos[3] = init_dof_pos[3] * (1.0f - alpha) + (cfg_->crouch_angles)[3] * alpha;
+    robot_backend_action_.joint_pos[9] = init_dof_pos[9] * (1.0f - alpha) + (cfg_->crouch_angles)[9] * alpha;
+    robot_backend_action_.joint_pos[14] = init_dof_pos[14] * (1.0f - alpha) + (cfg_->crouch_angles)[14] * alpha;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain * (num_step - i - 1);
     robot_backend_action_.kd        = jointDGain;
@@ -160,7 +167,9 @@ void Sim2RealEnv::defaultPosState() {
   const auto& default_joint_pos = cfg_->default_angles;
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1
-    && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START 
+#ifdef USE_WEBCTRL
+    && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START
+#endif
   ) {
     robot_backend_action_.joint_pos = cfg_->default_angles;
     robot_backend_action_.joint_vel.setZero();
@@ -183,8 +192,14 @@ void Sim2RealEnv::defaultPosState() {
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
-  if (listenerPtr_ && (listenerPtr_->gamepad_.emergency_btn.pressed == 1 || listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM)) {
+  if (listenerPtr_ && (listenerPtr_->gamepad_.emergency_btn.pressed == 1 
+#ifdef USE_WEBCTRL
+    || listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM
+#endif
+  )){
+#ifdef USE_WEBCTRL    
     if (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM) is_crouch = true;
+#endif
     FRC_INFO("[Sim2RealEnv.isRunning] [0x610004] Emergency Stop!");
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;

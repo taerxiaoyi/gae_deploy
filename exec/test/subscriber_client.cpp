@@ -8,7 +8,6 @@
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
 
-#include "tasks/utils/mocap/BodyPoseMsg.h"
 #include "tasks/utils/mocap/InfInfoMsg.h"
 #include "tasks/utils/mocap/LogGAEMsg.h"
 #include "tasks/utils/mocap/ModelSwitchMsg.h"
@@ -21,15 +20,6 @@ namespace custom = alan::robot::channel;
 std::shared_ptr<BaseRobotConfig> cfg;
 
 /* ================= 回调函数 ================= */
-
-void PrintBodyPose(const WR_GAE_BodyPoseMsg& msg) {
-    std::cout << "====== [BodyPose] ======\n";
-    for (int i = 0; i < 45; ++i) {
-        std::cout << msg.xyz[i] << " ";
-        if ((i + 1) % 3 == 0) std::cout << "\n";
-    }
-    std::cout << "timestamp: " << msg.timestamp << "\n";
-}
 
 void PrintInfInfo(const WR_GAE_InfInfo_Msg& msg) {
     std::cout << "====== [InfInfo] ======\n";
@@ -78,11 +68,10 @@ int main(int argc, char** argv) {
 
     /* ===== 一级选择 ===== */
     std::cout << "===== Select Subscriber =====\n";
-    std::cout << "1 -> WR/BodyPose\n";
-    std::cout << "2 -> WR/InfInfo\n";
-    std::cout << "3 -> WR/LogGAE\n";
-    std::cout << "4 -> WR/ModelSwitch / ModelResponse\n";
-    std::cout << "5 -> WR/WebCmds / CmdsResponse\n";
+    std::cout << "1 -> WR/InfInfo\n";
+    std::cout << "2 -> WR/LogGAE\n";
+    std::cout << "3 -> WR/ModelSwitch / ModelResponse\n";
+    std::cout << "4 -> WR/WebCmds / CmdsResponse\n";
     std::cout << "Input: ";
 
     std::string choice;
@@ -91,15 +80,6 @@ int main(int argc, char** argv) {
     /* ===== 创建 Subscriber（一次）===== */
     if (choice == "1") {
         auto sub = std::make_unique<
-            custom::ChannelSubscriber<WR_GAE_BodyPoseMsg>>(
-            "WR/BodyPose",
-            &WR_GAE_BodyPoseMsg_desc,
-            PrintBodyPose
-        );
-        sub->InitChannel();
-    }
-    else if (choice == "2") {
-        auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_InfInfo_Msg>>(
             "WR/InfInfo",
             &WR_GAE_InfInfo_Msg_desc,
@@ -107,7 +87,7 @@ int main(int argc, char** argv) {
         );
         sub->InitChannel();
     }
-    else if (choice == "3") {
+    else if (choice == "2") {
         auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_LogGAE_Msg>>(
             "WR/LogGAE",
@@ -116,7 +96,7 @@ int main(int argc, char** argv) {
         );
         sub->InitChannel();
     }
-    else if (choice == "4") {
+    else if (choice == "3") {
         std::cout << "Select topic:\n";
         std::cout << "  0 -> WR/ModelSwitch\n";
         std::cout << "  1 -> WR/ModelResponse\n";
@@ -142,7 +122,7 @@ int main(int argc, char** argv) {
         );
         sub->InitChannel();
     }
-    else if (choice == "5") {
+    else if (choice == "4") {
         std::cout << "Select topic:\n";
         std::cout << "  0 -> WR/WebCmds\n";
         std::cout << "  1 -> WR/CmdsResponse\n";

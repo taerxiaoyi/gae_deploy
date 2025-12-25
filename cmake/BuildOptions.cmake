@@ -13,6 +13,7 @@ set(USE_ENCRYPTION OFF)
 set(USE_GLFW OFF)
 set(USE_MUJOCO OFF)
 set(USE_BODYPOSE OFF)
+set(USE_WEBCTRL ON)
 
 # ENCRYPTION switch
 option(ENCRYPTION "Enable encryption build mode" OFF)

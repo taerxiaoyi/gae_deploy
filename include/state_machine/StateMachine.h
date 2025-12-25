@@ -9,11 +9,13 @@
 #include "utility/data_buffer.h"
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
-#include "tasks/utils/mocap/WebCmdsMsg.h"
 #include "hardware/listener.h"
 #include "utility/timer.h"
 #include "utility/tools.h"
 #include "utility/logger.h"
+#ifdef USE_WEBCTRL
+#include "tasks/utils/mocap/WebCmdsMsg.h"
+#endif
 
 class StateMachine {
 public:
@@ -31,7 +33,9 @@ public:
                      
     void handleKeyboardInput(char c);
     void handleGamepadInput(const CommonGamepad& gamepad);
+#ifdef USE_WEBCTRL
     void handleWebCommandInput(const WR_GAE_WebCmds_Msg& web_command);
+#endif
     void step();
     void stepWarmUp();
     

@@ -98,6 +98,7 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
     }
 }
 
+#ifdef USE_WEBCTRL
 void MocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
     if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
             flags_(0) = 0.0f;
@@ -108,6 +109,7 @@ void MocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, Cu
             FRC_HIGHLIGHT("[MocapTask.resolveWebCommandInput] [0x610003] predefine:release_position_active");
     }
 }
+#endif
 
 void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);

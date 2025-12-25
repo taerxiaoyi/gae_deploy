@@ -25,6 +25,7 @@
 namespace custom = alan::robot::channel;
 namespace fs = std::filesystem;
 
+cxxopts::ParseResult g_result;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<LogGAE> logGAE = nullptr;
 
@@ -221,9 +222,34 @@ void StartProcess() {
     std::string build_path = script_dir.string();
     std::string cyclone_file = (script_dir / "../etc/cyclonedds.xml").string();
 
+    // ======== 从命令行参数读取 ========
+    std::string mode        = g_result["mode"].as<std::string>();
+    std::string config_name = g_result["config"].as<std::string>();
+    std::string device      = g_result["device"].as<std::string>();
+    std::string net_iface   = g_result["net"].as<std::string>();
+    std::string engine      = g_result["engine"].as<std::string>();
+    std::string precision   = g_result["precision"].as<std::string>();
+    std::string hands_type  = g_result["hands_type"].as<std::string>();
+    std::string topic_name  = g_result["topic_name"].as<std::string>();
+    std::string lang        = g_result["lang"].as<std::string>();
+
+    // ======== 拼接命令 ========
     std::string g1_cmd =
         "export CYCLONEDDS_URI=" + cyclone_file + " ; " +
-        build_path + "/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt";
+        build_path + "/g1"
+        " -m " + mode +
+        " -c " + config_name +
+        " -d " + device +
+        " --net " + net_iface +
+        " --engine " + engine +
+        " --precision " + precision +
+        " --hands_type " + hands_type +
+        " --topic_name " + topic_name +
+        " --lang " + lang;
+
+    if (g_result.count("version")) {
+        g1_cmd += " --version";
+    }
 
     if (pipe(pipe_fd) < 0) {
         perror("pipe");
@@ -312,16 +338,22 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
 int main(int argc, char** argv) {
     cxxopts::Options options("switch_model", "model switch");
     options.add_options()
-        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>()->default_value("g1_eman"))
-        ("h,help", "Print usage");
+      ("m,mode", "Mode: sim2mujoco or sim2real", cxxopts::value<std::string>()->default_value("sim2real"))
+      ("c,config", "Config name: g1_eman", cxxopts::value<std::string>()->default_value("g1_eman"))
+      ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
+      ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cpu"))
+      ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
+      ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("libtorch"))
+      ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
+      ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
+      ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+      ("l,lang", "Language: en | zh", cxxopts::value<std::string>()->default_value("en"))
+      ("v,version", "Show version information")
+      ("h,help", "Show help");
 
-    auto result = options.parse(argc, argv);
-    if (result.count("help") || !result.count("config")) {
-        std::cout << options.help() << std::endl;
-        return 0;
-    }
+    g_result = options.parse(argc, argv);
 
-    std::string config_name = result["config"].as<std::string>();
+    std::string config_name = g_result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);
 
     if (!update_cyclone_interface()) {

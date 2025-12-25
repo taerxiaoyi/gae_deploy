@@ -50,7 +50,9 @@ public:
     listener_->setGamepadType(cfg->gamepad_type);
     listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
     listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
+#ifdef USE_WEBCTRL
     listener_->setWebCommandCallback(std::bind(&StateMachine::handleWebCommandInput, state_machine_.get(), std::placeholders::_1));
+#endif
     listener_->start();
 
     hu_env_->setHeadless(headless); 

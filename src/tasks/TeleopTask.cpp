@@ -64,6 +64,7 @@ void TeleopTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::
     }
 }
 
+#ifdef USE_WEBCTRL
 void TeleopTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
     if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
         FRC_INFO("[TeleopTask.resolveWebCommandInput] hold_position on press!");
@@ -72,6 +73,7 @@ void TeleopTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, C
         FRC_INFO("[TeleopTask.resolveWebCommandInput] hold_position on release!");
     }
 }
+#endif
 
 void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);

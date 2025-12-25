@@ -11,9 +11,11 @@
 #include "hardware/listener.h"
 #include "utility/logger.h"
 #include "utility/tools.h"
-#include "tasks/utils/mocap/WebCmdsMsg.h"
 #include "inference_engine/BasePolicyInferenceEngine.h"
 #include "inference_engine/PolicyInferenceEngineFactory.h"
+#ifdef USE_WEBCTRL
+#include "tasks/utils/mocap/WebCmdsMsg.h"
+#endif
 
 // #include "inference_engine/BasePolicyInferenceEngine.h"
 
@@ -57,7 +59,9 @@ public:
     virtual void resolveObservation(const CustomTypes::RobotData& robotData);
     virtual void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) = 0;
     virtual void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) = 0;
+#ifdef USE_WEBCTRL
     virtual void resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) = 0;
+#endif    
     virtual void reset();
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);

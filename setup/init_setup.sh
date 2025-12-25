@@ -151,19 +151,19 @@ install_switch_model_service() {
   local RUN_MODEL_PATH="${SCRIPT_DIR}/bin/switch_model"
   local DDS_CFG_PATH="$SCRIPT_DIR/etc/cyclonedds.xml"
 
-  # 检查可执行文件
+  # === 若可执行文件不存在，则跳过安装 ===
   if [ ! -f "$RUN_MODEL_PATH" ]; then
-    echo "[ERROR] 找不到可执行文件: $RUN_MODEL_PATH"
-    exit 1
+    echo "[INFO] 未发现 $RUN_MODEL_PATH，跳过 $SERVICE_NAME systemd 服务安装"
+    return 0
   fi
+  # ======================================
 
-  # === 新增：检查 cyclonedds.xml 是否存在 ===
+  # 检查 cyclonedds.xml
   if [ ! -f "$DDS_CFG_PATH" ]; then
     echo "[ERROR] 找不到 DDS 配置文件: $DDS_CFG_PATH"
     echo "[ERROR] 请确保 cyclonedds.xml 放在 $SCRIPT_DIR/etc/ 下"
-    exit 1
+    return 1
   fi
-  # =========================================
 
   echo "[INFO] 创建 systemd 服务文件..."
   sudo tee "$SERVICE_FILE" > /dev/null <<EOF
@@ -174,7 +174,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=$RUN_MODEL_PATH -c g1_eman
+ExecStart=$RUN_MODEL_PATH -c g1_eman --mode sim2real --net eth0 -d cuda --engine tensorrt --hands_type box --topic_name rt --lang zh
 Restart=always
 RestartSec=2
 WorkingDirectory=$SCRIPT_DIR
@@ -190,9 +190,9 @@ EOF
   echo "[INFO] 重新加载 systemd 配置..."
   sudo systemctl daemon-reload
 
-  echo "[INFO] 启动 $SERVICE_NAME 服务..."
-  sudo systemctl enable $SERVICE_NAME
-  sudo systemctl restart $SERVICE_NAME
+  echo "[INFO] 启用并启动 $SERVICE_NAME 服务..."
+  sudo systemctl enable "$SERVICE_NAME"
+  sudo systemctl restart "$SERVICE_NAME"
 
   echo "[OK] $SERVICE_NAME systemd 服务已创建并启动"
   echo "[INFO] 查看日志: journalctl -u $SERVICE_NAME -f"

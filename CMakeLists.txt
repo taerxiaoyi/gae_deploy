@@ -75,6 +75,16 @@ endif()
 
 if (NOT USE_MUJOCO OR NOT USE_BODYPOSE)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/body_pose.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/BodyPoseMsg.*")
+endif()
+
+if (NOT USE_WEBCTRL)
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/log_GAE.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/FaultCodeInfoMsg.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/InfInfoMsg.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/LogGAEMsg.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/ModelSwitchMsg.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/WebCmdsMsg.*")
 endif()
 
 ##################### Set final SRC_FILES #####################
@@ -184,12 +194,15 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/pol
 include(ExecutableHelpers)
 
 add_policy_exec(g1 exec/)
-add_policy_exec(switch_model exec/)
-
-add_policy_exec(subscriber_client exec/test/)
-add_policy_exec(publisher_client exec/test/)
 add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEMsg exec/test/)
+
+if(USE_WEBCTRL)
+    add_compile_definitions(USE_WEBCTRL)
+    add_policy_exec(switch_model exec/)
+    add_policy_exec(subscriber_client exec/test/)
+    add_policy_exec(publisher_client exec/test/)
+endif()
 
 if(USE_BODYPOSE)
     add_compile_definitions(USE_BODYPOSE)
