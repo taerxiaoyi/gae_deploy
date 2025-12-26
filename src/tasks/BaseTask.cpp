@@ -50,8 +50,10 @@ void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
   observation.segment(3, 3)                  = root_ang_vel_b;
   observation.segment(6, acDim)              = joint_pos(cfg_->env2actor);
   observation.segment(6 + acDim, acDim)      = joint_vel(cfg_->env2actor);
-  if (is_warm_up == 1) observation.segment(6 + 2 * acDim, acDim)  = (joint_pos(cfg_->env2actor) - cfg_->default_angles) / cfg_->obs_scale_action;
+  if (is_warm_up == 1) observation.segment(6 + 2 * acDim, acDim)  = (raw_obs.joint_pos - cfg_->default_angles)(cfg_->env2actor) / cfg_->obs_scale_action;
   else observation.segment(6 + 2 * acDim, acDim)  = last_action_scaled;
+  // guoqing best config
+  // else observation.segment(6 + 2 * acDim, acDim)  = actionPrev;
   // observation.segment(6 + 3 * acDim, 3)      = cmd;
 }
 

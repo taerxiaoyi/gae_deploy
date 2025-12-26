@@ -50,7 +50,7 @@ struct MocapTaskCfg : public BaseTaskCfg {
     void load_from_json(const std::string& path) {
         std::ifstream f(path);
         if (!f.is_open()) {
-            FRC_ERROR("[MocapTaskCfg.Const] [0x600002] Failed to open JSON file: " << path);
+            FRC_ERROR("[MocapTaskCfg.Const] Failed to open JSON file: " << path);
             std::exit(1);
         }
 

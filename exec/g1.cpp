@@ -42,7 +42,7 @@ public:
 #endif
 
     if (!hu_env_) {
-      FRC_ERROR("[Controller.Const] [0x600010] Invalid or unsupported mode: " << mode);
+      FRC_ERROR("[Controller.Const] Invalid or unsupported mode: " << mode);
       throw std::runtime_error("Invalid or unsupported mode: " + mode);
     }
 
@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
 #ifdef USE_ENCRYPTION
   // check encryption
   if (!HaspWatcher::instance().start()) {
-    FRC_ERROR("[Main] [0x600001] License check failed, exiting ...");
+    FRC_ERROR("[Main] License check failed, exiting ...");
     return -1;
   }
   FRC_INFO("[Main] License OK, continue running ...");
@@ -219,12 +219,12 @@ int main(int argc, char** argv) {
     if (opts.mode == "sim2real") {
       if (opts.config_name != "g1_eman" && opts.config_name != "o1_eman") 
       {
-        FRC_ERROR("[Main] [0x600005] sim2real mode supports only: g1_eman, o1_eman");
+        FRC_ERROR("[Main] sim2real mode supports only: g1_eman, o1_eman");
         return -1;
       }
     }
   } catch (const std::exception& e) {
-    FRC_ERROR("[Main] [0x600006] [Argument Parsing Error] " << e.what());
+    FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());
     return 1;
   }
 
@@ -258,7 +258,7 @@ int main(int argc, char** argv) {
 
     close_all_threads(200);
   } catch (const std::exception& e) {
-    FRC_ERROR("[Main] [0x600004] Failed to construct Controller: " << e.what());
+    FRC_ERROR("[Main] Failed to construct Controller: " << e.what());
     return -1;
   }
   return 0;

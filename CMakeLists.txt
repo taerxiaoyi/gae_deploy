@@ -189,6 +189,14 @@ if (USE_MUJOCO)
     list(APPEND COMMON_LIBS robot_shared_mujoco)
 endif()
 
+if(USE_WEBCTRL)
+    add_compile_definitions(USE_WEBCTRL)
+endif()
+
+if(USE_BODYPOSE)
+    add_compile_definitions(USE_BODYPOSE)
+endif()
+
 ##################### Add executable files #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/policy)
 include(ExecutableHelpers)
@@ -198,20 +206,18 @@ add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEMsg exec/test/)
 
 if(USE_WEBCTRL)
-    add_compile_definitions(USE_WEBCTRL)
     add_policy_exec(switch_model exec/)
     add_policy_exec(subscriber_client exec/test/)
     add_policy_exec(publisher_client exec/test/)
 endif()
 
-if(USE_BODYPOSE)
-    add_compile_definitions(USE_BODYPOSE)
+if(USE_BODYPOSE AND USE_MUJOCO)
     add_policy_exec(subscriber_BodyPoseMsg exec/test/)
 endif()
 
 if (USE_GLFW AND USE_MUJOCO)
-    add_policy_exec(simulate_robot exec/test/)
-    add_policy_exec(check_robot_status exec/test/)
+    add_policy_exec(simulate_robot exec/robot/)
+    add_policy_exec(check_robot_status exec/robot/)
 endif()
 
 ##################### Install and CPack rules #####################

@@ -63,7 +63,7 @@ void Sim2RealEnv::updateRobotState() {
 
 void Sim2RealEnv::zeroTorqueState() {
   FRC_INFO("[Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
-  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] [0x630000] predefine:waiting_start_signal");
+  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
   Timer zeroTorqueStateTimer(control_dt_);
 
   constexpr float SAFE_KD = 1.0f;  
@@ -90,7 +90,7 @@ void Sim2RealEnv::zeroTorqueState() {
     robot_backend_->sendAction(robot_backend_action_);
     zeroTorqueStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] [0x610000] predefine:start_signal_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
 }
 
 void Sim2RealEnv::moveToDefaultPos() {
@@ -108,42 +108,6 @@ void Sim2RealEnv::moveToDefaultPos() {
     robot_backend_action_.joint_pos = init_dof_pos * (1.0f - alpha) + cfg_->default_angles * alpha;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain;
-    robot_backend_action_.kd        = jointDGain;
-    robot_backend_action_.torque.setZero();
-
-    if (handsDim_ > 0) {
-      robot_backend_action_.hands.joint_pos.setZero();
-      robot_backend_action_.hands.joint_vel.setZero();
-      robot_backend_action_.hands.kp = handsPGain;
-      robot_backend_action_.hands.kd = handsDGain;
-      robot_backend_action_.hands.torque.setZero();
-    }
-    robot_backend_->sendAction(robot_backend_action_);
-    moveToDefaultPosTimer.wait();
-  }
-  FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
-}
-
-void Sim2RealEnv::moveToCrouch() {
-  FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
-  Timer moveToDefaultPosTimer(control_dt_);
-
-  updateRobotState();
-  const float total_time = 1.0f;
-  int num_step = static_cast<int>(total_time / control_dt_);
-  Eigen::VectorXf init_dof_pos = robot_backend_raw_state_.joint_pos;
-
-  // move to default pos
-  for (int i = 0; i < num_step; ++i) {
-    float alpha = static_cast<float>(i + 1) / num_step;
-    robot_backend_action_.joint_pos = init_dof_pos;
-    robot_backend_action_.joint_pos[0] = init_dof_pos[0] * (1.0f - alpha) + (cfg_->crouch_angles)[0] * alpha;
-    robot_backend_action_.joint_pos[6] = init_dof_pos[6] * (1.0f - alpha) + (cfg_->crouch_angles)[6] * alpha;
-    robot_backend_action_.joint_pos[3] = init_dof_pos[3] * (1.0f - alpha) + (cfg_->crouch_angles)[3] * alpha;
-    robot_backend_action_.joint_pos[9] = init_dof_pos[9] * (1.0f - alpha) + (cfg_->crouch_angles)[9] * alpha;
-    robot_backend_action_.joint_pos[14] = init_dof_pos[14] * (1.0f - alpha) + (cfg_->crouch_angles)[14] * alpha;
-    robot_backend_action_.joint_vel.setZero();
-    robot_backend_action_.kp        = jointPGain * (num_step - i - 1);
     robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
 
@@ -187,29 +151,28 @@ void Sim2RealEnv::defaultPosState() {
     warmUpOnce();
     defaultPosStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] [0x610001] predefine:button_a_received");
+  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
 }
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
-  if (listenerPtr_ && (listenerPtr_->gamepad_.emergency_btn.pressed == 1 
-#ifdef USE_WEBCTRL
-    || listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM
-    || listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop
-#endif
-  )){
-#ifdef USE_WEBCTRL    
-    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop) is_crouch = true;
-    FRC_INFO("[Sim2RealEnv.isRunning] [0x610005] Emergency Stop! at " << run_count << " count");
-    return false;
-#endif
-    FRC_INFO("[Sim2RealEnv.isRunning] [0x610004] Kill Program! at " << run_count << " count");
+  if (listenerPtr_ && listenerPtr_->gamepad_.emergency_btn.pressed == 1){
+    FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;
   }
+  
+#ifdef USE_WEBCTRL
+  // emergency stop from webctrl
+  if (listenerPtr_ && ( listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop)){
+    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop) is_crouch = true;
+    FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
+    return false;
+  }
+#endif
 
   // check if robot still in connection
   if(!robot_backend_->isConnected()){
-    FRC_ERROR("[Sim2RealEnv.isRunning] [0x610004] predefine:robot_disconnected_lowstate_timeout");
+    FRC_ERROR("[Sim2RealEnv.isRunning] predefine:robot_disconnected_lowstate_timeout");
     return false;
   }
   return running_;
@@ -272,4 +235,41 @@ void Sim2RealEnv::run() {
 void Sim2RealEnv::setUserInputPtr(std::shared_ptr<Listener> listener){
   BaseEnv::setUserInputPtr(listener);
   robot_backend_->setUserInputPtr(listener);
+}
+
+void Sim2RealEnv::moveToCrouch() {
+  FRC_INFO("[Sim2RealEnv.moveToCrouch] predefine:moving_default_position");
+  Timer moveToCrouchTimer(control_dt_);
+
+  updateRobotState();
+  const float total_time = 1.0f;
+  int num_step = static_cast<int>(total_time / control_dt_);
+  Eigen::VectorXf init_dof_pos = robot_backend_raw_state_.joint_pos;
+
+  // move to crouch pos
+  for (int i = 0; i < num_step; ++i) {
+    float alpha = static_cast<float>(i + 1) / num_step;
+    robot_backend_action_.joint_pos = init_dof_pos;
+    robot_backend_action_.joint_pos[0] = init_dof_pos[0] * (1.0f - alpha) + (cfg_->crouch_angles)[0] * alpha;
+    robot_backend_action_.joint_pos[6] = init_dof_pos[6] * (1.0f - alpha) + (cfg_->crouch_angles)[6] * alpha;
+    robot_backend_action_.joint_pos[3] = init_dof_pos[3] * (1.0f - alpha) + (cfg_->crouch_angles)[3] * alpha;
+    robot_backend_action_.joint_pos[9] = init_dof_pos[9] * (1.0f - alpha) + (cfg_->crouch_angles)[9] * alpha;
+    robot_backend_action_.joint_pos[14] = init_dof_pos[14] * (1.0f - alpha) + (cfg_->crouch_angles)[14] * alpha;
+    robot_backend_action_.joint_vel.setZero();
+    robot_backend_action_.kp        = jointPGain;
+    robot_backend_action_.kd        = jointDGain;
+    robot_backend_action_.torque.setZero();
+
+    if (handsDim_ > 0) {
+      robot_backend_action_.hands.joint_pos.setZero();
+      robot_backend_action_.hands.joint_vel.setZero();
+      robot_backend_action_.hands.kp = handsPGain;
+      robot_backend_action_.hands.kd = handsDGain;
+      robot_backend_action_.hands.torque.setZero();
+    }
+    robot_backend_->sendAction(robot_backend_action_);
+    moveToCrouchTimer.wait();
+  }
+  // TODO
+  FRC_INFO("[Sim2RealEnv.moveToCrouch] Reached crouch position.");
 }
