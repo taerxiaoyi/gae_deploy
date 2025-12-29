@@ -61,7 +61,7 @@ void Sim2RealEnv::updateRobotState() {
   }
 }
 
-void Sim2RealEnv::zeroTorqueState() {
+bool Sim2RealEnv::zeroTorqueState() {
   FRC_INFO("[Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
   Timer zeroTorqueStateTimer(control_dt_);
@@ -87,13 +87,16 @@ void Sim2RealEnv::zeroTorqueState() {
     && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE
 #endif
   ) {
+    if(!isRunning()) return false;
+
     robot_backend_->sendAction(robot_backend_action_);
     zeroTorqueStateTimer.wait();
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
+  return true;
 }
 
-void Sim2RealEnv::moveToDefaultPos() {
+bool Sim2RealEnv::moveToDefaultPos() {
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
   Timer moveToDefaultPosTimer(control_dt_);
 
@@ -104,6 +107,8 @@ void Sim2RealEnv::moveToDefaultPos() {
 
   // move to default pos
   for (int i = 0; i < num_step; ++i) {
+    if(!isRunning()) return false;
+
     float alpha = static_cast<float>(i + 1) / num_step;
     robot_backend_action_.joint_pos = init_dof_pos * (1.0f - alpha) + cfg_->default_angles * alpha;
     robot_backend_action_.joint_vel.setZero();
@@ -122,9 +127,10 @@ void Sim2RealEnv::moveToDefaultPos() {
     moveToDefaultPosTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
+  return true;
 }
 
-void Sim2RealEnv::defaultPosState() {
+bool Sim2RealEnv::defaultPosState() {
   DBG_INFO("[Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
   Timer defaultPosStateTimer(control_dt_);
@@ -135,6 +141,8 @@ void Sim2RealEnv::defaultPosState() {
     && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START
 #endif
   ) {
+    if(!isRunning()) return false;
+    
     robot_backend_action_.joint_pos = cfg_->default_angles;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain;
@@ -152,6 +160,7 @@ void Sim2RealEnv::defaultPosState() {
     defaultPosStateTimer.wait();
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
+  return true;
 }
 
 bool Sim2RealEnv::isRunning() const {

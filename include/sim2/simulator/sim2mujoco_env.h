@@ -18,7 +18,7 @@ public:
   void integrate();
   void updateRobotState();
   void stop() override;
-  void moveToDefaultPos() override;
+  bool moveToDefaultPos() override;
   void computeAndApplyActuation() override;
   
   bool isRunning() const override; 

@@ -22,14 +22,14 @@
 class Controller {
 public:
   Controller(const std::string& net,
-               const std::string& mode,
-               const std::vector<std::pair<std::string, char>>& registers,
-               std::shared_ptr<BaseRobotConfig> cfg,
-               const std::string& hands_type,
-               const std::string& device,
-               bool headless,
-               const std::string& inference_engine_type,
-               const std::string& precision)
+             const std::string& mode,
+             const std::vector<std::pair<std::string, char>>& registers,
+             std::shared_ptr<BaseRobotConfig> cfg,
+             const std::string& hands_type,
+             const std::string& device,
+             bool headless,
+             const std::string& inference_engine_type,
+             const std::string& precision)
   {
     state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, hands_type, inference_engine_type, precision);
     
@@ -64,16 +64,16 @@ public:
 #endif
   }
 
-  void zero_torque_state(){
-    hu_env_->zeroTorqueState();
+  bool zero_torque_state(){
+    return hu_env_->zeroTorqueState();
   }
 
-  void move_to_default_pose(){
-    hu_env_->moveToDefaultPos();
+  bool move_to_default_pose(){
+    return hu_env_->moveToDefaultPos();
   }
 
-  void default_pos_state(){
-    hu_env_->defaultPosState();
+  bool default_pos_state(){
+    return hu_env_->defaultPosState();
   }
 
   void run(){
@@ -248,14 +248,22 @@ int main(int argc, char** argv) {
                                               opts.headless, opts.inference_engine_type, opts.precision);
                                                 
     // Enter the zero torque state, press the start key to continue executing
-    controller->zero_torque_state();
+    if(!controller->zero_torque_state()){
+      close_all_threads(200);
+      return 0;
+    }
     // Move to the default position
-    controller->move_to_default_pose();
+    if(!controller->move_to_default_pose()){
+      close_all_threads(200);
+      return 0;
+    }
     // Enter the default position state, press the A key to continue executing
-    controller->default_pos_state();
+    if(!controller->default_pos_state()){
+      close_all_threads(200);
+      return 0;
+    }
 
     controller->run();
-
     close_all_threads(200);
   } catch (const std::exception& e) {
     FRC_ERROR("[Main] Failed to construct Controller: " << e.what());

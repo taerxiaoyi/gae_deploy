@@ -101,7 +101,7 @@ void Sim2MujocoEnv::computeAndApplyActuation(){
   for (int i = 0; i < actuatorDim_; ++i) mj_data_->ctrl[i] = tauCmd[i];
 }
 
-void Sim2MujocoEnv::moveToDefaultPos() {
+bool Sim2MujocoEnv::moveToDefaultPos() {
   FRC_INFO("[Sim2MujocoEnv.moveToDefaultPos] Moving to default position ...");
 
   Eigen::Vector3f start_root_xyz(0.0f, 0.0f, 0.8f);
@@ -138,6 +138,8 @@ void Sim2MujocoEnv::moveToDefaultPos() {
 
   updateRobotState();
   FRC_INFO("[Sim2MujocoEnv.moveToDefaultPos] Default pose initialized.");
+
+  return true;
 }
 
 void Sim2MujocoEnv::setHeadless(bool headless) { 

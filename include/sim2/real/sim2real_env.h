@@ -20,12 +20,12 @@ public:
   void stop() override { running_ = false;}
   void updateRobotState();
   
-  void zeroTorqueState() override;
-  void moveToDefaultPos() override;
-  void moveToCrouch();
-  void defaultPosState() override;
+  bool zeroTorqueState() override;
+  bool moveToDefaultPos() override;
+  bool defaultPosState() override;
   void run() override;
-  
+  void moveToCrouch();
+
   bool isRunning() const override; 
   void applyAction(const jointCMD& cmd) override;  
 

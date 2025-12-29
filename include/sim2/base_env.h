@@ -23,12 +23,12 @@ public:
   virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}
 
   virtual void run() {}
-  virtual void zeroTorqueState() {}
-  virtual void moveToDefaultPos() {}
-  virtual void defaultPosState() {}
+  virtual bool zeroTorqueState() { return true; }
+  virtual bool moveToDefaultPos() { return true; }
+  virtual bool defaultPosState() { return true; }
 
   virtual void applyAction(const jointCMD& cmd) = 0;  // 子类实现控制信号的应用（sim/real）
-  virtual bool isRunning() const { return running_; } // 可被 override
+  virtual bool isRunning() const { return running_; } 
   void warmUpOnce(); 
   void runControlLoop(); // 公共控制主循环（供子类调用）
 
