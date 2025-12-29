@@ -74,7 +74,7 @@ void Listener::listenKeyboard() {
             key_callback_(c);
           }
         } catch (const std::exception& e) {
-          FRC_ERROR("[Listener.kbd] [0x600020] Exception in key callback: " << e.what());
+          FRC_ERROR("[Listener.kbd] Exception in key callback: " << e.what());
         }
       }
     } else {

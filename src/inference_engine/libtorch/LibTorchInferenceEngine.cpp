@@ -21,7 +21,7 @@ void LibTorchInferenceEngine::loadModel(){
         DBG_INFO("[LibTorchInferenceEngine.loadModel] model loaded: " << policy_path_);
         FRC_INFO("[LibTorchInferenceEngine.loadModel] predefine:model_loading_complete");
     } catch (const std::exception& e) {
-        FRC_ERROR("[LibTorchInferenceEngine.loadModel] [0x600010] Failed to load model: " << e.what());
+        FRC_ERROR("[LibTorchInferenceEngine.loadModel] Failed to load model: " << e.what());
         std::exit(EXIT_FAILURE);
     }
 }
