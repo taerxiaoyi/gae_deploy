@@ -6,12 +6,7 @@ UnitreeG1Backend::UnitreeG1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
                                    const std::string& hands_type)
     : BaseRobotBackend(cfg, net_interface, hands_type)
 {
-  last_msg_time_ns_.store(
-    std::chrono::duration_cast<std::chrono::nanoseconds>(
-      std::chrono::steady_clock::now().time_since_epoch()
-    ).count(),
-    std::memory_order_relaxed
-  );
+
 }
 
 void UnitreeG1Backend::initChannel()
@@ -49,7 +44,7 @@ void UnitreeG1Backend::initRobotIO(){
   }
 
   if(hands_type_ == "dex3"){
-   initDex3Hands();
+    initDex3Hands();
   }
 }
 
@@ -87,14 +82,6 @@ void UnitreeG1Backend::initDex3Hands(){
   rightHand_cmd_.motor_cmd().resize(MOTOR_MAX);
 }
 
-void UnitreeG1Backend::waitForLowState() {
-  FRC_INFO("[UnitreeG1Backend.waitForLowState] predefine:waiting_connect_robot");
-  while (raw_state_buffer_.GetCopy().tick == 0) {
-    std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
-  }
-  FRC_HIGHLIGHT("[UnitreeG1Backend.waitForLowState] predefine:connected_robot_success");
-} 
-
 void UnitreeG1Backend::LowStateHgHandler(const void *message) {
   const LowState_& msg = *(const LowState_ *)message;
 
@@ -106,12 +93,7 @@ void UnitreeG1Backend::LowStateHgHandler(const void *message) {
   }
   
   // update lowstate receive time
-  last_msg_time_ns_.store(
-    std::chrono::duration_cast<std::chrono::nanoseconds>(
-      std::chrono::steady_clock::now().time_since_epoch()
-    ).count(),
-    std::memory_order_relaxed
-  );
+  BaseRobotBackend::updateLastMsgTime();
 
   // update mode machine
   if (mode_machine_ != msg.mode_machine()) { 
@@ -119,7 +101,7 @@ void UnitreeG1Backend::LowStateHgHandler(const void *message) {
     mode_machine_ = msg.mode_machine(); 
   }
   
-  // update unitree gamepad
+  // update gamepad
   if (listenerPtr_) {
     listenerPtr_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
   }
@@ -143,11 +125,6 @@ void UnitreeG1Backend::LowStateHgHandler(const void *message) {
   }
 
   raw_state_buffer_.SetData(raw_state);
-}
-
-bool UnitreeG1Backend::getRawState(CustomTypes::RobotBackendRawState& out){
-  out = raw_state_buffer_.GetCopy();
-  return true;
 }
 
 void UnitreeG1Backend::sendAction(const CustomTypes::RobotBackendAction& action) {
@@ -230,11 +207,7 @@ void UnitreeG1Backend::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_
   rightHandcmd_publisher_->Write(rightHand_cmd_);
 }
 
-bool UnitreeG1Backend::isConnected() const{
-  auto last = last_msg_time_ns_.load(std::memory_order_relaxed);
-  return checkTimeout(last, std::chrono::milliseconds(1000));
-}
-
+// for check real robot status
 void UnitreeG1Backend::initHgLowstateChannels(){
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
   // create subscriber
@@ -246,6 +219,7 @@ void UnitreeG1Backend::initHgLowstateChannels(){
   );
 }
 
+// for simulate robot
 void UnitreeG1Backend::initSimulateChannel(){
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
   raw_action_buffer_.SetData(CustomTypes::RobotBackendAction(jointDim_, handsDim_));
@@ -282,11 +256,6 @@ void UnitreeG1Backend::LowCmdHgHandler(const void *message) {
   }
 
   raw_action_buffer_.SetData(raw_action);
-}
-
-bool UnitreeG1Backend::getRawAction(CustomTypes::RobotBackendAction& out){
-  out = raw_action_buffer_.GetCopy();
-  return true;
 }
 
 void UnitreeG1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& raw_state) {

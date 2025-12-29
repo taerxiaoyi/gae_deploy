@@ -11,13 +11,35 @@ BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg,
   jointDim_(cfg->num_actions),
   handsDim_(cfg->hand_map.at(hands_type).hands_num)
 {
-  
+  last_msg_time_ns_.store(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()
+    ).count(),
+    std::memory_order_relaxed
+  );
 }
 
 void BaseRobotBackend::initChannel()
 {
   initKeypointsPublisher();
 }
+
+void BaseRobotBackend::waitForLowState() {
+  FRC_INFO("[BaseRobotBackend.waitForLowState] predefine:waiting_connect_robot");
+  while (raw_state_buffer_.GetCopy().tick == 0) {
+    std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
+  }
+  FRC_HIGHLIGHT("[BaseRobotBackend.waitForLowState] predefine:connected_robot_success");
+} 
+
+void BaseRobotBackend::updateLastMsgTime() {
+  last_msg_time_ns_.store(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()
+    ).count(),
+    std::memory_order_relaxed
+  );
+} 
 
 void BaseRobotBackend::initKeypointsPublisher() 
 {
@@ -34,6 +56,16 @@ void BaseRobotBackend::publishKeypoints(const Eigen::VectorXf& keypoints)
   keypoints_publisher_->Write(keypoints_msg_);
 }
 
+bool BaseRobotBackend::getRawState(CustomTypes::RobotBackendRawState& out){
+  out = raw_state_buffer_.GetCopy();
+  return true;
+}
+
+bool BaseRobotBackend::isConnected() const{
+  auto last = last_msg_time_ns_.load(std::memory_order_relaxed);
+  return checkTimeout(last, std::chrono::milliseconds(1000));
+}
+
 bool BaseRobotBackend::checkTimeout(int64_t last_ns, std::chrono::milliseconds timeout)
 {
   const int64_t now_ns =
@@ -42,4 +74,16 @@ bool BaseRobotBackend::checkTimeout(int64_t last_ns, std::chrono::milliseconds t
     ).count();
 
   return (now_ns - last_ns) < std::chrono::duration_cast<std::chrono::nanoseconds>(timeout).count();
+}
+
+bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out){
+  out = raw_action_buffer_.GetCopy();
+  return true;
+}
+
+BaseRobotBackend::~BaseRobotBackend(){
+  if (listenerPtr_) {
+    listenerPtr_->stop();
+    listenerPtr_->join();
+  }
 }
