@@ -76,9 +76,17 @@ bool BaseRobotBackend::checkTimeout(int64_t last_ns, std::chrono::milliseconds t
   return (now_ns - last_ns) < std::chrono::duration_cast<std::chrono::nanoseconds>(timeout).count();
 }
 
+void BaseRobotBackend::setUserInputPtr(std::shared_ptr<Listener> listener){
+  listenerPtr_ = listener;
+}
+
 bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out){
   out = raw_action_buffer_.GetCopy();
   return true;
+}
+
+void BaseRobotBackend::printJoystickStatus(){
+  if (listenerPtr_) listenerPtr_->printGamepadStatus();
 }
 
 BaseRobotBackend::~BaseRobotBackend(){

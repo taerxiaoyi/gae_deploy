@@ -56,7 +56,7 @@ public:
     
     void integrate() {
         if(!robot_backend_->getRawAction(robot_backend_action_)) return;
-        FRC_INFO(robot_backend_action_.kd.transpose());
+        // FRC_INFO(robot_backend_action_.kd.transpose());
 
         pTarget     = robot_backend_action_.joint_pos;
         vTarget     = robot_backend_action_.joint_vel;

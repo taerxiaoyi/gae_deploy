@@ -79,6 +79,42 @@ public:
 
     if(gamepad_callback_) gamepad_callback_(gamepad_);
   }
+
+  void printGamepadStatus() {
+    FRC_INFO("========== Gamepad ==========");
+
+    FRC_INFO("Axis  lx:" << gamepad_.lx
+            << " ly:" << gamepad_.ly
+            << " rx:" << gamepad_.rx
+            << " ry:" << gamepad_.ry
+            << " lt:" << gamepad_.lt
+            << " rt:" << gamepad_.rt);
+
+    FRC_INFO("Buttons A:" << gamepad_.A.pressed
+            << " B:" << gamepad_.B.pressed
+            << " X:" << gamepad_.X.pressed
+            << " Y:" << gamepad_.Y.pressed);
+
+    FRC_INFO("L1:" << gamepad_.L1.pressed
+            << " R1:" << gamepad_.R1.pressed
+            << " L2btn:" << gamepad_.L2btn.pressed
+            << " R2btn:" << gamepad_.R2btn.pressed);
+
+    FRC_INFO("start:" << gamepad_.start.pressed
+            << " select:" << gamepad_.select.pressed
+            << " up:" << gamepad_.up.pressed
+            << " down:" << gamepad_.down.pressed
+            << " left:" << gamepad_.left.pressed
+            << " right:" << gamepad_.right.pressed);
+
+    FRC_INFO("emergency_btn:" << gamepad_.emergency_btn.pressed
+            << " moveto_default_pos_btn:" << gamepad_.moveto_default_pos_btn.pressed
+            << " start_policy_btn:" << gamepad_.start_policy_btn.pressed
+            << " hold_position_mode_btn:" << gamepad_.hold_position_mode_btn.pressed);
+
+    FRC_INFO("==========================================");
+  }
+
   CommonGamepad gamepad_;
 
 private:

@@ -23,13 +23,14 @@ public:
   virtual void updateLastMsgTime();
   static bool checkTimeout(int64_t last_ns, std::chrono::milliseconds timeout);
   virtual bool getRawState(CustomTypes::RobotBackendRawState& out);
-  virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}
+  virtual void setUserInputPtr(std::shared_ptr<Listener> listener);
   virtual void sendAction(const CustomTypes::RobotBackendAction& action) = 0;
   
   // for simulate robot
   virtual void initSimulateChannel() {};
   virtual bool getRawAction(CustomTypes::RobotBackendAction& out);
   virtual void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) = 0;
+  virtual void printJoystickStatus();
 
 protected:
   float control_dt_;
