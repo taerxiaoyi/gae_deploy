@@ -71,15 +71,14 @@ protected:
     virtual void resolveTaskObservation(const CustomTypes::RobotData& robotData) = 0;
 
     int obDim, acDim, outputAdditionalDim, handsDim;
-    int is_warm_up = 0;
+    int is_warm_up_ = 0;
     std::string hands_type_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
     std::shared_ptr<const BaseTaskCfg> task_cfg_;
     int counter_;
     bool start_;
 
-    Eigen::VectorXf _kP;
-    Eigen::VectorXf _kD;
+    Eigen::VectorXf kP_, kD_;
     Eigen::VectorXf observation;
     Eigen::VectorXf action, actionPrev;
     std::shared_ptr<BasePolicyInferenceEngine> engine_;

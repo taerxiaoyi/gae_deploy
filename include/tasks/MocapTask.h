@@ -1,11 +1,11 @@
 // tasks/MocapTask.h
 #pragma once
 #include <fstream>
+#include "utility/json.hpp"
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
-#include "tasks/utils/mocap/MocapMsgSubscriber.h"
-#include "utility/json.hpp"
 #include "utility/project_path_resolver.h"
+#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 
 using json = nlohmann::json;
 
@@ -132,7 +132,6 @@ private:
     std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;
 };
-
 
 // Register Task
 namespace {

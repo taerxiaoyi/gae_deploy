@@ -1,31 +1,27 @@
 #pragma once
 
-#include <vector>
 #include <array>
-#include <unordered_map>
-#include <Eigen/Dense>
+#include <vector>
 #include <memory>
 #include <thread>
 #include <chrono>
 #include <cstring>
+#include <Eigen/Dense>
 #include "dds/dds.h"
-#include "tasks/utils/mocap/MocapUEMsg.h"
-#include "tasks/utils/mocap/MocapMsg.h"
-#include "config/BaseRobotConfig.h"
 #include "utility/logger.h"
+#include "config/BaseRobotConfig.h"
+#include "tasks/utils/mocap/MocapUEMsg.h"
 #ifdef USE_ENCRYPTION
 #include "hasp_watcher.h"
 #endif
+
 class MocapMsgSubscriber {
 public:
     MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg);
     ~MocapMsgSubscriber();
-
     WR_GAE_MocapUEMsg subscribe();
-    std::unordered_map<std::string, Eigen::VectorXf> subscribeHands();
 
 private:
-    // config
     float fps_;
     int length_;
     std::shared_ptr<const BaseRobotConfig> cfg_;

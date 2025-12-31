@@ -1,11 +1,10 @@
 #include <chrono>
 #include <thread>
 #include "config/BaseRobotConfig.h"
-#include "utility/cxxopts.hpp"
-#include "tasks/utils/mocap/MocapUEMsg.h"
 #include "utility/tools.h"
 #include "utility/logger.h"
-
+#include "utility/cxxopts.hpp"
+#include "tasks/utils/mocap/MocapUEMsg.h"
 #include "custom/robot/channel/channel_publisher.hpp"
 namespace custom = alan::robot::channel;
 
@@ -25,7 +24,7 @@ int main(int argc, char** argv) {
     std::string config_name = result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);
 
-    FRC_INFO("[Publisher] Starting...\n");
+    FRC_INFO("[Main] Starting...\n");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     custom::ChannelPublisher<WR_GAE_MocapUEMsg> pub(cfg->mocap_ue5_topic, &WR_GAE_MocapUEMsg_desc);
     pub.InitChannel();
@@ -36,8 +35,7 @@ int main(int argc, char** argv) {
     // 设置基本参数
     msg.fps = 120.0f;
 
-    //大字型姿势
-    // 设置 xyz 坐标数据 (45个float)
+    // 大字型姿势
     float xyz_data[45] = {
         1.79006f, -1.17634f, 0.778978f,
         1.74387f, -1.2754f, 0.640223f,
@@ -57,7 +55,6 @@ int main(int argc, char** argv) {
     };
     memcpy(msg.xyz, xyz_data, sizeof(xyz_data));
 
-    // 设置 wxyz 四元数数据 (60个float)
     float wxyz_data[60] = {
         0.186307f, -0.0279501f, -0.0204867f, 0.98188f,
         0.0770003f, 0.0426652f, 0.073033f, 0.993437f,
@@ -77,7 +74,6 @@ int main(int argc, char** argv) {
     };
     memcpy(msg.wxyz, wxyz_data, sizeof(wxyz_data));
 
-    // 设置手指数据 (15个float)
     float fingers_data[15] = {
         1.0f, -0.42197f, 1.0472f, 0.28431f, -0.486756f,
         -0.546466f, -0.401154f, -0.328203f, -0.421188f,
@@ -86,17 +82,16 @@ int main(int argc, char** argv) {
     };
     memcpy(msg.fingers, fingers_data, sizeof(fingers_data));
     
-
     int j = 0;
     while (true)
     {   
         j++;
         msg.timestamp = j;
-        FRC_INFO("[Publisher] Sending MocapUEG1Msg frame " << j << "\n");
+        FRC_INFO("[Main] Sending MocapUEG1Msg frame " << j << "\n");
         pub.Write(msg);
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     
-    FRC_INFO("[Publisher] Done");
+    FRC_INFO("[Main] Done");
     return 0;
 }

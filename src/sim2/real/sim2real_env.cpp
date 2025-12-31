@@ -25,23 +25,23 @@ void Sim2RealEnv::initWorld() {
 void Sim2RealEnv::updateRobotState() {
   if(!robot_backend_->getRawState(robot_backend_raw_state_)) return;
 
-  Eigen::Vector3f rootPos = Eigen::Vector3f::Zero();  // currently set 0
-  Eigen::Vector3f rootVel = Eigen::Vector3f::Zero();  // currently set 0
+  Eigen::Vector3f root_pos = Eigen::Vector3f::Zero();  // currently set 0
+  Eigen::Vector3f root_vel = Eigen::Vector3f::Zero();  // currently set 0
 
   // Insert Root Pose 
-  gc_.segment(0, 3) = rootPos;
+  gc_.segment(0, 3) = root_pos;
   gc_.segment(3, 4) = robot_backend_raw_state_.root_quat;
   // Insert Root Velocity 
-  gv_.segment(0, 3) = rootVel;
+  gv_.segment(0, 3) = root_vel;
   gv_.segment(3, 3) = robot_backend_raw_state_.root_ang_vel;
 
-  // Hands State (TODO)
-  Eigen::VectorXf handsJointPos = Eigen::VectorXf::Zero(handsDim_);
-  Eigen::VectorXf handsJointVel = Eigen::VectorXf::Zero(handsDim_);
+  // Hands State (TODO) currently set 0
+  Eigen::VectorXf hands_pos = Eigen::VectorXf::Zero(handsDim_);
+  Eigen::VectorXf hands_vel = Eigen::VectorXf::Zero(handsDim_);
 
   // construct full_position and full_velocity（joint + hands）
-  Eigen::VectorXf full_position = tools::concatJointAndHand(robot_backend_raw_state_.joint_pos, handsJointPos, jointDim_, handsDim_);
-  Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, handsJointVel, jointDim_, handsDim_);
+  Eigen::VectorXf full_position = tools::concatJointAndHand(robot_backend_raw_state_.joint_pos, hands_pos, jointDim_, handsDim_);
+  Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, hands_vel, jointDim_, handsDim_);
 
   if (handsDim_ > 0) { // reorder hands position
     gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, cfg_->hand_map.at(hands_type_).joint_concat_index);
@@ -156,7 +156,7 @@ bool Sim2RealEnv::defaultPosState() {
       robot_backend_action_.hands.kd = handsDGain;
     }
     robot_backend_->sendAction(robot_backend_action_);
-    warmUpOnce();
+    BaseEnv::warmUpOnce();
     defaultPosStateTimer.wait();
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
@@ -237,7 +237,7 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 }
 
 void Sim2RealEnv::run() {
-  runControlLoop();
+  BaseEnv::runControlLoop();
   if (is_crouch == true) moveToCrouch();
 }
 

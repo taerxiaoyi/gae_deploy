@@ -95,7 +95,6 @@ private:
     json motion_lib_cache_;
 };
 
-
 // Register Task
 namespace {
 bool registered = []() {

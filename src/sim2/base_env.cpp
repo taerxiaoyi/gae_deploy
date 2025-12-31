@@ -28,9 +28,7 @@ void BaseEnv::initState() {
 
 void BaseEnv::warmUpOnce() {
     // forward policy
-    if (state_machine_) {
-        state_machine_->stepWarmUp();
-    }
+    if (state_machine_) state_machine_->stepWarmUp();
 
     // get action but not apply
     auto actionPtr = jointCMDBufferPtr_->GetData();

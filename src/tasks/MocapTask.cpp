@@ -11,8 +11,8 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 {
     FRC_INFO("[MocapTask.Const] MocapTask Created!");
     
-    // 1. 提取 track_keypoints 对应的下标索引
-    const auto& body_names = task_cfg_.BODY_NAMES;
+    // 1. get track_keypoints index
+    const auto& body_names  = task_cfg_.BODY_NAMES;
     const auto& track_names = task_cfg_.track_keypoints_names;
 
     std::vector<int> temp_indices;
@@ -24,11 +24,10 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
             throw std::runtime_error("Body name not found in BODY_NAMES: " + name);
         }
     }
-
-    // 转换为 Eigen::VectorXi
+    // convert into Eigen::VectorXi
     track_keypoints_indices_ = Eigen::Map<Eigen::VectorXi>(temp_indices.data(), static_cast<int>(temp_indices.size()));
 
-    // 2. 创建 mask_ 向量
+    // 2. create mask_ vector
     int n_bodies = static_cast<int>(body_names.size());
     mask_ = Eigen::VectorXf::Zero(n_bodies);
     for (int i = 0; i < track_keypoints_indices_.size(); ++i) {
@@ -40,6 +39,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(task_cfg_.sample_timestep_inv, task_cfg_.num_samples, cfg);
 
     // 4. used for MocapTask with hands
+    // initialize left_wrist_ids_
     std::vector<int> temp_left;
     for (const auto& name : std::vector<std::string>{
         "left_wrist_roll_link",
@@ -207,39 +207,16 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 
 CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData){
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
-    // getHandsAction(robotAction);
+    getHandsAction(robotAction);
     return robotAction;
 }
 
 CustomTypes::Action MocapTask::getHandsAction(CustomTypes::Action& robotAction) {
-    auto hands_data = mocap_receiver_->subscribeHands();
-
-    // if not has message or hands_type not equal to dex3, do not run hands logical
-    const auto& valid_flag = hands_data.at("valid");
-    if (valid_flag[0] != 1.0f || hands_type_ != "dex3") {
-        // robotAction.handsPosition.setOnes();
-        return robotAction;  
-    }
-
-    const auto& left_wrist = hands_data.at("left_wrist_joints");
-    const auto& right_wrist = hands_data.at("right_wrist_joints");
-    const auto& hands_joints = hands_data.at("hands_joints");
-
-    // 1. 写入 wrist motorPosition
-    for (int i = 0; i < left_wrist_ids_.size(); ++i) {
-        int idx = left_wrist_ids_[i];
-        robotAction.motorPosition[idx] = left_wrist[i] / task_cfg_.action_scale;
-    }
-    for (int i = 0; i < right_wrist_ids_.size(); ++i) {
-        int idx = right_wrist_ids_[i];
-        robotAction.motorPosition[idx] = right_wrist[i] / task_cfg_.action_scale;
-    }
-
-    // 2. hands_joints 是一个长度为 14 的 VectorXf，直接赋值
-    robotAction.handsPosition = hands_joints;
+    auto msg = mocap_receiver_->subscribe();
+    if (handsDim == 0 || msg.fingers[0] != 1.0f) return robotAction;
+    for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.fingers[i + 1];
     robotAction.handsVelocity.setZero();
     robotAction.handsTorque.setZero();
-
     return robotAction;
 }
 

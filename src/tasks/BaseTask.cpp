@@ -8,8 +8,8 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                    const std::string& inference_engine_type,
                    const std::string& precision)
     : cfg_(cfg), 
-      _kP(cfg->kP),
-      _kD(cfg->kD),
+      kP_(cfg->kP),
+      kD_(cfg->kD),
       handsDim(cfg->hand_map.at(hands_type).hands_num),
       hands_type_(hands_type),
       task_cfg_(task_cfg),
@@ -33,28 +33,28 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
     engine_->reset("reset_hist_buffer");
     DBG_INFO("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
   } catch (const std::exception &e) {
-      FRC_ERROR("[BaseTask.Const] Failed to create inference engine: " << e.what());
-      std::exit(EXIT_FAILURE);
+    FRC_ERROR("[BaseTask.Const] Failed to create inference engine: " << e.what());
+    std::exit(EXIT_FAILURE);
   }
 }
 
 void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
-  Eigen::Vector3f projected_gravity_b = tools::quat_rotate_inverse_on_gravity(raw_obs.root_rot * cfg_->obs_scale_projected_gravity_b);
-  Eigen::Vector3f root_ang_vel_b = raw_obs.root_ang_vel * cfg_->ang_vel_scale;
-  Eigen::VectorXf joint_pos = (raw_obs.joint_pos - cfg_->default_angles) * cfg_->dof_pos_scale;
-  Eigen::VectorXf joint_vel = raw_obs.joint_vel * cfg_->dof_vel_scale;
-  Eigen::VectorXf last_action_scaled = actionPrev * cfg_->obs_scale_action;
-  // Eigen::Vector3f cmd = raw_obs.targetCMD.cwiseProduct(cfg_->cmd_scale);
+  Eigen::Vector3f projected_gravity_b   = tools::quat_rotate_inverse_on_gravity(raw_obs.root_rot * cfg_->obs_scale_projected_gravity_b);
+  Eigen::Vector3f root_ang_vel_b        = raw_obs.root_ang_vel * cfg_->ang_vel_scale;
+  Eigen::VectorXf joint_pos             = (raw_obs.joint_pos - cfg_->default_angles) * cfg_->dof_pos_scale;
+  Eigen::VectorXf joint_vel             = raw_obs.joint_vel * cfg_->dof_vel_scale;
+  Eigen::VectorXf last_action_scaled    = actionPrev * cfg_->obs_scale_action;
+  // Eigen::Vector3f cmd                = raw_obs.targetCMD.cwiseProduct(cfg_->cmd_scale);
 
   observation.segment(0, 3)                  = projected_gravity_b;
   observation.segment(3, 3)                  = root_ang_vel_b;
   observation.segment(6, acDim)              = joint_pos(cfg_->env2actor);
   observation.segment(6 + acDim, acDim)      = joint_vel(cfg_->env2actor);
-  if (is_warm_up == 1) observation.segment(6 + 2 * acDim, acDim)  = (raw_obs.joint_pos - cfg_->default_angles)(cfg_->env2actor) / cfg_->obs_scale_action;
+  if (is_warm_up_ == 1) observation.segment(6 + 2 * acDim, acDim)  = (raw_obs.joint_pos - cfg_->default_angles)(cfg_->env2actor) / cfg_->obs_scale_action;
   else observation.segment(6 + 2 * acDim, acDim)  = last_action_scaled;
   // guoqing best config
   // else observation.segment(6 + 2 * acDim, acDim)  = actionPrev;
-  // observation.segment(6 + 3 * acDim, 3)      = cmd;
+  // observation.segment(6 + 3 * acDim, 3)           = cmd;
 }
 
 void BaseTask::resolveObservation(const CustomTypes::RobotData &raw_obs) {
@@ -84,7 +84,7 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   
   // 3. clip action
   for (int i = 0; i < action.size(); ++i) {
-    if (action[i] > task_cfg_->action_clip) action[i] = task_cfg_->action_clip;
+    if (action[i] > task_cfg_->action_clip) action[i]  = task_cfg_->action_clip;
     if (action[i] < -task_cfg_->action_clip) action[i] = -task_cfg_->action_clip;
   }
 
@@ -99,8 +99,8 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   robotAction.handsPosition.setZero();
   robotAction.handsVelocity.setZero();
   robotAction.handsTorque.setZero();
-  // robotAction.kP = _kP;
-  // robotAction.kD = _kD;
+  // robotAction.kP = kP_;
+  // robotAction.kD = kD_;
 
   // 5. save last action
   actionPrev = action;
@@ -109,9 +109,9 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
 }
 
 CustomTypes::Action BaseTask::getActionWarmUp(const CustomTypes::RobotData &robotData){
-    is_warm_up = 1;
+    is_warm_up_ = 1;
     CustomTypes::Action robotAction = getAction(robotData);
-    is_warm_up = 0;
+    is_warm_up_ = 0;
     // getHandsAction(robotAction);
     return robotAction;
 }
@@ -126,6 +126,6 @@ const Eigen::VectorXf& BaseTask::getVisualization() const{
 
 void BaseTask::reset(){
   counter_ = 0;
-  start_ = false;
+  start_   = false;
   engine_->reset("reset_hist_buffer");
 }

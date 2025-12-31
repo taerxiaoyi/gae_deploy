@@ -2,7 +2,7 @@
 
 MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg)
     : fps_(fps), length_(length), cfg_(cfg)
-{
+{   
     participant_ = dds_create_participant(cfg->mocap_domain_id, nullptr, nullptr); 
     if (participant_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] Failed to create DDS participant.");
@@ -15,12 +15,12 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS topic");
     }
 
-    // 创建 Reader 的 QoS
+    // create QoS for Reader 
     dds_qos_t* reader_qos = dds_create_qos();
     dds_qset_history(reader_qos, DDS_HISTORY_KEEP_LAST, MAX_SAMPLES);
     dds_qset_resource_limits(reader_qos, MAX_SAMPLES, DDS_LENGTH_UNLIMITED, DDS_LENGTH_UNLIMITED);
 
-    // 直接用 participant 创建 reader，并传 QoS
+    // create reader
     reader_ = dds_create_reader(participant_, topic_, reader_qos, nullptr);
     dds_delete_qos(reader_qos); 
     if (reader_ < 0) {
@@ -49,15 +49,16 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
             int ret = dds_read(reader_, samples_void, infos, MAX_SAMPLES, MAX_SAMPLES);
             if (ret > 0 && infos[ret - 1].valid_data) {
                 FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] predefine:first_mocap_data_received");
+                last_msg_  = samples[ret - 1];
+                has_msg_   = true;
+                msg_fps_   = last_msg_.fps;
+                msg_hands_ = last_msg_.fingers[0];
+                DBG_INFO("[MocapMsgSubscriber.Const] fps: " << msg_fps_ << ", use hand: " << msg_hands_);
                 break;
             }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-
-    msg_fps_ = 0;
-    msg_hands_ = 0;
-    has_msg_ = false;
  
     DBG_INFO("[MocapMsgSubscriber.Const] Initialization Done!");
 }
@@ -72,7 +73,8 @@ WR_GAE_MocapUEMsg MocapMsgSubscriber::subscribe() {
     
 // #ifdef USE_ENCRYPTION
 //     if (!HaspWatcher::instance().isLicenseValid()) {
-//         FRC_ERROR("⏸ 加密狗丢失：暂停业务逻辑...");
+//         // TODO
+//         FRC_ERROR("加密狗丢失：暂停业务逻辑...");
 //     } 
 // #endif 
 
@@ -83,6 +85,7 @@ WR_GAE_MocapUEMsg MocapMsgSubscriber::subscribe() {
         ) {
         last_msg_ = samples[ret - 1];
         has_msg_ = true;
+        msg_hands_ = last_msg_.fingers[0];
         return last_msg_;
     }
 
@@ -91,45 +94,9 @@ WR_GAE_MocapUEMsg MocapMsgSubscriber::subscribe() {
         return last_msg_;
     }
 
-    // 从未收到过数据 → 直接退出
     FRC_CRITICAL("[MocapMsgSubscriber.subscribe] No mocap data available, exiting!");
     std::exit(EXIT_FAILURE);
 }
-
-
-std::unordered_map<std::string, Eigen::VectorXf> MocapMsgSubscriber::subscribeHands() {
-    // 提前定义并初始化返回值
-    std::unordered_map<std::string, Eigen::VectorXf> result;
-    result["hands_joints"]       = Eigen::VectorXf::Zero(14);
-    result["left_wrist_joints"]  = Eigen::VectorXf::Zero(3);
-    result["right_wrist_joints"] = Eigen::VectorXf::Zero(3);
-    result["valid"]              = Eigen::VectorXf::Zero(1);  // 0 表示无效
-
-    if (!msg_hands_) {
-        return result;  // 直接返回空数据 + valid = 0
-    }
-
-    // 尝试读取数据
-    MocapMsg samples[1];
-    void* samples_void[1] = { &samples[0] };
-    dds_sample_info_t infos[1];
-
-    int ret = dds_read(reader_, samples_void, infos, 1, 1);
-    if (ret <= 0 || !infos[0].valid_data) {
-        return result;  // 无效数据，也返回 default 向量 + valid = 0
-    }
-
-    const auto& sample = samples[0];
-
-    // 读取有效数据
-    std::memcpy(result["hands_joints"].data(), sample.hands_joints, sizeof(float) * 14);
-    std::memcpy(result["left_wrist_joints"].data(), sample.left_wrist_joints, sizeof(float) * 3);
-    std::memcpy(result["right_wrist_joints"].data(), sample.right_wrist_joints, sizeof(float) * 3);
-    result["valid"] = Eigen::VectorXf::Constant(1, 1.0f);
-
-    return result;
-}
-
 
 MocapMsgSubscriber::~MocapMsgSubscriber() {
     if (reader_ > 0) dds_delete(reader_);
