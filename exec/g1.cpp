@@ -129,6 +129,8 @@ int main(int argc, char** argv) {
     std::string topic_name;
     std::string lang;  
     bool headless;
+    bool enable_log;
+    std::string log_name;
   };
   ProgramOptions opts;
 
@@ -145,6 +147,8 @@ int main(int argc, char** argv) {
       ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
       ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
       ("l,lang", "Language: en | zh", cxxopts::value<std::string>()->default_value("en"))
+      ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
+      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""))
       ("v,version", "Show version information")
       ("h,help", "Show help");
 
@@ -163,16 +167,18 @@ int main(int argc, char** argv) {
     FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
     
     // parse arguments
-    opts.mode = result["mode"].as<std::string>();
-    opts.config_name = result["config"].as<std::string>();
-    opts.headless = result["headless"].as<bool>();
-    opts.net = result["net"].as<std::string>();
-    opts.inference_engine_type = result["engine"].as<std::string>();
-    opts.precision = result["precision"].as<std::string>();
-    opts.hands_type = result["hands_type"].as<std::string>();
-    opts.device = result["device"].as<std::string>();
-    opts.topic_name = result["topic_name"].as<std::string>();
-    opts.lang = result["lang"].as<std::string>();
+    opts.mode                   = result["mode"].as<std::string>();
+    opts.config_name            = result["config"].as<std::string>();
+    opts.headless               = result["headless"].as<bool>();
+    opts.net                    = result["net"].as<std::string>();
+    opts.inference_engine_type  = result["engine"].as<std::string>();
+    opts.precision              = result["precision"].as<std::string>();
+    opts.hands_type             = result["hands_type"].as<std::string>();
+    opts.device                 = result["device"].as<std::string>();
+    opts.topic_name             = result["topic_name"].as<std::string>();
+    opts.lang                   = result["lang"].as<std::string>();
+    opts.enable_log             = result["log"].as<bool>();
+    opts.log_name             = result["log_name"].as<std::string>();
 
     // lowercase string args
     cli::to_lower(opts.mode);
@@ -241,6 +247,9 @@ int main(int argc, char** argv) {
       config->lowstate_topic = config->mujoco_lowstate_topic;
     }
     
+    if (opts.enable_log) config->enable_log = opts.enable_log;
+    if (!opts.log_name.empty()) config->log_name = opts.log_name;
+
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     

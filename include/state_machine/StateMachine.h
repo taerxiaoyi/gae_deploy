@@ -1,18 +1,17 @@
 // ===== include/state_machine/StateMachine.h =====
 #pragma once
 
+#include <thread>
+#include <chrono>
 #include <vector>
-#include <memory>
+#include <condition_variable>
 #include "config/BaseRobotConfig.h" 
 #include "types/system_defined.h"
 #include "types/CustomTypes.h"
-#include "utility/data_buffer.h"
-#include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
-#include "hardware/listener.h"
 #include "utility/timer.h"
-#include "utility/tools.h"
-#include "utility/logger.h"
+#include "utility/data_buffer.h"
+#include "utility/csv_recorder.hpp"
 #ifdef USE_WEBCTRL
 #include "tasks/utils/mocap/WebCmdsMsg.h"
 #endif
@@ -25,7 +24,8 @@ public:
                  const std::string& hands_type,
                  const std::string& inference_engine_type = "libtorch", 
                  const std::string& precision = "fp32");
-                 
+    ~StateMachine();
+
     void createTasks(const std::vector<std::pair<std::string, char>>& registers, 
                      const std::string& device, 
                      const std::string& inference_engine_type, 
@@ -38,11 +38,15 @@ public:
 #endif
     void step();
     void stepWarmUp();
-    
     void setInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener; }
-    std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return _robotStatusBuffer;}
-    std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return _jointCMDBuffer;}
+    std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return robot_status_buffer_;}
+    std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return joint_cmd_buffer_;}
     const Eigen::VectorXf& getTaskVisualization();
+
+    // log related
+    void startLog();
+    void writeLogLine();
+    void copyLogData();
     
 protected:
     void getRawObs();
@@ -52,18 +56,30 @@ protected:
     std::shared_ptr<Listener> listenerPtr_;
     std::mutex key_state_lock_;
 
-    int _jointNum;
-    int _handsNum;
+    int jointDim_, handsDim_, actuatorDim_;
     std::string hands_type_;
-    std::shared_ptr<DataBuffer<robotStatus>> _robotStatusBuffer;
-    std::shared_ptr<DataBuffer<jointCMD>> _jointCMDBuffer;
+    std::shared_ptr<DataBuffer<robotStatus>> robot_status_buffer_;
+    std::shared_ptr<DataBuffer<jointCMD>> joint_cmd_buffer_;
 
-    CustomTypes::Action robotAction;
-    CustomTypes::RobotData robotData;
+    CustomTypes::Action robot_action_;
+    CustomTypes::RobotData robot_data_;
     
     std::string current_task_;
     std::vector<std::string> task_name_list_;
     std::unordered_map<std::string, std::shared_ptr<BaseTask>> tasks_;
     std::unordered_map<std::string, char> task_key_map_;
     std::mutex task_lock_;
+
+    // log related
+    CustomTypes::RobotData log_robot_data_copy_;
+    CustomTypes::Action log_robot_action_copy_;
+    csv::Writer log_writer_;
+    std::thread log_thread_;
+    std::mutex log_lock_;
+    std::condition_variable log_cv_;
+    uint64_t log_seq_;
+    std::atomic<bool> log_running_{false};
 };
+
+
+

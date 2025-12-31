@@ -1,5 +1,4 @@
-#include <thread>
-#include <chrono>
+// ===== src/state_machine/StateMachine.cpp =====
 #include "state_machine/StateMachine.h"
 
 StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
@@ -10,19 +9,25 @@ StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg,
                            const std::string& precision)
                            : cfg_(cfg),
                            hands_type_(hands_type),
-                           _jointNum(cfg->num_actions),
-                           _handsNum(cfg->hand_map.at(hands_type).hands_num)
+                           jointDim_(cfg->num_actions),
+                           handsDim_(cfg->hand_map.at(hands_type).hands_num)
 {
-  // 1. 初始化底层设备数据结构
-  _robotStatusBuffer = std::make_shared<DataBuffer<robotStatus>>();
-  _jointCMDBuffer = std::make_shared<DataBuffer<jointCMD>>();
+  actuatorDim_ = jointDim_ + handsDim_;
+  // interface with robot
+  robot_status_buffer_     = std::make_shared<DataBuffer<robotStatus>>();
+  joint_cmd_buffer_        = std::make_shared<DataBuffer<jointCMD>>();
 
-  // 2. 初始化机器人状态和输出动作向量为零
-  robotAction = CustomTypes::zeroAction(_jointNum, _handsNum);
-  robotData = CustomTypes::zeroData(_jointNum, _handsNum);
+  // initialization
+  robot_action_            = CustomTypes::zeroAction(jointDim_, handsDim_);
+  robot_data_              = CustomTypes::zeroData(jointDim_, handsDim_);
+  log_robot_action_copy_   = CustomTypes::zeroAction(jointDim_, handsDim_);
+  log_robot_data_copy_     = CustomTypes::zeroData(jointDim_, handsDim_);
 
-  // 3. 创建任务
+  // create tasks
   createTasks(registers, device, inference_engine_type, precision);
+
+  // data recorder
+  startLog();
 }
 
 void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& registers, 
@@ -67,10 +72,88 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
   }
 }
 
+void StateMachine::startLog(){
+  if (log_running_ || !cfg_->enable_log) return;
+
+  csv::Session::init(cfg_->log_name);
+  std::vector<std::string> header{"time"};
+  header.push_back("current task");
+  for(int i=0; i<jointDim_; ++i) header.push_back("joint_pos_" + std::to_string(i));
+  for(int i=0; i<jointDim_; ++i) header.push_back("joint_vel_" + std::to_string(i));
+  for(int i=0; i<jointDim_; ++i) header.push_back("target_pos_" + std::to_string(i));
+  if(handsDim_>0){
+    for(int i=0; i<handsDim_; ++i) header.push_back("hands_pos_" + std::to_string(i));
+    for(int i=0; i<handsDim_; ++i) header.push_back("hands_vel_" + std::to_string(i));
+    for(int i=0; i<handsDim_; ++i) header.push_back("target_hands_pos_" + std::to_string(i));
+  }
+  header.insert(header.end(), {
+    "cmd_x","cmd_y","cmd_yaw",
+    "base_wx","base_wy","base_wz",
+    "q_w", "q_x", "q_y", "q_z"
+  });
+  log_writer_.openInSession("state", header);
+  log_running_ = true;
+
+  log_thread_ = std::thread([this](){
+    uint64_t last_seq = 0;
+    int flush_counter = 0;
+    std::unique_lock<std::mutex> lk(log_lock_);
+
+    while (log_running_) {
+      // wait until log_seq_ change or exit
+      log_cv_.wait(lk, [this, &last_seq]{
+        return !log_running_ || log_seq_ != last_seq;
+      });
+      if (!log_running_) break;
+
+      writeLogLine();
+      last_seq = log_seq_;
+
+      if (++flush_counter >= 100) { // batch flush
+        log_writer_.flush();
+        flush_counter = 0;
+        DBG_INFO("[StateMachine.startLog] Log flushed to file.");
+      }
+    }
+
+    log_writer_.flush();
+    log_writer_.close();
+  });
+}
+
+void StateMachine::writeLogLine(){
+  const auto& log_robot_data   = log_robot_data_copy_;
+  const auto& log_robot_action = log_robot_action_copy_;
+
+  std::vector<std::string> row;
+  if(handsDim_ > 0){
+    row.reserve(1 + 1 + jointDim_*3 + handsDim_*3 +3 + 3 + 4);
+  }else{
+    row.reserve(1 + 1 + jointDim_*3 + 3 + 3 + 4);
+  }
+  row.emplace_back(tools::now_str());
+  row.emplace_back(current_task_);
+  for(int i=0; i<jointDim_; ++i) row.emplace_back(std::to_string(log_robot_data.joint_pos[i]));
+  for(int i=0; i<jointDim_; ++i) row.emplace_back(std::to_string(log_robot_data.joint_vel[i]));
+  for(int i=0; i<jointDim_; ++i) row.emplace_back(std::to_string(log_robot_action.motorPosition[i]));
+  if(handsDim_>0){
+    for(int i=0; i<handsDim_; ++i) row.emplace_back(std::to_string(log_robot_data.hands_joint_pos[i]));
+    for(int i=0; i<handsDim_; ++i) row.emplace_back(std::to_string(log_robot_data.hands_joint_vel[i]));
+    for(int i=0; i<handsDim_; ++i) row.emplace_back(std::to_string(log_robot_action.handsPosition[i]));
+  }
+  for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.targetCMD[i]));
+  for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.root_ang_vel[i]));
+  for(int i=0; i<4; ++i) row.emplace_back(std::to_string(log_robot_data.root_rot[i]));
+  
+  log_writer_.writeRow(row);
+}
+
+
 void StateMachine::handleKeyboardInput(char c) {
   if (c == '\0') {
     return;
   }
+
   // 1. Switch to specific task by key
   for (const auto& [task_name, key] : task_key_map_) {
     if (c == key) {
@@ -110,9 +193,8 @@ void StateMachine::handleKeyboardInput(char c) {
     std::lock_guard<std::mutex> lock(task_lock_);
     FRC_INFO("[StateMachine.handleKeyboardInput] Current Task: " << current_task_);
     if(tasks_.count(current_task_)){
-      tasks_[current_task_]->resolveKeyboardInput(c, robotData);
+      tasks_[current_task_]->resolveKeyboardInput(c, robot_data_);
     }
-    
     {
       std::lock_guard<std::mutex> key_lock(key_state_lock_);
       listenerPtr_->clearKeyboardInput();
@@ -124,7 +206,7 @@ void StateMachine::handleGamepadInput(const CommonGamepad& gamepad) {
   {
     std::lock_guard<std::mutex> lock(task_lock_);
     if(tasks_.count(current_task_)){
-      tasks_[current_task_]->resolveGamepadInput(gamepad, robotData);
+      tasks_[current_task_]->resolveGamepadInput(gamepad, robot_data_);
     }
   }
 }
@@ -134,35 +216,31 @@ void StateMachine::handleWebCommandInput(const WR_GAE_WebCmds_Msg& web_command) 
   {
     std::lock_guard<std::mutex> lock(task_lock_);
     if(tasks_.count(current_task_)){
-      tasks_[current_task_]->resolveWebCommandInput(web_command, robotData);
+      tasks_[current_task_]->resolveWebCommandInput(web_command, robot_data_);
     }
   }
 }
 #endif
 
+void StateMachine::copyLogData(){
+  if(log_running_){
+    std::lock_guard<std::mutex> lk(log_lock_);
+    log_robot_data_copy_ = robot_data_;
+    log_robot_action_copy_ = robot_action_;
+    ++log_seq_;
+    log_cv_.notify_one();
+  }
+}
+
 void StateMachine::step() {
   getRawObs();
   {
     std::lock_guard<std::mutex> lock(task_lock_);
-    // char key = '\0';
-
-    // {
-    //   std::lock_guard<std::mutex> key_lock(key_state_lock_);
-    //   if (listenerPtr_->getKeyboardInput() != '\0') {
-    //     key = listenerPtr_->getKeyboardInput();
-    //     listenerPtr_->clearKeyboardInput();
-    //   }
-    // }
-
-    // if (key != '\0') {
-    //   FRC_INFO("[StateMachine.step] Current Task: " << current_task_);
-    //   tasks_[current_task_]->resolveKeyboardInput(key, robotData);
-    // }
-    
     if(tasks_.count(current_task_)){
-      robotAction = tasks_[current_task_]->getAction(robotData);
+      robot_action_ = tasks_[current_task_]->getAction(robot_data_);
     }
   }
+  copyLogData();
   packJointAction();
 }
 
@@ -170,65 +248,65 @@ void StateMachine::stepWarmUp() {
   getRawObs();
   {
     std::lock_guard<std::mutex> lock(task_lock_);
-
     if(tasks_.count(current_task_)){
-      robotAction = tasks_[current_task_]->getActionWarmUp(robotData);
+      robot_action_ = tasks_[current_task_]->getActionWarmUp(robot_data_);
     }
   }
+  copyLogData();
   packJointAction();
 }
 
 void StateMachine::getRawObs() {
-  assert(_robotStatusBuffer != nullptr);
-  auto status_ptr = _robotStatusBuffer->GetData();
-  while (!status_ptr) { // 这里存在有可能jointCMD还没有设定值 但是这里在读取 所以要等待
+  assert(robot_status_buffer_ != nullptr);
+  auto status_ptr = robot_status_buffer_->GetData();
+  while (!status_ptr) { // waiting for joint_cmd get value
     FRC_INFO("[StateMachine.getRawObs] Waiting for robotStatusBuffer...");
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    status_ptr = _robotStatusBuffer->GetData();  // 重新尝试获取
+    status_ptr = robot_status_buffer_->GetData();  // retry get
   }
 
-  const auto& status      = *status_ptr;  // 解引用拿结构体  推荐：零拷贝 + 明确只读引用
-  robotData.timestamp     = status.data.timestamp;
-  robotData.root_xyz      = Eigen::Map<const Eigen::Vector3f>(status.data.position);
-  robotData.root_rot      = Eigen::Map<const Eigen::Vector4f>(status.data.position + 3);
-  robotData.root_vel      = Eigen::Map<const Eigen::Vector3f>(status.data.velocity);
-  robotData.root_ang_vel  = Eigen::Map<const Eigen::Vector3f>(status.data.velocity + 3);
+  const auto& status                = *status_ptr;  // get data
+  robot_data_.timestamp             = status.data.timestamp;
+  robot_data_.root_xyz              = Eigen::Map<const Eigen::Vector3f>(status.data.position);
+  robot_data_.root_rot              = Eigen::Map<const Eigen::Vector4f>(status.data.position + 3);
+  robot_data_.root_vel              = Eigen::Map<const Eigen::Vector3f>(status.data.velocity);
+  robot_data_.root_ang_vel          = Eigen::Map<const Eigen::Vector3f>(status.data.velocity + 3);
 
-  Eigen::Map<const Eigen::VectorXf> joint_pos_full(status.data.position + 7, _jointNum + _handsNum);
+  Eigen::Map<const Eigen::VectorXf> joint_pos_full(status.data.position + 7, actuatorDim_);
   auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(joint_pos_full, cfg_->hand_map.at(hands_type_).joint_split_index);
-  robotData.joint_pos = joint_pos;
-  robotData.hands_joint_pos = hands_joint_pos;
+  robot_data_.joint_pos             = joint_pos;
+  robot_data_.hands_joint_pos       = hands_joint_pos;
 
-  Eigen::Map<const Eigen::VectorXf> joint_vel_full(status.data.velocity + 6, _jointNum + _handsNum);
+  Eigen::Map<const Eigen::VectorXf> joint_vel_full(status.data.velocity + 6, actuatorDim_);
   auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(joint_vel_full, cfg_->hand_map.at(hands_type_).joint_split_index);
-  robotData.joint_vel = joint_vel;
-  robotData.hands_joint_vel = hands_joint_vel;
+  robot_data_.joint_vel             = joint_vel;
+  robot_data_.hands_joint_vel       = hands_joint_vel;
 
-  Eigen::Map<const Eigen::VectorXf> joint_torques_full(status.data.jointTorques, _jointNum + _handsNum);
+  Eigen::Map<const Eigen::VectorXf> joint_torques_full(status.data.jointTorques, actuatorDim_);
   auto [joint_torques, hands_joint_torques] = tools::resolveCompatibilitySplit(joint_torques_full, cfg_->hand_map.at(hands_type_).joint_split_index);
-  robotData.joint_torques = joint_torques;
-  robotData.hands_joint_torques = hands_joint_torques;
+  robot_data_.joint_torques                 = joint_torques;
+  robot_data_.hands_joint_torques           = hands_joint_torques;
 } 
 
 void StateMachine::packJointAction(){
-  assert(_jointCMDBuffer != nullptr);
+  assert(joint_cmd_buffer_ != nullptr);
   jointCMD cmd;
   
-  cmd.data.timestamp = robotAction.timestamp;
+  cmd.data.timestamp = robot_action_.timestamp;
   
-  Eigen::VectorXf full_position(_jointNum + _handsNum);
-  full_position << robotAction.motorPosition, robotAction.handsPosition;
+  Eigen::VectorXf full_position(actuatorDim_);
+  full_position << robot_action_.motorPosition, robot_action_.handsPosition;
   Eigen::VectorXf resolved_full_position = tools::resolveCompatibilityConcat(full_position, cfg_->hand_map.at(hands_type_).joint_concat_index);
-  memcpy(cmd.data.position, resolved_full_position.data(), (_jointNum + _handsNum) * sizeof(float));
+  memcpy(cmd.data.position, resolved_full_position.data(), actuatorDim_ * sizeof(float));
   
-  Eigen::VectorXf full_velocity(_jointNum + _handsNum);
-  full_velocity << robotAction.motorVelocity, robotAction.handsVelocity;
+  Eigen::VectorXf full_velocity(actuatorDim_);
+  full_velocity << robot_action_.motorVelocity, robot_action_.handsVelocity;
   Eigen::VectorXf resolved_full_velocity = tools::resolveCompatibilityConcat(full_velocity, cfg_->hand_map.at(hands_type_).joint_concat_index);
-  memcpy(cmd.data.velocity, resolved_full_velocity.data(), (_jointNum + _handsNum) * sizeof(float));
+  memcpy(cmd.data.velocity, resolved_full_velocity.data(), actuatorDim_ * sizeof(float));
 
-  // memcpy(cmd.data.kp, robotAction.kP.data(),  (_jointNum + _handsNum) * sizeof(float));
-  // memcpy(cmd.data.kd, robotAction.kD.data(),  (_jointNum + _handsNum) * sizeof(float));
-  _jointCMDBuffer->SetData(cmd);
+  // memcpy(cmd.data.kp, robot_action_.kP.data(),  actuatorDim_ * sizeof(float));
+  // memcpy(cmd.data.kd, robot_action_.kD.data(),  actuatorDim_ * sizeof(float));
+  joint_cmd_buffer_->SetData(cmd);
 }
 
 const Eigen::VectorXf& StateMachine::getTaskVisualization() {
@@ -236,3 +314,10 @@ const Eigen::VectorXf& StateMachine::getTaskVisualization() {
   return tasks_[current_task_]->getVisualization();
 }
 
+StateMachine::~StateMachine() {
+  if(log_running_){
+    log_running_ = false;
+    log_cv_.notify_all();
+    if (log_thread_.joinable()) log_thread_.join();
+  }
+}

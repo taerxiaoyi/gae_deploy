@@ -8,6 +8,7 @@ public:
     explicit UnitreeRobotConfig(const std::string& yaml_path);
     const YAML::Node& raw() const;
     float getPolicyDt() const override;
+    
 private:
     YAML::Node root_;
 };

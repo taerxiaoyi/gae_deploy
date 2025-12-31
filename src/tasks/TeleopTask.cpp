@@ -59,9 +59,7 @@ void TeleopTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotDat
 }
 
 void TeleopTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
-    if(gamepad.start.pressed){
-        FRC_INFO("[TeleopTask.resolveGamepadInput] Gamepad start pressed!");
-    }
+
 }
 
 #ifdef USE_WEBCTRL

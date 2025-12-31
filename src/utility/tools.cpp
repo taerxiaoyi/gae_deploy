@@ -222,4 +222,21 @@ namespace tools {
         oss << "]";
         return oss.str();
     }
+
+    std::string now_str() {
+        using namespace std::chrono;
+        auto now = system_clock::now();
+        auto us = duration_cast<microseconds>(now.time_since_epoch()) % 1000000;
+        std::time_t tt = system_clock::to_time_t(now);
+        std::tm tm{};
+        localtime_r(&tt, &tm);
+        std::ostringstream oss;
+        oss << std::setfill('0')
+            << std::setw(2) << tm.tm_mday << "_"
+            << std::setw(2) << tm.tm_hour << "-"
+            << std::setw(2) << tm.tm_min << "-"
+            << std::setw(2) << tm.tm_sec << "."
+            << std::setw(2) << (us.count()/10000);
+        return oss.str();
+    }
 }

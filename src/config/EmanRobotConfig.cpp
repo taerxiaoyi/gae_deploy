@@ -58,7 +58,6 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
     for (int i = 22 + config.left_hand_num_dof + 7; i < 22 + config.left_hand_num_dof + 7 + config.right_hand_num_dof; ++i)
         hands_vec.push_back(i);
 
-
     // 转为 Eigen::VectorXi
     config.joint_split_index["skeleton"] = Eigen::Map<Eigen::VectorXi>(skeleton_vec.data(), skeleton_vec.size());
     config.joint_split_index["hands"]    = Eigen::Map<Eigen::VectorXi>(hands_vec.data(), hands_vec.size());
@@ -67,93 +66,92 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
 }
 
 EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
-    : root_(YAML::LoadFile(yaml_path))  // 初始化 YAML 配置节点
+    : root_(YAML::LoadFile(yaml_path)) 
 {   
-    // ========== 基础参数 ==========
-    num_actions = root_["num_actions"].as<int>();
-    simulation_dt = root_["simulation_dt"].as<float>();
-    control_decimation = root_["control_decimation"].as<int>();
-    print_interval = root_["print_interval"].as<int>();
-    policy_dt = simulation_dt *  control_decimation;
-    domain_id = root_["domain_id"].as<int>();
-    mocap_domain_id = root_["mocap_domain_id"].as<int>();
+    // basic parameters
+    num_actions         = root_["num_actions"].as<int>();
+    simulation_dt       = root_["simulation_dt"].as<float>();
+    control_decimation  = root_["control_decimation"].as<int>();
+    print_interval      = root_["print_interval"].as<int>();
+    policy_dt           = simulation_dt * control_decimation;
+    domain_id           = root_["domain_id"].as<int>();
+    mocap_domain_id     = root_["mocap_domain_id"].as<int>();
     
-    // ========== 控制增益 ==========
+    // kp kd
     const auto& kps = root_["kps"].as<std::vector<float>>();
     const auto& kds = root_["kds"].as<std::vector<float>>();
     kP = Eigen::Map<const Eigen::VectorXf>(kps.data(), kps.size());
     kD = Eigen::Map<const Eigen::VectorXf>(kds.data(), kds.size());
 
-    // ========== 默认关节角 ==========
-    const auto& angles = root_["default_joint_pos"].as<std::vector<float>>();
-    default_angles = Eigen::Map<const Eigen::VectorXf>(angles.data(), angles.size());
+    // default angles
+    const auto& angles  = root_["default_joint_pos"].as<std::vector<float>>();
+    default_angles      = Eigen::Map<const Eigen::VectorXf>(angles.data(), angles.size());
     const auto& angles1 = root_["crouch_joint_pos"].as<std::vector<float>>();
-    crouch_angles = Eigen::Map<const Eigen::VectorXf>(angles1.data(), angles1.size());
+    crouch_angles       = Eigen::Map<const Eigen::VectorXf>(angles1.data(), angles1.size());
 
-    // ========== 命令缩放与初始值 ==========
+    // cmd scale and init value
     const auto& cmd_scale_vec = root_["obs_scale_cmd"].as<std::vector<float>>();
     const auto& cmd_init_vec  = root_["cmd_init"].as<std::vector<float>>();
-    const auto& max_cmd_vec  = root_["max_cmd"].as<std::vector<float>>();
-    cmd_scale = Eigen::Map<const Eigen::Vector3f>(cmd_scale_vec.data());
-    cmd_init  = Eigen::Map<const Eigen::Vector3f>(cmd_init_vec.data());
-    max_cmd  = Eigen::Map<const Eigen::Vector3f>(max_cmd_vec.data());
+    const auto& max_cmd_vec   = root_["max_cmd"].as<std::vector<float>>();
+    cmd_scale                 = Eigen::Map<const Eigen::Vector3f>(cmd_scale_vec.data());
+    cmd_init                  = Eigen::Map<const Eigen::Vector3f>(cmd_init_vec.data());
+    max_cmd                   = Eigen::Map<const Eigen::Vector3f>(max_cmd_vec.data());
     
-    ang_vel_scale = root_["obs_scale_root_ang_vel_b"].as<float>();
-    dof_pos_scale = root_["obs_scale_joint_pos"].as<float>();
-    dof_vel_scale = root_["obs_scale_joint_vel"].as<float>();
-    action_scale  = root_["action_scale"].as<float>();
-    obs_scale_action  = root_["obs_scale_action"].as<float>();
+    ang_vel_scale             = root_["obs_scale_root_ang_vel_b"].as<float>();
+    dof_pos_scale             = root_["obs_scale_joint_pos"].as<float>();
+    dof_vel_scale             = root_["obs_scale_joint_vel"].as<float>();
+    action_scale              = root_["action_scale"].as<float>();
+    obs_scale_action          = root_["obs_scale_action"].as<float>();
 
-    // ========== 路径信息 ==========
-    xml_path = getPath(root_["xml_path"].as<std::string>());
-    xml_with_hand_path = getPath(root_["xml_with_hand_path"].as<std::string>());
-    // ========== 自定义参数 ==========
-    robot_name = root_["robot_name"].as<std::string>();
-    gamepad_type = root_["gamepad_type"].as<std::string>();
-    
-    msg_type = root_["msg_type"].as<std::string>();
-    imu_type = root_["imu_type"].as<std::string>();
-    lowcmd_topic = root_["lowcmd_topic"].as<std::string>();
-    lowstate_topic = root_["lowstate_topic"].as<std::string>();
-    unitree_lowcmd_topic = root_["unitree_lowcmd_topic"].as<std::string>();
-    unitree_lowstate_topic = root_["unitree_lowstate_topic"].as<std::string>();
-    mujoco_lowcmd_topic = root_["mujoco_lowcmd_topic"].as<std::string>();
-    mujoco_lowstate_topic = root_["mujoco_lowstate_topic"].as<std::string>();
-    mocap_ue5_topic = root_["mocap_ue5_topic"].as<std::string>();
-    mujoco_keypoints_topic = root_["mujoco_keypoints_topic"].as<std::string>();
-    obs_scale_projected_gravity_b = root_["obs_scale_projected_gravity_b"].as<float>();
-    actor_joint_names = root_["actor_joint_names"].as<std::vector<std::string>>();
-    env_joint_names = root_["env_joint_names"].as<std::vector<std::string>>();
+    // path info
+    xml_path                  = getPath(root_["xml_path"].as<std::string>());
+    xml_with_hand_path        = getPath(root_["xml_with_hand_path"].as<std::string>());
 
-    // === 构建 actor2env 映射 ===
+    // custom params
+    robot_name                      = root_["robot_name"].as<std::string>();
+    gamepad_type                    = root_["gamepad_type"].as<std::string>();
+    msg_type                        = root_["msg_type"].as<std::string>();
+    imu_type                        = root_["imu_type"].as<std::string>();
+    lowcmd_topic                    = root_["lowcmd_topic"].as<std::string>();
+    lowstate_topic                  = root_["lowstate_topic"].as<std::string>();
+    unitree_lowcmd_topic            = root_["unitree_lowcmd_topic"].as<std::string>();
+    unitree_lowstate_topic          = root_["unitree_lowstate_topic"].as<std::string>();
+    mujoco_lowcmd_topic             = root_["mujoco_lowcmd_topic"].as<std::string>();
+    mujoco_lowstate_topic           = root_["mujoco_lowstate_topic"].as<std::string>();
+    mocap_ue5_topic                 = root_["mocap_ue5_topic"].as<std::string>();
+    mujoco_keypoints_topic          = root_["mujoco_keypoints_topic"].as<std::string>();
+    obs_scale_projected_gravity_b   = root_["obs_scale_projected_gravity_b"].as<float>();
+    actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();
+    env_joint_names                 = root_["env_joint_names"].as<std::vector<std::string>>();
+
+    // construct actor2env map
     actor2env.resize(env_joint_names.size());
     for (size_t i = 0; i < env_joint_names.size(); ++i) {
         const auto& name = env_joint_names[i];
         auto it = std::find(actor_joint_names.begin(), actor_joint_names.end(), name);
         if (it == actor_joint_names.end()) {
-            throw std::runtime_error("[EmanRobotConfig] env_joint '" + name + "' not found in actor_joint_names.");
+            throw std::runtime_error("[EmanRobotConfig.Const] env_joint '" + name + "' not found in actor_joint_names.");
         }
         actor2env[i] = static_cast<int>(std::distance(actor_joint_names.begin(), it));
     }
 
-    // === 构建 env2actor 映射 ===
+    // construct env2actor map
     env2actor.resize(actor_joint_names.size());
     for (size_t i = 0; i < actor_joint_names.size(); ++i) {
         const auto& name = actor_joint_names[i];
         auto it = std::find(env_joint_names.begin(), env_joint_names.end(), name);
         if (it == env_joint_names.end()) {
-            throw std::runtime_error("[EmanRobotConfig] actor_joint '" + name + "' not found in env_joint_names.");
+            throw std::runtime_error("[EmanRobotConfig.Const] actor_joint '" + name + "' not found in env_joint_names.");
         }
         env2actor[i] = static_cast<int>(std::distance(env_joint_names.begin(), it));
     }
 
     // get hands config
-    // 在构造函数中
     const YAML::Node& hands_node = root_["hands"];
     for (const auto& it : hands_node) {
         const std::string name = it.first.as<std::string>();
-        const auto& node = it.second;
-        hand_map[name] = loadHandConfigFromNode(node);
+        const auto& node       = it.second;
+        hand_map[name]         = loadHandConfigFromNode(node);
     }
 
     // task registers
@@ -165,6 +163,10 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
         char key = key_str[0];
         task_registers.emplace_back(task_name, key);
     }
+
+    // log related
+    enable_log = root_["enable_log"].as<bool>();
+    log_name   = root_["log_name"].as<std::string>();
 }
 
 const YAML::Node& EmanRobotConfig::raw() const {

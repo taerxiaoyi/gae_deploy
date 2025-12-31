@@ -109,6 +109,8 @@ env_joint_names: [
 
 # custom
 robot_name: o1_eman
+enable_log: false
+log_name: o1_eman
 simulation_dt: 0.00125
 control_decimation: 16
 cmd_init: [0, 0, 0]

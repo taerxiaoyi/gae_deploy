@@ -45,6 +45,8 @@ namespace tools {
                                        int handsDim);
 
     std::string formatRegisters(const std::vector<std::pair<std::string, char>>& regs);
+
+    std::string now_str();
 }
 
 

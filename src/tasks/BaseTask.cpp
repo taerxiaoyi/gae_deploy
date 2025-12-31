@@ -65,34 +65,34 @@ void BaseTask::resolveObservation(const CustomTypes::RobotData &raw_obs) {
 CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData){
   ++counter_;
   
-  // 1. parse观测 (update Obs + resovle Obs)
+  // 1. parse observation
   resolveObservation(robotData);
 
   if (!observation.allFinite()) {
-      FRC_ERROR("[BaseTask.getAction] Observation contains nan or inf! Abort.");
-      std::exit(1);
+    FRC_ERROR("[BaseTask.getAction] Observation contains nan or inf! Abort.");
+    std::exit(1);
   }
 
-  // 2. 推理输出
+  // 2. get policy output
   auto output = engine_->predict(observation);
-  action = output.head(acDim);
+  action      = output.head(acDim);
 
   if (outputAdditionalDim > 0){
     auto additionalState = output.tail(outputAdditionalDim);
     processAdditionalState(additionalState);
   }
   
-  // 3. clip 动作到合理范围
+  // 3. clip action
   for (int i = 0; i < action.size(); ++i) {
-      if (action[i] > task_cfg_->action_clip) action[i] = task_cfg_->action_clip;
-      if (action[i] < -task_cfg_->action_clip) action[i] = -task_cfg_->action_clip;
+    if (action[i] > task_cfg_->action_clip) action[i] = task_cfg_->action_clip;
+    if (action[i] < -task_cfg_->action_clip) action[i] = -task_cfg_->action_clip;
   }
 
-  // 4. 构造控制命令
+  // 4. constrcut robot action
   CustomTypes::Action robotAction = CustomTypes::zeroAction(acDim, handsDim);
   robotAction.timestamp = robotData.timestamp;
   
-  robotAction.motorPosition = action(cfg_->actor2env) * cfg_->action_scale + cfg_->default_angles;  // 应用动作映射（比如 env 控制的只有某些 motor）
+  robotAction.motorPosition = action(cfg_->actor2env) * cfg_->action_scale + cfg_->default_angles; 
   robotAction.motorVelocity.setZero();
   robotAction.motorTorque.setZero();
 
@@ -102,7 +102,7 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   // robotAction.kP = _kP;
   // robotAction.kD = _kD;
 
-  // 5. 保存历史动作
+  // 5. save last action
   actionPrev = action;
   
   return robotAction;
