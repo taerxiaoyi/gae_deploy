@@ -80,13 +80,6 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
 }
 
 void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
-//   if(gamepad.A.on_press && !flags_initialized_){
-//        // change flags value when button A first timec on press
-//        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] Gamepad A on press, So set flags to ones!");
-//        flags_.setOnes();
-//        flags_initialized_ = true;
-//    }
-
     if(gamepad.hold_position_mode_btn.on_press){
         FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_press");
         flags_.setZero();
@@ -115,7 +108,7 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
 
     // 1. compute heading
-    float heading = tools::getHeadingFromQuat(raw_obs.root_rot);
+    float heading        = tools::getHeadingFromQuat(raw_obs.root_rot);
     float scaled_heading = heading * task_cfg_.self_obs_scale.at("heading");
 
     int shift_len = flags_.size() + 1; // N flags + 1 heading
@@ -132,14 +125,11 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 
     // 4. insert heading after flags
     observation(flags_.size()) = scaled_heading;
-
-    // 5. append root_rot
-    observation.segment(flags_.size() + 1 + 93, raw_obs.root_rot.size()) = raw_obs.root_rot;
 }
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     // 1. Length of self observation 
-    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93 + raw_obs.root_rot.size());
+    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93);
 
     // 2. Receive mocap message from subscriber
     auto msg = mocap_receiver_->subscribe();
@@ -175,18 +165,23 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 
     // Collect into a 3x4 matrix
     Eigen::Matrix<float, 3, 4, Eigen::RowMajor> rootwrist_mat;
-    for (size_t i = 0; i < rw_dst_idx.size(); ++i) {
-        rootwrist_mat.row(rw_dst_idx[i]) = wxyz.row(rw_src_idx[i]);
-    }
-
+    for (size_t i = 0; i < rw_dst_idx.size(); ++i) rootwrist_mat.row(rw_dst_idx[i]) = wxyz.row(rw_src_idx[i]);
     // Flatten into a 12-d vector
-    Eigen::VectorXf rootwrist = Eigen::Map<Eigen::VectorXf>(
-        rootwrist_mat.data(), rootwrist_mat.rows() * rootwrist_mat.cols(), 1
-    );
+    Eigen::VectorXf rootwrist = Eigen::Map<Eigen::VectorXf>(rootwrist_mat.data(), rootwrist_mat.rows() * rootwrist_mat.cols(), 1);
 
-    // 8. Dimension consistency check 
+    // 8. add root, left ankle, right ankle
+    std::vector<int> ra_src_idx = {0, 3, 7};
+    std::vector<int> ra_dst_idx = {0, 1, 2};
+
+    // Collect into a 3x4 matrix
+    Eigen::Matrix<float, 3, 4, Eigen::RowMajor> rootankle_mat;
+    for (size_t i = 0; i < ra_dst_idx.size(); ++i) rootankle_mat.row(ra_dst_idx[i]) = wxyz.row(ra_src_idx[i]);
+    // Flatten into a 12-d vector
+    Eigen::VectorXf rootankle = Eigen::Map<Eigen::VectorXf>(rootankle_mat.data(), rootankle_mat.rows() * rootankle_mat.cols(), 1);
+
+    // 9. Dimension consistency check 
     const int expected_len = observation.size();
-    const int actual_len = self_obs_len + keypoints.size() + rootwrist.size() + mask_.size();
+    const int actual_len = self_obs_len + keypoints.size() + rootankle.size() + rootwrist.size() + mask_.size();
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
@@ -194,14 +189,16 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
             "Expected=" + std::to_string(expected_len) +
             ", Actual=" + std::to_string(actual_len) +
             " | self_obs=" + std::to_string(self_obs_len) +
-            ", stickman=" + std::to_string(keypoints.size()) +
+            ", keypoints=" + std::to_string(keypoints.size()) +
             ", rootwrist=" + std::to_string(rootwrist.size()) +
+            ", rootankle=" + std::to_string(rootankle.size()) +
             ", mask=" + std::to_string(mask_.size()));
     }
 
-    // 9. Concatenate results into the observation vector 
+    // 10. Concatenate results into the observation vector 
     observation.segment(self_obs_len, keypoints.size()) = keypoints;
     observation.segment(self_obs_len + keypoints.size(), rootwrist.size()) = rootwrist;
+    observation.segment(self_obs_len + keypoints.size() + rootwrist.size(), rootankle.size()) = rootankle;
     observation.tail(mask_.size()) = mask_;
 }
 

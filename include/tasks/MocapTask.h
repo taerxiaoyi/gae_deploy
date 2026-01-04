@@ -66,14 +66,14 @@ struct MocapTaskCfg : public BaseTaskCfg {
         int mask_shape   = j["mask"]["shape"][0];
 
         // --- 固定参数 ---
-        int root_rot  = 4;
+        int root_rot  = 0;
         int keypoints = 90;
         int rootwrist = 12;
-
+        int rootankle = 12;
 
         // --- 计算 ---
-        num_obs    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + mask_shape;
-        num_hidden = 21 + 25 * keypoints + 25 * rootwrist +
+        num_obs    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + rootankle + mask_shape;
+        num_hidden = 21 + 25 * keypoints + 25 * rootwrist + 25 * rootankle +
                      (self_obs_T - 1) * self_obs_dim +
                      (task_obs_T - 1) * task_obs_dim;
     }
@@ -127,7 +127,6 @@ private:
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_;
     Eigen::VectorXf flags_;
-    bool flags_initialized_;
 
     std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;
