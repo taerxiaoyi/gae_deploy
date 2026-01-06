@@ -1,0 +1,14 @@
+// BodyPoseMsg.idl
+//topic: WR/BodyPose
+module WR_GAE {
+	module BodyPose{
+        	@final
+		struct Msg {
+			float fps;
+			float xyz[45];  // 身体点位坐标
+			float wxyz[4];  // 四元数
+			float q[29];  // 关节角度
+			int64 timestamp;  // 时间戳
+		};
+	};
+};

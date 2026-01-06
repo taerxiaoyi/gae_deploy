@@ -1,0 +1,13 @@
+//FaultCodeMsg.idl
+// Topic: WR/FaultCode
+// Description:故障告警信息上报
+module WR_GAE {
+  module FaultCode{
+        @final
+        struct Msg {
+          string   warnlevel;    //告警等级  WARNING  FAULT  CRITICAL
+          uint32   code ;         //错误码
+          uint8   reserve;       //保留字段(针对电机，默认0XFF)
+    };
+  };
+};

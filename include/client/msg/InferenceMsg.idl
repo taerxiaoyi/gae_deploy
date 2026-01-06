@@ -1,7 +1,8 @@
-// InfInfoMsg.idl
-//topic: WR/InfInfo
+// InferenceMsg.idl
+//topic: WR/Inference
 module WR_GAE {
-    module InfInfo {
+    module Inference {
+        @final
         struct Msg {
             double latency;
             double stddev;
@@ -9,5 +10,4 @@ module WR_GAE {
         };
     };
 };
-
 

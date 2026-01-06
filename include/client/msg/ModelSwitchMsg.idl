@@ -1,0 +1,18 @@
+// ModelSwitchMsg.idl
+//topic: WR/ModelSwitch
+//topic: WR/ModelSwitchResponse
+module WR_GAE {
+    module ModelSwitch {
+        enum Type {
+            LOAD_MODEL,
+            KILL_MODEL,
+            NONE
+        };
+
+        @final
+        struct Msg {
+            Type cmds;
+            long timestamp;
+        };
+    };
+};

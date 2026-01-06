@@ -1,6 +1,6 @@
 // WebCmdsMsg.idl
 //topic: WR/WebCmds
-//topic: WR/CmdsResponse
+//topic: WR/WebCmdsResponse
 module WR_GAE {
     module WebCmds {
         enum Type {
@@ -18,3 +18,4 @@ module WR_GAE {
         };
     };
 };
+

@@ -7,9 +7,10 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     // 1. 加载模型、分配 mjData
     model_ = mj_loadXML(cfg_->xml_path.c_str(), nullptr, error, 1000);  // 替换成 G1 的 xml 路径
     if (!model_) { 
-        FRC_ERROR("[BodyPose.Const] Load model error: " << error << "/n");
+        FRC_ERROR("[BodyPose.Const] predefine:load_xml_model_error" << error << "/n");
     }
     data_ = mj_makeData(model_); 
+    last_time_ = std::chrono::steady_clock::now();
 
     DBG_INFO("[BodyPose.Const] Bodypose Publisher Starting ...");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
@@ -20,7 +21,12 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
     lowstate_subscriber_->InitChannel(
         [this](const void *message) {
-        this->LowStateHgHandler(message);
+          auto now = std::chrono::steady_clock::now();
+          double elapsed = std::chrono::duration<double>(now - last_time_).count();
+          if (elapsed >= 1.0 / target_fps_) {
+              last_time_ = now;
+              this->LowStateHgHandler(message);
+          }
         }, 1
     );
 }
@@ -52,7 +58,7 @@ void BodyPose::LowStateHgHandler(const void *message) {
 
   // CRC verify
   if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
-    FRC_ERROR("[BodyPose.LowStateHgHandler] CRC Error");
+    FRC_ERROR("[BodyPose.LowStateHgHandler] predefine:lowstate_crc_error");
     std::exit(1);
     return;
   }
@@ -78,6 +84,7 @@ void BodyPose::publisherPose() {
       // 4. 正向运动学，专注：仅计算正向运动学
       mj_kinematics(model_, data_);
 
+      WR_GAE_BodyPoseMsg bodypose_msg_;
       // 5.输出imu的值
       bodypose_msg_.wxyz[0] = state.imu_state().quaternion()[0];
       bodypose_msg_.wxyz[1] = state.imu_state().quaternion()[1];
@@ -91,7 +98,7 @@ void BodyPose::publisherPose() {
       std::vector<float>  bodypose_;
       for (int i = 1; i < model_->nbody; i++) {
           const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-          const mjtNum* pos = data_->xpos + 3*i;
+          mjtNum* pos = data_->xpos + 3*i;
           bodypose_.push_back(static_cast<float>(pos[0] - (data_->xpos + 3)[0]));
           bodypose_.push_back(static_cast<float>(pos[1] - (data_->xpos + 3)[1]));
           bodypose_.push_back(static_cast<float>(pos[2] - (data_->xpos + 3)[2]));
@@ -106,6 +113,7 @@ void BodyPose::publisherPose() {
         bodypose_msg_.xyz[3*i+2] =  bodypose_[3*mapping[i] + 2];
       }
       bodypose_msg_.timestamp = static_cast<int64_t>(state.tick());
+      bodypose_msg_.fps = target_fps_;
       
       // 7. 发布bodypoints_msg_
       bodypose_publisher_->Write(bodypose_msg_);
