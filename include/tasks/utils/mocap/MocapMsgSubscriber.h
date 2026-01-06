@@ -19,7 +19,7 @@ class MocapMsgSubscriber {
 public:
     MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg);
     ~MocapMsgSubscriber();
-    WR_GAE_MocapUEMsg subscribe();
+    WR_GAE_MocapUE_Msg subscribe();
 
 private:
     float fps_;
@@ -31,7 +31,7 @@ private:
     dds_entity_t topic_{0};
     dds_entity_t reader_{0};
 
-    WR_GAE_MocapUEMsg last_msg_;  
+    WR_GAE_MocapUE_Msg last_msg_;  
     bool has_msg_{false};                
 
     // hands related

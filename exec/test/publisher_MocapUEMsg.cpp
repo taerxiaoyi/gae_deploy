@@ -26,11 +26,11 @@ int main(int argc, char** argv) {
 
     FRC_INFO("[Main] Starting...\n");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-    custom::ChannelPublisher<WR_GAE_MocapUEMsg> pub(cfg->mocap_ue5_topic, &WR_GAE_MocapUEMsg_desc);
+    custom::ChannelPublisher<WR_GAE_MocapUE_Msg> pub(cfg->mocap_ue5_topic, &WR_GAE_MocapUE_Msg_desc);
     pub.InitChannel();
 
     // 构造消息
-    WR_GAE_MocapUEMsg msg = {0};
+    WR_GAE_MocapUE_Msg msg = {0};
 
     // 设置基本参数
     msg.fps = 120.0f;

@@ -5,13 +5,13 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
 {   
     participant_ = dds_create_participant(cfg->mocap_domain_id, nullptr, nullptr); 
     if (participant_ < 0) {
-        FRC_ERROR("[MocapMsgSubscriber.Const] Failed to create DDS participant.");
+        FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_create_dds_participant");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS participant");
     }
 
-    topic_ = dds_create_topic(participant_, &WR_GAE_MocapUEMsg_desc, cfg->mocap_ue5_topic.c_str(), nullptr, nullptr);
+    topic_ = dds_create_topic(participant_, &WR_GAE_MocapUE_Msg_desc, cfg->mocap_ue5_topic.c_str(), nullptr, nullptr);
     if (topic_ < 0) {
-        FRC_ERROR("[MocapMsgSubscriber.Const] Failed to create DDS topic.");
+        FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_create_dds_topic");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS topic");
     }
 
@@ -24,7 +24,7 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     reader_ = dds_create_reader(participant_, topic_, reader_qos, nullptr);
     dds_delete_qos(reader_qos); 
     if (reader_ < 0) {
-        FRC_ERROR("[MocapMsgSubscriber.Const] Failed to create DDS reader.");
+        FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_create_dds_reader");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS reader");
     }
 
@@ -32,7 +32,7 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     dds_set_status_mask(reader_, DDS_SUBSCRIPTION_MATCHED_STATUS | DDS_DATA_AVAILABLE_STATUS);
 
     bool matched = false;
-    WR_GAE_MocapUEMsg samples[MAX_SAMPLES];
+    WR_GAE_MocapUE_Msg samples[MAX_SAMPLES];
     void* samples_void[MAX_SAMPLES];
     dds_sample_info_t infos[MAX_SAMPLES];
 
@@ -63,8 +63,8 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     DBG_INFO("[MocapMsgSubscriber.Const] Initialization Done!");
 }
 
-WR_GAE_MocapUEMsg MocapMsgSubscriber::subscribe() {
-    WR_GAE_MocapUEMsg samples[MAX_SAMPLES];
+WR_GAE_MocapUE_Msg MocapMsgSubscriber::subscribe() {
+    WR_GAE_MocapUE_Msg samples[MAX_SAMPLES];
     void* samples_void[MAX_SAMPLES];
     dds_sample_info_t infos[MAX_SAMPLES];
 
@@ -90,7 +90,7 @@ WR_GAE_MocapUEMsg MocapMsgSubscriber::subscribe() {
     }
 
     if (has_msg_) {
-        FRC_WARN("[MocapMsgSubscriber.subscribe] No new message, use last message");
+        FRC_WARN("[MocapMsgSubscriber.subscribe] predefine:no_new_mocap_message");
         return last_msg_;
     }
 
