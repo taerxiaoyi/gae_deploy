@@ -79,12 +79,7 @@ if (NOT USE_MUJOCO OR NOT USE_BODYPOSE)
 endif()
 
 if (NOT USE_WEBCTRL)
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/log_GAE.*")
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/FaultCodeInfoMsg.*")
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/InfInfoMsg.*")
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/LogGAEMsg.*")
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/ModelSwitchMsg.*")
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/WebCmdsMsg.*")
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/client/.*")
 endif()
 
 ##################### Set final SRC_FILES #####################

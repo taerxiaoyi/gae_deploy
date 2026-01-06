@@ -6,16 +6,16 @@ Listener::Listener(std::shared_ptr<const BaseRobotConfig> cfg) {
   DBG_INFO("[Listener.Listener] Web Command Subscriber Starting ...");
   custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
   web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>>(
-    "WR/WebCmds", 
+    cfg->web_cmds_topic, 
     &WR_GAE_WebCmds_Msg_desc,
     [this](const WR_GAE_WebCmds_Msg& msg) { this->WebCommandHandler(msg); }
   );
   web_command_subscriber_->InitChannel(); 
   
-  spec_cmds_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_SpecCmdsMsg>>(
-    "WR/SpecCmds", 
-    &WR_GAE_SpecCmdsMsg_desc,
-    [this](const WR_GAE_SpecCmdsMsg& msg) { this->SpecCmdsHandler(msg); }
+  spec_cmds_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_SpecCmds_Msg>>(
+    cfg->spec_cmds_topic, 
+    &WR_GAE_SpecCmds_Msg_desc,
+    [this](const WR_GAE_SpecCmds_Msg& msg) { this->SpecCmdsHandler(msg); }
   );
   spec_cmds_subscriber_->InitChannel(); 
 #endif
@@ -28,7 +28,7 @@ void Listener::WebCommandHandler(const WR_GAE_WebCmds_Msg& msg) {
     if(web_command_callback_) web_command_callback_(web_command_);
 }
 
-void Listener::SpecCmdsHandler(const WR_GAE_SpecCmdsMsg& msg) {
+void Listener::SpecCmdsHandler(const WR_GAE_SpecCmds_Msg& msg) {
     // 将收到的消息保存到成员变量
     spec_cmds_ = msg;
 }

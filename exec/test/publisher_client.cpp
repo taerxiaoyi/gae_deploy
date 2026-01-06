@@ -7,8 +7,9 @@
 #include "utility/tools.h"
 #include "utility/logger.h"
 
-#include "tasks/utils/mocap/ModelSwitchMsg.h"
-#include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "client/msg/ModelSwitchMsg.h"
+#include "client/msg/SpecCmdsMsg.h"
+#include "client/msg/WebCmdsMsg.h"
 
 #include "custom/robot/channel/channel_publisher.hpp"
 namespace custom = alan::robot::channel;
@@ -43,12 +44,16 @@ int main(int argc, char** argv) {
 
     // ===== 创建两个 Publisher =====
     custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg> model_pub(
-        "WR/ModelSwitch", &WR_GAE_ModelSwitch_Msg_desc);
+        cfg->model_switch_topic, &WR_GAE_ModelSwitch_Msg_desc);
     model_pub.InitChannel();
 
     custom::ChannelPublisher<WR_GAE_WebCmds_Msg> web_pub(
-        "WR/WebCmds", &WR_GAE_WebCmds_Msg_desc);
+        cfg->web_cmds_topic, &WR_GAE_WebCmds_Msg_desc);
     web_pub.InitChannel();
+
+    custom::ChannelPublisher<WR_GAE_SpecCmds_Msg> spec_pub(
+        cfg->spec_cmds_topic, &WR_GAE_SpecCmds_Msg_desc);
+    spec_pub.InitChannel();
 
     // ===== 主选择循环 =====
     while (true) {
@@ -56,6 +61,7 @@ int main(int argc, char** argv) {
             << "\n========== Publisher Menu ==========\n"
             << "  1 -> ModelSwitch Publisher\n"
             << "  2 -> WebCmds Publisher\n"
+            << "  3 -> SpecCmds Publisher\n"
             << "  q -> Quit\n"
             << "====================================\n"
             << "Select: ";
@@ -166,6 +172,49 @@ int main(int argc, char** argv) {
                     << "  timestamp = " << msg.timestamp << std::endl;
 
                 web_pub.Write(msg);
+            }
+        }
+
+        // ================= SpecCmds =================
+        else if (sel == "3") {
+            FRC_INFO(
+                "[SpecCmds] Commands:\n"
+                "  0 -> EStop\n"
+                "  1 -> NONE\n"
+                "  b -> Back\n"
+                "  q -> Quit\n"
+            );
+
+            WR_GAE_SpecCmds_Msg msg{};
+
+            while (true) {
+                std::string key;
+                std::cin >> key;
+
+                if (key == "b") {
+                    break;
+                }
+                if (key == "q") {
+                    return 0;
+                }
+
+                if (key == "0") {
+                    msg.cmds = WR_GAE_SpecCmds_EStop;
+                } else if (key == "1") {
+                    msg.cmds = WR_GAE_SpecCmds_NONE;
+                } else {
+                    FRC_WARN("[SpecCmds] Invalid input: " << key);
+                    continue;
+                }
+
+                msg.timestamp = now_sec();
+
+                std::cout
+                    << "[SpecCmds] Send:\n"
+                    << "  cmds      = " << msg.cmds << "\n"
+                    << "  timestamp = " << msg.timestamp << std::endl;
+
+                spec_pub.Write(msg);
             }
         }
         else {

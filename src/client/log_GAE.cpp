@@ -1,4 +1,4 @@
-#include "utility/client/log_GAE.h"
+#include "client/log_GAE.h"
 
 LogGAE::LogGAE()
 {

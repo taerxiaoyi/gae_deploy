@@ -13,7 +13,7 @@
 #include "utility/data_buffer.h"
 #include "utility/csv_recorder.hpp"
 #ifdef USE_WEBCTRL
-#include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "client/msg/WebCmdsMsg.h"
 #endif
 
 class StateMachine {

@@ -14,7 +14,7 @@
 #include "inference_engine/BasePolicyInferenceEngine.h"
 #include "inference_engine/PolicyInferenceEngineFactory.h"
 #ifdef USE_WEBCTRL
-#include "tasks/utils/mocap/WebCmdsMsg.h"
+#include "client/msg/WebCmdsMsg.h"
 #endif
 
 // #include "inference_engine/BasePolicyInferenceEngine.h"

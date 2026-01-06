@@ -3,8 +3,8 @@
 #include "sim2/base_env.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 #ifdef USE_WEBCTRL
-#include "tasks/utils/mocap/WebCmdsMsg.h"
-#include "tasks/utils/mocap/SpecCmdsMsg.h"
+#include "client/msg/WebCmdsMsg.h"
+#include "client/msg/SpecCmdsMsg.h"
 #endif
 
 class Sim2RealEnv : public BaseEnv {
