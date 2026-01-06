@@ -172,9 +172,9 @@ bool Sim2RealEnv::isRunning() const {
   
 #ifdef USE_WEBCTRL
   // emergency stop from webctrl
-  if (listenerPtr_ && ( listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop)){
-    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_EStop) is_crouch = true;
-    FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
+  if (listenerPtr_ && ( listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_EStop)){
+    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_EStop) is_crouch = true;
+    FRC_INFO("[Sim2RealEnv.isRunning] predefine:emergency_stop" << run_count << " count");
     return false;
   }
 #endif
@@ -251,7 +251,7 @@ void Sim2RealEnv::moveToCrouch() {
   Timer moveToCrouchTimer(control_dt_);
 
   updateRobotState();
-  const float total_time = 1.0f;
+  const float total_time = 2.0f;
   int num_step = static_cast<int>(total_time / control_dt_);
   Eigen::VectorXf init_dof_pos = robot_backend_raw_state_.joint_pos;
 
@@ -259,14 +259,14 @@ void Sim2RealEnv::moveToCrouch() {
   for (int i = 0; i < num_step; ++i) {
     float alpha = static_cast<float>(i + 1) / num_step;
     robot_backend_action_.joint_pos = init_dof_pos;
-    robot_backend_action_.joint_pos[0] = init_dof_pos[0] * (1.0f - alpha) + (cfg_->crouch_angles)[0] * alpha;
-    robot_backend_action_.joint_pos[6] = init_dof_pos[6] * (1.0f - alpha) + (cfg_->crouch_angles)[6] * alpha;
-    robot_backend_action_.joint_pos[3] = init_dof_pos[3] * (1.0f - alpha) + (cfg_->crouch_angles)[3] * alpha;
-    robot_backend_action_.joint_pos[9] = init_dof_pos[9] * (1.0f - alpha) + (cfg_->crouch_angles)[9] * alpha;
+    robot_backend_action_.joint_pos[0]  = init_dof_pos[0] * (1.0f - alpha) + (cfg_->crouch_angles)[0] * alpha;
+    robot_backend_action_.joint_pos[6]  = init_dof_pos[6] * (1.0f - alpha) + (cfg_->crouch_angles)[6] * alpha;
+    robot_backend_action_.joint_pos[3]  = init_dof_pos[3] * (1.0f - alpha) + (cfg_->crouch_angles)[3] * alpha;
+    robot_backend_action_.joint_pos[9]  = init_dof_pos[9] * (1.0f - alpha) + (cfg_->crouch_angles)[9] * alpha;
     robot_backend_action_.joint_pos[14] = init_dof_pos[14] * (1.0f - alpha) + (cfg_->crouch_angles)[14] * alpha;
     robot_backend_action_.joint_vel.setZero();
-    robot_backend_action_.kp        = jointPGain;
-    robot_backend_action_.kd        = jointDGain;
+    robot_backend_action_.kp            = jointPGain * (1.0f - alpha);
+    robot_backend_action_.kd            = jointDGain * (1.0f - alpha);
     robot_backend_action_.torque.setZero();
 
     if (handsDim_ > 0) {
