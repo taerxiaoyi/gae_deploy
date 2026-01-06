@@ -22,7 +22,8 @@ class BodyPose {
     mjModel* model_;
     mjData* data_;
     char error[1000] = "Could not load model";
-    WR_GAE_BodyPoseMsg bodypose_msg_;
+    const double target_fps_ = 30.0; // 每秒30帧
+    std::chrono::steady_clock::time_point last_time_;
     std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPoseMsg>> bodypose_publisher_;
 
     // LowState variable
