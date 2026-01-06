@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
 #ifdef USE_ENCRYPTION
   // check encryption
   if (!HaspWatcher::instance().start()) {
-    FRC_ERROR("[Main] License check failed, exiting ...");
+    FRC_ERROR("[Main] predefine:license_check_failed");
     return -1;
   }
   FRC_INFO("[Main] License OK, continue running ...");

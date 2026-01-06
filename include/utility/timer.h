@@ -97,7 +97,7 @@ public:
                   double late_ms = late_us / 1000.0;
                   std::stringstream ss;
                   ss << std::fixed << std::setprecision(1) << late_ms;
-                  FRC_WARN("[RateLimiter] [" << name_ << "] is late by " << ss.str() << " [ms]");
+                  FRC_WARN("[RateLimiter] predefine:inference_late_time[" << name_ << "] is late by " << ss.str() << " [ms]");
               }
             }
             next_time_ = now + period_ns_;  // 修正延迟积累

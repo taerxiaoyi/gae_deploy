@@ -33,7 +33,7 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
     engine_->reset("reset_hist_buffer");
     DBG_INFO("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
   } catch (const std::exception &e) {
-    FRC_ERROR("[BaseTask.Const] Failed to create inference engine: " << e.what());
+      FRC_ERROR("[BaseTask.Const] predefine:failed_create_inference_engine" << e.what());
     std::exit(EXIT_FAILURE);
   }
 }
@@ -69,7 +69,7 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   resolveObservation(robotData);
 
   if (!observation.allFinite()) {
-    FRC_ERROR("[BaseTask.getAction] Observation contains nan or inf! Abort.");
+      FRC_ERROR("[BaseTask.getAction] predefine:obs_contains_nan_or_inf");
     std::exit(1);
   }
 

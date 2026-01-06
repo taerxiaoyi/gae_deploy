@@ -87,7 +87,7 @@ void UnitreeG1Backend::LowStateHgHandler(const void *message) {
 
   // CRC verify
   if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(msg) >> 2) - 1)) {
-    FRC_ERROR("[UnitreeG1Backend.LowStateHgHandler] CRC Error");
+    FRC_ERROR("[UnitreeG1Backend.LowStateHgHandler] predefine:lowstate_crc_error");
     std::exit(1);
     return;
   }
