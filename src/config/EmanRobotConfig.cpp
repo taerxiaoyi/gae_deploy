@@ -120,6 +120,19 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mujoco_lowstate_topic           = root_["mujoco_lowstate_topic"].as<std::string>();
     mocap_ue5_topic                 = root_["mocap_ue5_topic"].as<std::string>();
     mujoco_keypoints_topic          = root_["mujoco_keypoints_topic"].as<std::string>();
+#if USE_WEBCTRL
+    mocap_ue5_topic                 = root_["mocap_ue5_web_topic"].as<std::string>();
+    web_cmds_topic                  = root_["web_cmds_topic"].as<std::string>();
+    web_cmds_response_topic         = root_["web_cmds_response_topic"].as<std::string>();
+    spec_cmds_topic                 = root_["spec_cmds_topic"].as<std::string>();
+    spec_cmds_response_topic        = root_["spec_cmds_response_topic"].as<std::string>();
+    model_switch_topic              = root_["model_switch_topic"].as<std::string>();
+    model_switch_response_topic     = root_["model_switch_response_topic"].as<std::string>();
+    fault_code_topic                = root_["fault_code_topic"].as<std::string>();
+    inference_topic                 = root_["inference_topic"].as<std::string>();
+    log_gae_topic                   = root_["log_gae_topic"].as<std::string>();
+#endif
+    body_pose_topic                 = root_["body_pose_topic"].as<std::string>();
     obs_scale_projected_gravity_b   = root_["obs_scale_projected_gravity_b"].as<float>();
     actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();
     env_joint_names                 = root_["env_joint_names"].as<std::vector<std::string>>();

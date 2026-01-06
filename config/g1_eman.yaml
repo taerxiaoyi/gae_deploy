@@ -120,8 +120,21 @@ print_interval: 300
 
 domain_id: 0
 mocap_domain_id: 1
-# mocap_ue5_topic: WR/MocapUEMsg
 mocap_ue5_topic: MocapUE5G115Topic
+
+# client 
+mocap_ue5_web_topic: WR/MocapUEMsg
+web_cmds_topic: WR/WebCmds
+web_cmds_response_topic: WR/WebCmdsResponse
+spec_cmds_topic: WR/SpecCmds
+spec_cmds_response_topic: WR/SpecCmdsResponse
+model_switch_topic: WR/ModelSwitch
+model_switch_response_topic: WR/ModelSwitchResponse
+fault_code_topic: WR/FaultCode
+inference_topic: WR/Inference
+log_gae_topic: WR/LogGAE
+body_pose_topic: WR/BodyPose
+
 gamepad_type: unitree
 task_registers:
     # - task: CmdTask

@@ -47,6 +47,16 @@ public:
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
     std::string mocap_ue5_topic, mujoco_keypoints_topic;
+    std::string web_cmds_topic;
+    std::string web_cmds_response_topic;
+    std::string spec_cmds_topic;
+    std::string spec_cmds_response_topic;
+    std::string model_switch_topic;
+    std::string model_switch_response_topic;
+    std::string fault_code_topic;
+    std::string inference_topic;
+    std::string log_gae_topic;
+    std::string body_pose_topic;
     std::string gamepad_type;
     float obs_scale_projected_gravity_b;
     std::vector<std::string> actor_joint_names, env_joint_names;
