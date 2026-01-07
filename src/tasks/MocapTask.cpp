@@ -6,14 +6,17 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
                      const std::string& hands_type,
                      const std::string& inference_engine_type,
                      const std::string& precision)
-      : BaseTask(cfg, std::make_shared<MocapTaskCfg>(), device, hands_type, inference_engine_type, precision),
-        task_cfg_() 
+      : BaseTask(cfg, std::make_shared<MocapTaskCfg>(cfg), device, hands_type, inference_engine_type, precision)
 {
     FRC_INFO("[MocapTask.Const] MocapTask Created!");
-    
+    mocap_cfg_ = dynamic_cast<const MocapTaskCfg*>(task_cfg_.get());
+    if(!mocap_cfg_){
+        FRC_ERROR("[MocapTask.Const] MocapTask requires MocapTaskCfg");
+        throw std::runtime_error("MocapTask requires MocapTaskCfg");
+    }
     // 1. get track_keypoints index
-    const auto& body_names  = task_cfg_.BODY_NAMES;
-    const auto& track_names = task_cfg_.track_keypoints_names;
+    const auto& body_names  = mocap_cfg_->BODY_NAMES;
+    const auto& track_names = mocap_cfg_->track_keypoints_names;
 
     std::vector<int> temp_indices;
     for (const auto& name : track_names) {
@@ -36,7 +39,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     DBG_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
-    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(task_cfg_.sample_timestep_inv, task_cfg_.num_samples, cfg);
+    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(mocap_cfg_->sample_timestep_inv, mocap_cfg_->num_samples, cfg);
 
     // 4. used for MocapTask with hands
     // initialize left_wrist_ids_
@@ -72,7 +75,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
 
     // 5. initialize flags vector 
-    flags_ = Eigen::VectorXf::Zero(task_cfg_.num_flags);
+    flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
 }
 
 void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -109,7 +112,7 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 
     // 1. compute heading
     float heading        = tools::getHeadingFromQuat(raw_obs.root_rot);
-    float scaled_heading = heading * task_cfg_.self_obs_scale.at("heading");
+    float scaled_heading = heading * mocap_cfg_->self_obs_scale.at("heading");
 
     int shift_len = flags_.size() + 1; // N flags + 1 heading
 

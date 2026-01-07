@@ -1,27 +1,19 @@
 // tasks/MocapTask.h
 #pragma once
-#include <fstream>
 #include "utility/json.hpp"
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
-#include "utility/project_path_resolver.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
-
 using json = nlohmann::json;
 
-struct MocapTaskCfg : public BaseTaskCfg {
-    std::string policy_path = getPath("resources/policies/g1/teleopTask.pt");
-    std::string engine_path = getPath("resources/policies/g1/teleopTask.engine");
-    std::string json_path   = getPath("resources/policies/g1/teleopTask.json");
-
-    // model related params
-    int num_flags               = 1;
-    int num_obs                 = 0; //num_flags + 94 + 4 + 90 + 12 + 30;         // 231
-    int num_hidden              = 0; //21 + 25*90 + 25*12 + 31*94 + 31*102;       // 8467 
-    int num_actions             = 29;   
-    int num_output_additional   = 90;
-    int num_samples             = 1 + 8;                                          // 1 current + 8 next
-    float sample_timestep_inv   = 30.0f;
+class MocapTaskCfg : public BaseTaskCfg {
+public:
+    MocapTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
+    :BaseTaskCfg(cfg, "MocapTaskCfg")
+    {
+        json_path_ = getPath(task_node_["json_path"].as<std::string>());
+        load_from_json(json_path_);
+    }
 
     std::vector<std::string> track_keypoints_names = {
         "pelvis",
@@ -43,14 +35,10 @@ struct MocapTaskCfg : public BaseTaskCfg {
         "left_wrist_yaw_link", "right_wrist_yaw_link"
     };
 
-    MocapTaskCfg() {
-        load_from_json(json_path);
-    }
-
     void load_from_json(const std::string& path) {
         std::ifstream f(path);
         if (!f.is_open()) {
-            FRC_ERROR("[MocapTaskCfg.Const] predefine:failed_open_json_file" << path);
+            FRC_ERROR("[MocapTaskCfg.Const] Failed to open JSON file: " << path);
             std::exit(1);
         }
 
@@ -71,36 +59,21 @@ struct MocapTaskCfg : public BaseTaskCfg {
         int rootwrist = 12;
         int rootankle = 12;
 
-        // --- 计算 ---
-        num_obs    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + rootankle + mask_shape;
-        num_hidden = 21 + 25 * keypoints + 25 * rootwrist + 25 * rootankle +
+        // --- calc ---
+        num_obs_    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + rootankle + mask_shape;
+        num_hidden_ = 21 + 25 * keypoints + 25 * rootwrist + 25 * rootankle +
                      (self_obs_T - 1) * self_obs_dim +
                      (task_obs_T - 1) * task_obs_dim;
     }
 
-    std::string getPolicyPath() const override{
-        return policy_path;
-    }
+public:
+    // model related params
+    int num_flags               = 1;
+    int num_samples             = 1 + 8;                                          // 1 current + 8 next
+    float sample_timestep_inv   = 30.0f;
 
-    std::string getEnginePath() const override{
-        return engine_path;
-    }
-    
-    int getNumActions() const override{
-        return num_actions;
-    }
-
-    int getNumObs() const override{
-        return num_obs;
-    }
-
-    int getNumHidden() const override{
-        return num_hidden;
-    }
-
-    int getNumOutputAdditional() const override{
-        return num_output_additional;
-    }
+private:
+    std::string json_path_;
 };
 
 class MocapTask : public BaseTask {
@@ -123,10 +96,9 @@ public:
     CustomTypes::Action getHandsAction(CustomTypes::Action& robotAction);
 
 private:
-    MocapTaskCfg task_cfg_;
+    const MocapTaskCfg* mocap_cfg_ = nullptr;
     Eigen::VectorXi track_keypoints_indices_;
-    Eigen::VectorXf mask_;
-    Eigen::VectorXf flags_;
+    Eigen::VectorXf mask_, flags_;
 
     std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;

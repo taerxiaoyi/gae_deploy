@@ -17,22 +17,10 @@ UnitreeRobotConfig::UnitreeRobotConfig(const std::string& yaml_path)
     kD = Eigen::Map<const Eigen::VectorXf>(kds.data(), kds.size());
 
     // ========== 默认关节角 ==========
-    const auto& angles = root_["default_angles"].as<std::vector<float>>();
-    default_angles = Eigen::Map<const Eigen::VectorXf>(angles.data(), angles.size());
-
-    // ========== 命令缩放与初始值 ==========
-    const auto& cmd_scale_vec = root_["cmd_scale"].as<std::vector<float>>();
-    const auto& cmd_init_vec  = root_["cmd_init"].as<std::vector<float>>();
-    const auto& max_cmd_vec  = root_["max_cmd"].as<std::vector<float>>();
-    cmd_scale = Eigen::Map<const Eigen::Vector3f>(cmd_scale_vec.data());
-    cmd_init  = Eigen::Map<const Eigen::Vector3f>(cmd_init_vec.data());
-    max_cmd  = Eigen::Map<const Eigen::Vector3f>(max_cmd_vec.data());
+    // default angles
+    const auto& default_joint_pos_vec  = root_["default_joint_pos"].as<std::vector<float>>();
+    default_angles      = Eigen::Map<const Eigen::VectorXf>(default_joint_pos_vec.data(), default_joint_pos_vec.size());
     
-    ang_vel_scale = root_["ang_vel_scale"].as<float>();
-    dof_pos_scale = root_["dof_pos_scale"].as<float>();
-    dof_vel_scale = root_["dof_vel_scale"].as<float>();
-    action_scale  = root_["action_scale"].as<float>();
-
     // ========== 路径信息 ==========
     xml_path    = getPath(root_["xml_path"].as<std::string>());
 
@@ -47,3 +35,15 @@ const YAML::Node& UnitreeRobotConfig::raw() const {
 float UnitreeRobotConfig::getPolicyDt() const {
     return simulation_dt * control_decimation;
 }
+
+YAML::Node UnitreeRobotConfig::getTaskNode(const std::string& task_name) const {
+    if (!root_["tasks"]) {
+        throw std::runtime_error("[UnitreeRobotConfig] no 'tasks' section in yaml");
+    }
+    if (!root_["tasks"][task_name]) {
+        throw std::runtime_error(
+            "[UnitreeRobotConfig] task '" + task_name + "' not found in yaml");
+    }
+    return root_["tasks"][task_name];
+}
+

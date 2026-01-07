@@ -6,13 +6,15 @@ CmdTask::CmdTask(std::shared_ptr<const BaseRobotConfig> cfg,
                  const std::string& hands_type,
                  const std::string& inference_engine_type,
                  const std::string& precision)
-    : BaseTask(cfg, std::make_shared<CmdTaskCfg>(), device, hands_type, inference_engine_type, precision), 
-      task_cfg_() 
+    : BaseTask(cfg, std::make_shared<CmdTaskCfg>(cfg), device, hands_type, inference_engine_type, precision) 
 {
     FRC_INFO("[CmdTask.Const] CmdTask Created!");
-    cmd_states_.setZero();  
-    max_cmd_ = task_cfg_.max_cmd;
-    cmd_obs_scale_ = task_cfg_.obs_scale;
+    cmd_cfg_ = dynamic_cast<const CmdTaskCfg*>(task_cfg_.get());
+    if(!cmd_cfg_){
+        FRC_ERROR("[CmdTask.Const] CmdTask requires CmdTaskCfg");
+        throw std::runtime_error("CmdTask requires CmdTaskCfg");
+    }
+    cmd_states_ = cmd_cfg_->cmd_init_;
 }
 
 void CmdTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -35,7 +37,7 @@ void CmdTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) 
     // 更新线速度
     if (deltaVel.norm() > kThresh) {
         cmd_states_.head<2>() += deltaVel.head<2>();
-        cmd_states_.head<2>() = cmd_states_.head<2>().cwiseMax(-max_cmd_.head<2>()).cwiseMin(max_cmd_.head<2>());
+        cmd_states_.head<2>() = cmd_states_.head<2>().cwiseMax(-cmd_cfg_->max_cmd_.head<2>()).cwiseMin(cmd_cfg_->max_cmd_.head<2>());
     }
 
     // 更新 yaw
@@ -76,7 +78,7 @@ void CmdTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     Vec3f task_obs;
     {
         std::lock_guard<std::mutex> lock(cmd_states_lock_);
-        task_obs = cmd_states_.cwiseProduct(cmd_obs_scale_);
+        task_obs = cmd_states_.cwiseProduct(cmd_cfg_->obs_scale_cmd_);
     }
     observation.segment(6 + 3 * acDim, 3) = task_obs;
 }

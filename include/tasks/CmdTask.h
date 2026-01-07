@@ -2,44 +2,25 @@
 #pragma once
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
-#include "utility/project_path_resolver.h"
-#include <mutex>
 
-struct CmdTaskCfg : public BaseTaskCfg {
-    std::string policy_path = getPath("resources/policies/g1/cmdTask.pt");
-    std::string engine_path = getPath("resources/policies/g1/cmdTask.engine");
-    
-    int num_obs = 96;       // 93 + 3
-    int num_actions = 29;
-    int num_output_additional = 0;
-    int num_hidden = 2883;  // 32*93 + 3 - 96
 
-    Eigen::Vector3f max_cmd = {0.8f, 0.5f, 1.57f};
-    Eigen::Vector3f obs_scale = {2.0f, 2.0f, 0.25f};
-
-    std::string getPolicyPath() const override{
-        return policy_path;
+class CmdTaskCfg : public BaseTaskCfg {
+public:
+    CmdTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
+    :BaseTaskCfg(cfg, "CmdTaskCfg")
+    {   
+        const auto& cmd_init_vec   = task_node_["cmd_init"].as<std::vector<float>>();
+        const auto& max_cmd_vec    = task_node_["max_cmd"].as<std::vector<float>>();
+        const auto& cmd_scale_vec  = task_node_["obs_scale_cmd"].as<std::vector<float>>();
+        cmd_init_                  = Eigen::Map<const Eigen::Vector3f>(cmd_init_vec.data());
+        max_cmd_                   = Eigen::Map<const Eigen::Vector3f>(max_cmd_vec.data());
+        obs_scale_cmd_             = Eigen::Map<const Eigen::Vector3f>(cmd_scale_vec.data());
+        DBG_INFO("[CmdTaskCfg.Const] cmd_init: "<< cmd_init_.transpose());
+        DBG_INFO("[CmdTaskCfg.Const] max_cmd: "<< max_cmd_.transpose());
+        DBG_INFO("[CmdTaskCfg.Const] obs_scale_cmd: "<< obs_scale_cmd_.transpose());
     }
 
-    std::string getEnginePath() const override{
-        return engine_path;
-    }
-    
-    int getNumActions() const override{
-        return num_actions;
-    }
-
-    int getNumObs() const override{
-        return num_obs;
-    }
-
-    int getNumHidden() const override{
-        return num_hidden;
-    }
-
-    int getNumOutputAdditional() const override{
-        return num_output_additional;
-    }
+    Eigen::Vector3f cmd_init_, max_cmd_, obs_scale_cmd_;
 };
 
 class CmdTask : public BaseTask {
@@ -60,11 +41,9 @@ public:
     void reset() override;
     
 private:
-    CmdTaskCfg task_cfg_;
+    const CmdTaskCfg *cmd_cfg_;
     std::mutex cmd_states_lock_;
     Eigen::Vector3f cmd_states_;          // 初始为 0
-    Eigen::Vector3f max_cmd_;             // 从 cfg_ 读取
-    Eigen::Vector3f cmd_obs_scale_;       // 从 cfg_ 读取
 };
 
 // Register Task

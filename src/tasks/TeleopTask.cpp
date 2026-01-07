@@ -1,23 +1,26 @@
 // tasks/TeleopTask.cpp
-#include <fstream>
-#include <cmath>
 #include "tasks/TeleopTask.h"
-#include "utility/logger.h"
-#include "utility/tools.h"
 
 TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
                        const std::string& device,
                        const std::string& hands_type,
                        const std::string& inference_engine_type,
                        const std::string& precision)
-     : BaseTask(cfg, std::make_shared<TeleopTaskCfg>(), device, hands_type, inference_engine_type, precision),
-       task_cfg_() 
+     : BaseTask(cfg, std::make_shared<TeleopTaskCfg>(cfg), device, hands_type, inference_engine_type, precision),
+       motion_id_(0),
+       counter_(0),
+       count_offset_(0),
+       start_(false)
 {
     FRC_INFO("[TeleopTask.Const] Created!");
-
+    teleop_cfg_ = dynamic_cast<const TeleopTaskCfg*>(task_cfg_.get());
+    if(!teleop_cfg_){
+        FRC_ERROR("[TeleopTask.Const] TeleopTask requires TeleopTaskCfg");
+        throw std::runtime_error("TeleopTask requires TeleopTaskCfg");
+    }
     // 1. 提取 track_keypoints 对应的下标索引
-    const auto& body_names = task_cfg_.BODY_NAMES;
-    const auto& track_names = task_cfg_.track_keypoints_names;
+    const auto& body_names  = teleop_cfg_->BODY_NAMES;
+    const auto& track_names = teleop_cfg_->track_keypoints_names;
 
     std::vector<int> temp_indices;
     for (const auto& name : track_names) {
@@ -53,7 +56,7 @@ void TeleopTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotDat
     } else if (key == 'n'){
         start_ = false;
         count_offset_ = counter_;
-        motion_id_ = (motion_id_ + 1) % task_cfg_.num_motions; 
+        motion_id_ = (motion_id_ + 1) % teleop_cfg_->num_motions_; 
     }
     FRC_INFO("[TeleopTask.resolveKeyboardInput] TeleopTask motion_id: " << motion_id_);   
 }
@@ -77,7 +80,7 @@ void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
     // add heading 
     float heading = tools::getHeadingFromQuat(raw_obs.root_rot);
-    float scaled_heading = heading * task_cfg_.self_obs_scale.at("heading");
+    float scaled_heading = heading * teleop_cfg_->self_obs_scale.at("heading");
 
     for (int i = observation.size() - 1; i > 0; --i){
         observation(i) = observation(i -1);
@@ -102,9 +105,9 @@ void TeleopTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         task_obs[i] = cache[0][i].get<float>();
     }
 
-    // 4. 构造 task_next_obs（剩下 task_cfg_.num_samples - 1 帧）
-    Eigen::VectorXf task_next_obs((task_cfg_.num_samples - 1) * cache[0].size());
-    for (int i = 1; i < task_cfg_.num_samples; ++i) {
+    // 4. 构造 task_next_obs（剩下 teleop_cfg_->num_samples - 1 帧）
+    Eigen::VectorXf task_next_obs((teleop_cfg_->num_samples_ - 1) * cache[0].size());
+    for (int i = 1; i < teleop_cfg_->num_samples_; ++i) {
         for (size_t j = 0; j < cache[i].size(); ++j) {
             task_next_obs[(i - 1) * cache[i].size() + j] = cache[i][j].get<float>();
         }
@@ -133,9 +136,9 @@ void TeleopTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 }
 
 void TeleopTask::loadMotion() {
-    std::ifstream file(task_cfg_.motion_json_file);
+    std::ifstream file(teleop_cfg_->motion_json_file_);
     if (!file.is_open()) {
-        throw std::runtime_error("[TeleopTask.loadMotion] Failed to open: " + task_cfg_.motion_json_file);
+        throw std::runtime_error("[TeleopTask.loadMotion] Failed to open: " + teleop_cfg_->motion_json_file_);
     }
     json data;
     file >> data;
@@ -159,8 +162,16 @@ void TeleopTask::loadMotion() {
     FRC_INFO("[TeleopTask.loadMotion] motion_lib_cache_[teleop_obs] shape = [" << total_frames << ", " << motions << ", " << frames_per_motion << ", " << features_per_frame << "]");
 }
 
+CustomTypes::Action TeleopTask::getAction(const CustomTypes::RobotData &robotData){
+    ++counter_;
+    CustomTypes::Action robotAction = BaseTask::getAction(robotData);
+    return robotAction;
+}
+
 void TeleopTask::reset() {
     BaseTask::reset();
+    start_   = false;
+    counter_ = 0;
     count_offset_ = 0;
     FRC_INFO("[TeleopTask.reset] Reset called. motion_id: " << motion_id_);
 }

@@ -3,24 +3,21 @@
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
 #include "utility/json.hpp"
-#include "utility/project_path_resolver.h"
-
 using json = nlohmann::json;
 
-struct TeleopTaskCfg : public BaseTaskCfg {
-    std::string policy_path = getPath("resources/policies/g1/teleopTask.pt");
-    std::string engine_path = getPath("resources/policies/g1/teleopTask.engine");
-    std::string motion_json_file = getPath("resources/sample_data/teleop_motion_lib_cache.json");
-
-    // 模型参数
-    int num_obs = 934;                        //  94 + 90 + 8 x 90 + 30 
-    int num_hidden = 5704;                    //  5704  = 31 x (94 + 90)
-    int num_actions = 29;
-    int num_output_additional = 0;
-    
-    int num_motions = 3;
-    int num_samples = 1 + 8;
-    float sample_timestep_inv = 30.0f;
+class TeleopTaskCfg : public BaseTaskCfg {
+public:
+    TeleopTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
+    :BaseTaskCfg(cfg, "TeleopTaskCfg")
+    {
+        motion_json_file_    = getPath(task_node_["motion_json_file"].as<std::string>());
+        num_motions_         = task_node_["num_obs"].as<int>();
+        num_samples_         = task_node_["num_samples"].as<int>();
+        sample_timestep_inv_ = task_node_["sample_timestep_inv"].as<float>();
+    }
+    std::string motion_json_file_;
+    int num_motions_, num_samples_;
+    float sample_timestep_inv_;
 
     std::vector<std::string> track_keypoints_names = {
         "pelvis",
@@ -41,30 +38,6 @@ struct TeleopTaskCfg : public BaseTaskCfg {
         "left_wrist_pitch_link", "right_wrist_pitch_link",
         "left_wrist_yaw_link", "right_wrist_yaw_link"
     };
-
-    std::string getPolicyPath() const override{
-        return policy_path;
-    }
-
-    std::string getEnginePath() const override{
-        return engine_path;
-    }
-    
-    int getNumActions() const override{
-        return num_actions;
-    }
-
-    int getNumObs() const override{
-        return num_obs;
-    }
-
-    int getNumHidden() const override{
-        return num_hidden;
-    }
-    
-    int getNumOutputAdditional() const override{
-        return num_output_additional;
-    }
 };
 
 class TeleopTask : public BaseTask {
@@ -74,6 +47,7 @@ public:
                const std::string& hands_type,
                const std::string& inference_engine_type,
                const std::string& precision);
+    CustomTypes::Action getAction(const CustomTypes::RobotData &robotData) override;
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
     void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;
 #ifdef USE_WEBCTRL
@@ -84,13 +58,13 @@ public:
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void loadMotion();
     void reset() override;
-
+    
 private:
-    TeleopTaskCfg task_cfg_;
+    const TeleopTaskCfg* teleop_cfg_;
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_;
-    int motion_id_ = 0;
-    int count_offset_ = 0;
+    int motion_id_, counter_, count_offset_;
+    bool start_;
     Eigen::VectorXi motion_lib_cache_len_;
     json motion_lib_cache_;
 };

@@ -1,16 +1,19 @@
 // tasks/BaseTask.h
 #pragma once
 
+#include <cmath>
+#include <mutex>
+#include <string>
+#include <fstream>
 #include <Eigen/Core>
 #include <Eigen/Dense>
-#include <string>
 #include <unordered_map>
-#include "types/CustomTypes.h"
 #include "types/cpp_types.h"
-#include "config/BaseRobotConfig.h" 
-#include "hardware/listener.h"
 #include "utility/logger.h"
 #include "utility/tools.h"
+#include "hardware/listener.h"
+#include "types/CustomTypes.h"
+#include "config/BaseRobotConfig.h" 
 #include "inference_engine/BasePolicyInferenceEngine.h"
 #include "inference_engine/PolicyInferenceEngineFactory.h"
 #ifdef USE_WEBCTRL
@@ -21,9 +24,55 @@
 
 class BasePolicyInferenceEngine;
 
-struct BaseTaskCfg {
-    float action_clip = 10.0;
-    float action_scale = 0.25;
+class BaseTaskCfg {
+public:
+    BaseTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& task_name)
+    :base_task_node_(cfg->getTaskNode("BaseTaskCfg")),
+     task_node_(cfg->getTaskNode(task_name))
+    {   
+        // base task config
+        action_clip  =  base_task_node_["action_clip"].as<float>();
+        action_scale =  base_task_node_["action_scale"].as<float>();
+        const YAML::Node& self_obs_scale_node = base_task_node_["self_obs_scale"];
+        for (auto it = self_obs_scale_node.begin(); it != self_obs_scale_node.end(); ++it){
+            const std::string key = it->first.as<std::string>();
+            const float value = it->second.as<float>();
+
+            auto iter = self_obs_scale.find(key);
+            if (iter != self_obs_scale.end()) {
+                iter->second = value;
+            } else {
+                FRC_WARN("[BaseTaskCfg.Const] Unknown self_obs_scale key: {}" << key);
+            }
+        }
+
+        for (const auto& [key, value] : self_obs_scale) {
+            FRC_INFO("[BaseTaskCfg.Const] self_obs_scale" << key.c_str() << ": " << value);
+        }
+
+        // common cfg for all task
+        policy_path_ = getPath(task_node_["policy_path"].as<std::string>());
+        engine_path_ = getPath(task_node_["engine_path"].as<std::string>());
+        if (task_node_["num_obs"]) num_obs_ = task_node_["num_obs"].as<int>();
+        if (task_node_["num_actions"]) num_actions_ = task_node_["num_actions"].as<int>();
+        if (task_node_["num_output_additional"]) num_output_additional_ = task_node_["num_output_additional"].as<int>();
+        if (task_node_["num_hidden"]) num_hidden_ = task_node_["num_hidden"].as<int>();
+    }
+
+    virtual ~BaseTaskCfg() = default;
+    virtual std::string getPolicyPath() const { return policy_path_; }
+    virtual std::string getEnginePath() const { return engine_path_; }
+    virtual int getNumActions() const { return num_actions_; }
+    virtual int getNumObs() const { return num_obs_; }
+    virtual int getNumHidden() const { return num_hidden_;}
+    virtual int getNumOutputAdditional() const { return num_output_additional_; }
+
+public:
+    float action_clip, action_scale;
+    YAML::Node base_task_node_, task_node_;
+    std::string policy_path_, engine_path_;
+    int num_obs_, num_actions_, num_output_additional_, num_hidden_;
+    
     std::unordered_map<std::string, float> self_obs_scale = {
         {"heading", 0.5f},
         {"projected_gravity_b", 1.0f},
@@ -32,15 +81,6 @@ struct BaseTaskCfg {
         {"joint_vel", 0.05f},
         {"action", 1.0f}
     };
-
-    virtual ~BaseTaskCfg() = default;
-
-    virtual std::string getPolicyPath() const = 0;
-    virtual std::string getEnginePath() const = 0;
-    virtual int getNumActions() const = 0;
-    virtual int getNumObs() const = 0;
-    virtual int getNumHidden() const = 0;
-    virtual int getNumOutputAdditional() const = 0;
 };
 
 class BaseTask {
@@ -75,8 +115,6 @@ protected:
     std::string hands_type_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
     std::shared_ptr<const BaseTaskCfg> task_cfg_;
-    int counter_;
-    bool start_;
 
     Eigen::VectorXf kP_, kD_;
     Eigen::VectorXf observation;
@@ -85,4 +123,3 @@ protected:
 
     Eigen::VectorXf visualization_;
 };
-

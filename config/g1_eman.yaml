@@ -1,5 +1,5 @@
-msg_type: "hg"     # "hg" or "go"
-imu_type: "pelvis"    # "torso" or "pelvis"
+msg_type: "hg"   
+imu_type: "pelvis"  
 
 unitree_lowcmd_topic: "rt/lowcmd"
 unitree_lowstate_topic: "rt/lowstate"
@@ -76,16 +76,6 @@ hands:
         right_lowstate_topic: "rt/dex3/right/state"
 
 num_actions: 29
-action_scale: 0.25
-
-obs_scale_projected_gravity_b: 1.0
-obs_scale_root_ang_vel_b: 0.25
-obs_scale_joint_pos: 1.0
-obs_scale_joint_vel: 0.05
-obs_scale_action: 0.25 # 1.0 # note: 1222 after 0.25; before 1.0
-obs_scale_cmd: [2.0, 2.0, 0.25]
-
-max_cmd: [0.8, 0.5, 1.57]
 
 actor_joint_names: [
     'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 
@@ -113,7 +103,6 @@ enable_log: false
 log_name: g1_eman
 simulation_dt: 0.00125
 control_decimation: 16
-cmd_init: [0, 0, 0]
 xml_path: "resources/robots/g1/scene_29dof.xml"
 xml_with_hand_path: "resources/robots/g1/scene_29dof_dex3.xml"
 print_interval: 300
@@ -122,7 +111,7 @@ domain_id: 0
 mocap_domain_id: 1
 mocap_ue5_topic: MocapUE5G115Topic
 
-# client 
+# web ctrl (client) 
 mocap_ue5_web_topic: WR/MocapUEMsg
 web_cmds_topic: WR/WebCmds
 web_cmds_response_topic: WR/WebCmdsResponse
@@ -143,3 +132,53 @@ task_registers:
     #   key: '2'
     - task: MocapTask
       key: '3'
+
+tasks:
+    BaseTaskCfg:
+        action_clip: 10.0
+        action_scale: 0.25
+        self_obs_scale:
+            heading: 0.5
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 0.25
+
+    CmdTaskCfg:
+        policy_path: "resources/policies/g1/cmdTask.pt"
+        engine_path: "resources/policies/g1/cmdTask.engine"
+        num_obs: 96
+        num_actions: 29
+        num_output_additional: 0
+        num_hidden: 2883
+        
+        # custom task cfg
+        cmd_init: [0.0, 0.0, 0.0]
+        max_cmd: [0.8, 0.5, 1.57]
+        obs_scale_cmd: [2.0, 2.0, 0.25]
+
+    TeleopTaskCfg:
+        policy_path: "resources/policies/g1/teleopTask.pt"
+        engine_path: "resources/policies/g1/teleopTask.engine"
+        num_obs: 934 #  94 + 90 + 8 x 90 + 30 
+        num_actions: 29
+        num_output_additional: 0
+        num_hidden: 5704 # 5704  = 31 x (94 + 90)
+
+        # custom task cfg
+        motion_json_file: "resources/sample_data/teleop_motion_lib_cache.json"
+        num_motions: 3
+        num_samples: 9
+        sample_timestep_inv: 30.0
+
+    MocapTaskCfg:
+        policy_path: "resources/policies/g1/teleopTask.pt"
+        engine_path: "resources/policies/g1/teleopTask.engine"
+        # num_obs define by json file
+        num_actions: 29
+        num_output_additional: 90
+         # num_hidden define by json file
+
+        # custom task cfg
+        json_path: "resources/policies/g1/teleopTask.json"

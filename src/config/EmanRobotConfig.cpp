@@ -84,28 +84,14 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     kD = Eigen::Map<const Eigen::VectorXf>(kds.data(), kds.size());
 
     // default angles
-    const auto& angles  = root_["default_joint_pos"].as<std::vector<float>>();
-    default_angles      = Eigen::Map<const Eigen::VectorXf>(angles.data(), angles.size());
-    const auto& angles1 = root_["crouch_joint_pos"].as<std::vector<float>>();
-    crouch_angles       = Eigen::Map<const Eigen::VectorXf>(angles1.data(), angles1.size());
-
-    // cmd scale and init value
-    const auto& cmd_scale_vec = root_["obs_scale_cmd"].as<std::vector<float>>();
-    const auto& cmd_init_vec  = root_["cmd_init"].as<std::vector<float>>();
-    const auto& max_cmd_vec   = root_["max_cmd"].as<std::vector<float>>();
-    cmd_scale                 = Eigen::Map<const Eigen::Vector3f>(cmd_scale_vec.data());
-    cmd_init                  = Eigen::Map<const Eigen::Vector3f>(cmd_init_vec.data());
-    max_cmd                   = Eigen::Map<const Eigen::Vector3f>(max_cmd_vec.data());
+    const auto& default_joint_pos_vec  = root_["default_joint_pos"].as<std::vector<float>>();
+    const auto& crouch_joint_pos_vec   = root_["crouch_joint_pos"].as<std::vector<float>>();
+    default_angles = Eigen::Map<const Eigen::VectorXf>(default_joint_pos_vec.data(), default_joint_pos_vec.size());
+    crouch_angles  = Eigen::Map<const Eigen::VectorXf>(crouch_joint_pos_vec.data(), crouch_joint_pos_vec.size());
     
-    ang_vel_scale             = root_["obs_scale_root_ang_vel_b"].as<float>();
-    dof_pos_scale             = root_["obs_scale_joint_pos"].as<float>();
-    dof_vel_scale             = root_["obs_scale_joint_vel"].as<float>();
-    action_scale              = root_["action_scale"].as<float>();
-    obs_scale_action          = root_["obs_scale_action"].as<float>();
-
     // path info
-    xml_path                  = getPath(root_["xml_path"].as<std::string>());
-    xml_with_hand_path        = getPath(root_["xml_with_hand_path"].as<std::string>());
+    xml_path                        = getPath(root_["xml_path"].as<std::string>());
+    xml_with_hand_path              = getPath(root_["xml_with_hand_path"].as<std::string>());
 
     // custom params
     robot_name                      = root_["robot_name"].as<std::string>();
@@ -133,7 +119,6 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     log_gae_topic                   = root_["log_gae_topic"].as<std::string>();
 #endif
     body_pose_topic                 = root_["body_pose_topic"].as<std::string>();
-    obs_scale_projected_gravity_b   = root_["obs_scale_projected_gravity_b"].as<float>();
     actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();
     env_joint_names                 = root_["env_joint_names"].as<std::vector<std::string>>();
 
@@ -189,3 +174,15 @@ const YAML::Node& EmanRobotConfig::raw() const {
 float EmanRobotConfig::getPolicyDt() const {
     return simulation_dt * control_decimation;
 }
+
+YAML::Node EmanRobotConfig::getTaskNode(const std::string& task_name) const {
+    if (!root_["tasks"]) {
+        throw std::runtime_error("[EmanRobotConfig] no 'tasks' section in yaml");
+    }
+    if (!root_["tasks"][task_name]) {
+        throw std::runtime_error(
+            "[EmanRobotConfig] task '" + task_name + "' not found in yaml");
+    }
+    return root_["tasks"][task_name];
+}
+
