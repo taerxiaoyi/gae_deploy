@@ -110,7 +110,8 @@ public:
     FRC_INFO("emergency_btn:" << gamepad_.emergency_btn.pressed
             << " moveto_default_pos_btn:" << gamepad_.moveto_default_pos_btn.pressed
             << " start_policy_btn:" << gamepad_.start_policy_btn.pressed
-            << " hold_position_mode_btn:" << gamepad_.hold_position_mode_btn.pressed);
+            << " hold_position_mode_btn:" << gamepad_.hold_position_mode_btn.pressed
+            << " cmd_reset_btn:" << gamepad_.cmd_reset_btn.pressed);
 
     FRC_INFO("==========================================");
   }
