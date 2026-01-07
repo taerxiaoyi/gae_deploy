@@ -37,5 +37,6 @@ struct CommonGamepad {
     CommonButton moveto_default_pos_btn;
     CommonButton start_policy_btn;
     CommonButton hold_position_mode_btn;
+    CommonButton cmd_reset_btn;
 };
 

@@ -11,16 +11,19 @@ public:
     {   
         const auto& cmd_init_vec   = task_node_["cmd_init"].as<std::vector<float>>();
         const auto& max_cmd_vec    = task_node_["max_cmd"].as<std::vector<float>>();
+        const auto& min_cmd_vec    = task_node_["min_cmd"].as<std::vector<float>>();
         const auto& cmd_scale_vec  = task_node_["obs_scale_cmd"].as<std::vector<float>>();
         cmd_init_                  = Eigen::Map<const Eigen::Vector3f>(cmd_init_vec.data());
         max_cmd_                   = Eigen::Map<const Eigen::Vector3f>(max_cmd_vec.data());
+        min_cmd_                   = Eigen::Map<const Eigen::Vector3f>(min_cmd_vec.data());
         obs_scale_cmd_             = Eigen::Map<const Eigen::Vector3f>(cmd_scale_vec.data());
         DBG_INFO("[CmdTaskCfg.Const] cmd_init: "<< cmd_init_.transpose());
         DBG_INFO("[CmdTaskCfg.Const] max_cmd: "<< max_cmd_.transpose());
+        DBG_INFO("[CmdTaskCfg.Const] min_cmd: "<< min_cmd_.transpose());
         DBG_INFO("[CmdTaskCfg.Const] obs_scale_cmd: "<< obs_scale_cmd_.transpose());
     }
 
-    Eigen::Vector3f cmd_init_, max_cmd_, obs_scale_cmd_;
+    Eigen::Vector3f cmd_init_, max_cmd_, min_cmd_, obs_scale_cmd_;
 };
 
 class CmdTask : public BaseTask {
@@ -43,7 +46,7 @@ public:
 private:
     const CmdTaskCfg *cmd_cfg_;
     std::mutex cmd_states_lock_;
-    Eigen::Vector3f cmd_states_;          // 初始为 0
+    Eigen::Vector3f cmd_states_; 
 };
 
 // Register Task

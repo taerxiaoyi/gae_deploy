@@ -3,10 +3,11 @@
 namespace tools {
     std::shared_ptr<BaseRobotConfig> loadConfig(const std::string& config_name) {
         const std::string config_path = getPath("config/" + config_name + ".yaml");
-        if (config_name == "g1_eman" || config_name == "o1_eman")
-            return std::make_shared<EmanRobotConfig>(config_path);
-        else
-            return std::make_shared<UnitreeRobotConfig>(config_path);
+        if(!std::filesystem::exists(config_path)){
+            FRC_ERROR("[loadConfig] Config file not found: " << config_path);
+            throw std::runtime_error("[loadConfig] Config file not found: " + config_path);
+        }
+        return std::make_shared<EmanRobotConfig>(config_path);
     }
 
     Eigen::VectorXf pd_control(const Eigen::VectorXf& target_q,

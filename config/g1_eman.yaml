@@ -146,8 +146,8 @@ tasks:
             action: 0.25
 
     CmdTaskCfg:
-        policy_path: "resources/policies/g1/cmdTask.pt"
-        engine_path: "resources/policies/g1/cmdTask.engine"
+        policy_path: "resources/policies/g1/inital_cmd/cmdTask.pt"
+        engine_path: "resources/policies/g1/inital_cmd/cmdTask.engine"
         num_obs: 96
         num_actions: 29
         num_output_additional: 0
@@ -156,6 +156,7 @@ tasks:
         # custom task cfg
         cmd_init: [0.0, 0.0, 0.0]
         max_cmd: [0.8, 0.5, 1.57]
+        min_cmd: [-0.8, -0.5, -1.57]
         obs_scale_cmd: [2.0, 2.0, 0.25]
 
     TeleopTaskCfg:

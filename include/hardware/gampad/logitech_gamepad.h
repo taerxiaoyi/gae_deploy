@@ -62,17 +62,12 @@ class Gamepad {
 public:
     Gamepad() {}
 
-    inline float filter(float v) {
-        if (std::fabs(v) < dead_zone) return 0.f;
-        return v;
-    }
-
     void update(const logitech_data_t &src)
     {
-        lx = filter(src.left_x);
-        ly = filter(src.left_y);
-        rx = filter(src.right_x);
-        ry = filter(src.right_y);
+        lx = lx * (1 - smooth) + (std::fabs(src.left_x) < dead_zone ? 0.0 : src.left_x) * smooth;
+        ly = ly * (1 - smooth) + (std::fabs(src.left_y) < dead_zone ? 0.0 : src.left_y) * smooth;
+        rx = rx * (1 - smooth) + (std::fabs(src.right_x) < dead_zone ? 0.0 : src.right_x) * smooth;
+        ry = ry * (1 - smooth) + (std::fabs(src.right_y) < dead_zone ? 0.0 : src.right_y) * smooth;
 
         A.update(src.buttons.components.A);
         B.update(src.buttons.components.B);
@@ -99,6 +94,7 @@ public:
     float lx = 0, ly = 0;
     float rx = 0, ry = 0;
 
+    float smooth = 0.03f;
     float dead_zone = 0.01f;
 
     Button A, B, X, Y;

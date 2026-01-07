@@ -44,5 +44,6 @@ inline void parseLogitech(const uint8_t* buf, size_t len, CommonGamepad& out)
     out.start_policy_btn.update( lg.A.pressed );  
     out.hold_position_mode_btn.update( lg.X.pressed );  
     out.emergency_btn.update( lg.back.pressed );  
+    out.cmd_reset_btn.update( lg.B.pressed );  
 }
 

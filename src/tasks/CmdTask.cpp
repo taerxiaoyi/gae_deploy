@@ -18,9 +18,9 @@ CmdTask::CmdTask(std::shared_ptr<const BaseRobotConfig> cfg,
 }
 
 void CmdTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
-    constexpr float kStep = 0.05f;
+    constexpr float kStep    = 0.05f;
     constexpr float kYawStep = 0.05f;
-    constexpr float kThresh = 1e-2f;
+    constexpr float kThresh  = 1e-2f;
 
     Vec3f deltaVel{0, 0, 0};
     float deltaYaw = 0.f;
@@ -34,29 +34,66 @@ void CmdTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) 
 
     std::lock_guard<std::mutex> lock(cmd_states_lock_);
 
-    // 更新线速度
+    // update linear velocity (x,y)
     if (deltaVel.norm() > kThresh) {
         cmd_states_.head<2>() += deltaVel.head<2>();
-        cmd_states_.head<2>() = cmd_states_.head<2>().cwiseMax(-cmd_cfg_->max_cmd_.head<2>()).cwiseMin(cmd_cfg_->max_cmd_.head<2>());
+        cmd_states_.head<2>() = cmd_states_.head<2>().cwiseMax(cmd_cfg_->min_cmd_.head<2>()).cwiseMin(cmd_cfg_->max_cmd_.head<2>());
     }
 
-    // 更新 yaw
+    // update yaw
     if (std::abs(deltaYaw) > kThresh) {
         float yaw = cmd_states_[2] + deltaYaw;
-        yaw = std::clamp(yaw, -1.0f, 1.0f);  // 限制 yaw 范围
+        yaw = std::clamp(yaw, cmd_cfg_->min_cmd_[2], cmd_cfg_->max_cmd_[2]); 
         if (std::abs(yaw) < kThresh) yaw = 0.f;
         cmd_states_[2] = yaw;
     }
 
     if (key == ' ') {
-        cmd_states_.setZero();  // 空格重置
+        cmd_states_.setZero();  // space reset
     }
 
     FRC_INFO("[CmdTask.resolveKeyboardInput] Cmd state = " << cmd_states_.transpose());
 }
 
 void CmdTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
+    constexpr float kDeadZone = 0.05f;
+    constexpr float kThresh = 1e-2f;
+    float lx = (std::fabs(gamepad.lx) > kDeadZone) ? gamepad.lx : 0.0f;
+    float ly = (std::fabs(gamepad.ly) > kDeadZone) ? gamepad.ly : 0.0f;
+    float rx = (std::fabs(gamepad.rx) > kDeadZone) ? gamepad.rx : 0.0f;
 
+    bool joyUsed = std::fabs(lx) > 0.0f || std::fabs(ly) > 0.0f || std::fabs(rx) > 0.0f;
+
+    Vec3f cmdVel = Vec3f::Zero();
+
+    if (joyUsed) {
+        auto mapAxis = [](float axis, float min_cmd, float max_cmd) {
+            // axis ∈ [-1, 1]
+            return axis >= 0.f
+                ? axis * max_cmd
+                : axis * (-min_cmd);
+        };
+
+        cmdVel[0] = -mapAxis(ly, cmd_cfg_->min_cmd_[0], cmd_cfg_->max_cmd_[0]);
+        cmdVel[1] = -mapAxis(lx, cmd_cfg_->min_cmd_[1], cmd_cfg_->max_cmd_[1]);
+        cmdVel[2] = -mapAxis(rx, cmd_cfg_->min_cmd_[2], cmd_cfg_->max_cmd_[2]);
+
+        // only change when over threshold
+        if ((cmdVel - cmd_states_).norm() > kThresh) {
+            cmd_states_ = cmdVel;
+        }
+    } else {
+        if (cmd_states_.norm() > kThresh) {
+            cmd_states_.setZero();
+        }
+    }
+
+    // cmd set zero
+    if (gamepad.cmd_reset_btn.pressed) {
+        cmd_states_.setZero();  
+    }
+    
+    FRC_INFO("[CmdTask.resolveGamepadInput] Cmd state = " << cmd_states_.transpose());
 }
 
 #ifdef USE_WEBCTRL
@@ -89,4 +126,5 @@ void CmdTask::reset() {
     cmd_states_.setZero();
     FRC_INFO("[CmdTask.reset] Reset called. cmd_states_ set zero");
 }
+
 

@@ -178,7 +178,7 @@ int main(int argc, char** argv) {
     opts.topic_name             = result["topic_name"].as<std::string>();
     opts.lang                   = result["lang"].as<std::string>();
     opts.enable_log             = result["log"].as<bool>();
-    opts.log_name             = result["log_name"].as<std::string>();
+    opts.log_name               = result["log_name"].as<std::string>();
 
     // lowercase string args
     cli::to_lower(opts.mode);
@@ -196,7 +196,6 @@ int main(int argc, char** argv) {
     valid_modes.push_back("sim2mujoco");
 #endif
     if(!cli::validate_option("mode", opts.mode, valid_modes)) return -1;
-    if(!cli::validate_option("config_name", opts.config_name, {"g1_eman", "o1_eman"})) return -1;
     if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     valid_modes.clear();
 #ifdef USE_TORCH
@@ -219,15 +218,6 @@ int main(int argc, char** argv) {
       FRC_ERROR("[Main] Missing <net> argument for mode 'sim2real'.");
       FRC_ERROR("[Main] Usage: " << exec_name << " --mode sim2real --config g1_eman --net <interface>");
       return -1;
-    }
-
-    // sim2real: only g1_eman and o1_eman support
-    if (opts.mode == "sim2real") {
-      if (opts.config_name != "g1_eman" && opts.config_name != "o1_eman") 
-      {
-        FRC_ERROR("[Main] sim2real mode supports only: g1_eman, o1_eman");
-        return -1;
-      }
     }
   } catch (const std::exception& e) {
     FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());

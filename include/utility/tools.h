@@ -1,17 +1,19 @@
 // utility/tools.h
 #pragma once
-#include <Eigen/Dense>
 #include <cmath>
 #include <memory>
-#include "config/EmanRobotConfig.h"
-#include "config/UnitreeRobotConfig.h"
-#ifdef USE_MUJOCO
-#include <mujoco/mujoco.h>
-#endif
+#include <Eigen/Dense>
+#include <filesystem>
+#include <stdexcept>
 #ifdef USE_TORCH
 #include <torch/torch.h>
 #endif
+#ifdef USE_MUJOCO
+#include <mujoco/mujoco.h>
+#endif
 #include "utility/logger.h"
+#include "config/EmanRobotConfig.h"
+#include "config/UnitreeRobotConfig.h"
 #include "utility/project_path_resolver.h"
 
 namespace tools {

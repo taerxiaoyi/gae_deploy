@@ -43,5 +43,6 @@ inline void parseUnitree(const uint8_t* buf, size_t len, CommonGamepad& out)
     out.start_policy_btn.update( ug.A.pressed );  
     out.hold_position_mode_btn.update( ug.X.pressed );  
     out.emergency_btn.update( ug.select.pressed );  
+    out.cmd_reset_btn.update( ug.B.pressed );  
 }
 
