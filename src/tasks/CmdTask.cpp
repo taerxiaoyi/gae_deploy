@@ -78,6 +78,7 @@ void CmdTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::Rob
         // only change when over threshold
         if ((cmdVel - cmd_states_).norm() > kThresh) {
             cmd_states_ = cmdVel;
+            FRC_INFO("[CmdTask.resolveGamepadInput] Cmd state = " << cmd_states_.transpose());
         }
     } else {
         if (cmd_states_.norm() > kThresh) {
@@ -88,9 +89,8 @@ void CmdTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::Rob
     // cmd set zero
     if (gamepad.cmd_reset_btn.pressed) {
         cmd_states_.setZero();  
+        FRC_INFO("[CmdTask.resolveGamepadInput] Cmd state = " << cmd_states_.transpose());
     }
-    
-    FRC_INFO("[CmdTask.resolveGamepadInput] Cmd state = " << cmd_states_.transpose());
 }
 
 #ifdef USE_WEBCTRL
