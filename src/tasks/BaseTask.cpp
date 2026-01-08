@@ -42,7 +42,6 @@ void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
   Eigen::VectorXf joint_pos             = (raw_obs.joint_pos - cfg_->default_angles) * task_cfg_->self_obs_scale.at("joint_pos");
   Eigen::VectorXf joint_vel             = raw_obs.joint_vel *  task_cfg_->self_obs_scale.at("joint_vel");
   Eigen::VectorXf last_action_scaled    = actionPrev * task_cfg_->self_obs_scale.at("action");
-  // Eigen::Vector3f cmd                = raw_obs.targetCMD.cwiseProduct(cfg_->cmd_scale);
 
   observation.segment(0, 3)                  = projected_gravity_b;
   observation.segment(3, 3)                  = root_ang_vel_b;
@@ -50,7 +49,6 @@ void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
   observation.segment(6 + acDim, acDim)      = joint_vel(cfg_->env2actor);
   if (is_warm_up_ == 1) observation.segment(6 + 2 * acDim, acDim)  = (raw_obs.joint_pos - cfg_->default_angles)(cfg_->env2actor) / task_cfg_->self_obs_scale.at("action");
   else observation.segment(6 + 2 * acDim, acDim)  = last_action_scaled;
-  // observation.segment(6 + 3 * acDim, 3)           = cmd;
 }
 
 void BaseTask::resolveObservation(const CustomTypes::RobotData &raw_obs) {

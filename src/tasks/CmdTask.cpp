@@ -61,20 +61,17 @@ void CmdTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::Rob
     float lx = (std::fabs(gamepad.lx) > kDeadZone) ? gamepad.lx : 0.0f;
     float ly = (std::fabs(gamepad.ly) > kDeadZone) ? gamepad.ly : 0.0f;
     float rx = (std::fabs(gamepad.rx) > kDeadZone) ? gamepad.rx : 0.0f;
-
+    
     bool joyUsed = std::fabs(lx) > 0.0f || std::fabs(ly) > 0.0f || std::fabs(rx) > 0.0f;
-
     Vec3f cmdVel = Vec3f::Zero();
-
     if (joyUsed) {
         auto mapAxis = [](float axis, float min_cmd, float max_cmd) {
-            // axis ∈ [-1, 1]
             return axis >= 0.f
                 ? axis * max_cmd
                 : axis * (-min_cmd);
         };
 
-        cmdVel[0] = -mapAxis(ly, cmd_cfg_->min_cmd_[0], cmd_cfg_->max_cmd_[0]);
+        cmdVel[0] =  mapAxis(ly, cmd_cfg_->min_cmd_[0], cmd_cfg_->max_cmd_[0]);
         cmdVel[1] = -mapAxis(lx, cmd_cfg_->min_cmd_[1], cmd_cfg_->max_cmd_[1]);
         cmdVel[2] = -mapAxis(rx, cmd_cfg_->min_cmd_[2], cmd_cfg_->max_cmd_[2]);
 

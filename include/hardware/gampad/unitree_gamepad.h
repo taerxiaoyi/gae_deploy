@@ -105,8 +105,8 @@ namespace unitree::common
         float l2 = 0.;
         float ly = 0.;
 
-        float smooth = 0.03;
-        float dead_zone = 0.01;
+        float smooth = 1.0f;
+        float dead_zone = 0.02f;
 
         Button R1;
         Button L1;

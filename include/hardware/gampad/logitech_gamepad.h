@@ -94,8 +94,8 @@ public:
     float lx = 0, ly = 0;
     float rx = 0, ry = 0;
 
-    float smooth = 0.03f;
-    float dead_zone = 0.01f;
+    float smooth = 1.0f;
+    float dead_zone = 0.02f;
 
     Button A, B, X, Y;
 

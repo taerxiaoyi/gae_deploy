@@ -11,10 +11,10 @@ inline void parseLogitech(const uint8_t* buf, size_t len, CommonGamepad& out)
     lg.update(rx.data);
 
     // Axes
-    out.lx = lg.lx;
-    out.ly = lg.ly;
-    out.rx = lg.rx;
-    out.ry = lg.ry;
+    out.raw_lx = lg.lx;
+    out.raw_ly = lg.ly;
+    out.raw_rx = lg.rx;
+    out.raw_ry = lg.ry;
 
     // Logitech triggers are digital: LT/RT (buttons)
     out.lt = 0.f;

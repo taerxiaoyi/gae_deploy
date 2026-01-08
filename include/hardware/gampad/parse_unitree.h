@@ -12,12 +12,12 @@ inline void parseUnitree(const uint8_t* buf, size_t len, CommonGamepad& out)
     ug.update(rx.RF_RX);
 
     // Axes
-    out.lx = ug.lx;
-    out.ly = ug.ly;
-    out.rx = ug.rx;
-    out.ry = ug.ry;
-    out.lt = ug.l2;
-    out.rt = 0.f;
+    out.raw_lx = ug.lx;
+    out.raw_ly = ug.ly;
+    out.raw_rx = ug.rx;
+    out.raw_ry = ug.ry;
+    out.raw_lt = ug.l2;
+    out.raw_rt = 0.f;
 
     // Buttons
     out.A.update(ug.A.pressed);

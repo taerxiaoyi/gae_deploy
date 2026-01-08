@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstring>
+#include <cmath>
 
 struct CommonButton {
     bool pressed = false;
@@ -15,6 +16,15 @@ struct CommonButton {
 };
 
 struct CommonGamepad {
+    float smooth    = 0.15f;
+    float dead_zone = 0.02f;
+    float raw_lx = 0.f;
+    float raw_ly = 0.f;
+    float raw_rx = 0.f;
+    float raw_ry = 0.f;
+    float raw_lt = 0.f;
+    float raw_rt = 0.f;
+    
     // Joysticks
     float lx = 0.f;
     float ly = 0.f;
@@ -38,5 +48,25 @@ struct CommonGamepad {
     CommonButton start_policy_btn;
     CommonButton hold_position_mode_btn;
     CommonButton cmd_reset_btn;
+
+    // filter update 
+    inline void updateFilter() {
+        auto filt = [&](float prev, float raw) {
+            float v = (std::fabs(raw) < dead_zone) ? 0.f : raw;
+            return prev * (1.f - smooth) + v * smooth;
+        };
+
+        lx = filt(lx, raw_lx);
+        ly = filt(ly, raw_ly);
+        rx = filt(rx, raw_rx);
+        ry = filt(ry, raw_ry);
+    }
+
+    // emergency helper 
+    inline void forceZero() {
+        lx = ly = rx = ry = lt = rt = 0.f;
+        raw_lx = raw_ly = raw_rx = raw_ry = raw_lt = raw_rt = 0.f;
+    }
+
 };
 

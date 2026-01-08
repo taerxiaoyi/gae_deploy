@@ -77,6 +77,12 @@ public:
       parseLogitech(buf, len, gamepad_);
     }
 
+    if (gamepad_.emergency_btn.pressed) {
+        gamepad_.forceZero();
+    } else {
+        gamepad_.updateFilter();  
+    }
+
     if(gamepad_callback_) gamepad_callback_(gamepad_);
   }
 
