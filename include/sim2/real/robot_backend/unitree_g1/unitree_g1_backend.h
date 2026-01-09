@@ -52,7 +52,7 @@ private:
 
 static bool registered_g1_backend = [](){
     RobotBackendRegistry::instance().registerBackend(
-        "g1_eman",
+        "unitree_g1",
         [](auto cfg, auto net, auto hands){
             return std::make_unique<UnitreeG1Backend>(cfg, net, hands);
         }

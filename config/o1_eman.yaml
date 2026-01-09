@@ -10,21 +10,6 @@ lowcmd_topic: "mujoco/rt/lowcmd"
 lowstate_topic: "mujoco/rt/lowstate"
 mujoco_keypoints_topic: "mujoco/visualization/keypoints"
 
-# guoqing best model config
-# kps: [
-#     100, 100, 100, 150, 20, 20, 
-#     100, 100, 100, 150, 20, 20, 
-#     400, 200, 200,
-#     90, 60, 20, 60, 20, 20, 20,
-#     90, 60, 20, 60, 20, 20, 20
-# ]
-# kds: [
-#     2, 2, 2, 4, 1, 1, 
-#     2, 2, 2, 4, 1, 1,
-#     5, 2, 2,
-#     1, 1, 0.4, 1, 1, 1, 1,
-#     1, 1, 0.4, 1, 1, 1, 1
-# ]
 kps: [
     40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
     40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
@@ -98,7 +83,7 @@ env_joint_names: [
 ]
 
 # custom
-robot_name: o1_eman
+robot_name: wlrobot_o1
 enable_log: false
 log_name: o1_eman
 simulation_dt: 0.00125
@@ -136,7 +121,11 @@ task_registers:
 tasks:
     BaseTaskCfg:
         action_clip: 10.0
-        action_scale: 0.25
+        action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
         self_obs_scale:
             heading: 0.5
             projected_gravity_b: 1.0

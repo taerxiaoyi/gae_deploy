@@ -39,7 +39,7 @@ private:
 
 static bool registered_o1_backend = [](){
     RobotBackendRegistry::instance().registerBackend(
-        "o1_eman",
+        "wlrobot_o1",
         [](auto cfg, auto net, auto hands){
             return std::make_unique<WlrobotO1Backend>(cfg, net, hands);
         }

@@ -32,7 +32,10 @@ public:
     {   
         // base task config
         action_clip  =  base_task_node_["action_clip"].as<float>();
-        action_scale =  base_task_node_["action_scale"].as<float>();
+        
+        const auto& action_scale_vec = base_task_node_["action_scale"].as<std::vector<float>>();
+        action_scale_ = Eigen::Map<const Eigen::VectorXf>(action_scale_vec.data(), action_scale_vec.size());
+
         const YAML::Node& self_obs_scale_node = base_task_node_["self_obs_scale"];
         for (auto it = self_obs_scale_node.begin(); it != self_obs_scale_node.end(); ++it){
             const std::string key = it->first.as<std::string>();
@@ -47,7 +50,7 @@ public:
         }
 
         for (const auto& [key, value] : self_obs_scale) {
-            FRC_INFO("[BaseTaskCfg.Const] self_obs_scale" << key.c_str() << ": " << value);
+            DBG_INFO("[BaseTaskCfg.Const] self_obs_scale" << key.c_str() << ": " << value);
         }
 
         // common cfg for all task
@@ -68,7 +71,8 @@ public:
     virtual int getNumOutputAdditional() const { return num_output_additional_; }
 
 public:
-    float action_clip, action_scale;
+    float action_clip;
+    Eigen::VectorXf action_scale_;
     YAML::Node base_task_node_, task_node_;
     std::string policy_path_, engine_path_;
     int num_obs_, num_actions_, num_output_additional_, num_hidden_;

@@ -84,7 +84,7 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   CustomTypes::Action robotAction = CustomTypes::zeroAction(acDim, handsDim);
   robotAction.timestamp = robotData.timestamp;
   
-  robotAction.motorPosition = action(cfg_->actor2env) * task_cfg_->action_scale + cfg_->default_angles; 
+  robotAction.motorPosition = action(cfg_->actor2env).cwiseProduct(task_cfg_->action_scale_) + cfg_->default_angles; 
   robotAction.motorVelocity.setZero();
   robotAction.motorTorque.setZero();
 

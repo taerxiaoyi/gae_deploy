@@ -76,6 +76,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 
     // 5. initialize flags vector 
     flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
+    flags_.setOnes();
 }
 
 void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
