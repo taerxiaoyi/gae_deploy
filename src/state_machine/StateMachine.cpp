@@ -152,26 +152,28 @@ void StateMachine::handleKeyboardInput(char c) {
   if (c == '\0') {
     return;
   }
-
+  const bool single_task_mode = (tasks_.size() <= 1);
   // 1. Switch to specific task by key
-  for (const auto& [task_name, key] : task_key_map_) {
-    if (c == key) {
-      {
-        std::lock_guard<std::mutex> lock(task_lock_);
-        current_task_ = task_name;
-        tasks_[current_task_]->reset();
-        FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Switched to task: " << current_task_);
+  if(!single_task_mode){
+    for (const auto& [task_name, key] : task_key_map_) {
+      if (c == key) {
+        {
+          std::lock_guard<std::mutex> lock(task_lock_);
+          current_task_ = task_name;
+          tasks_[current_task_]->reset();
+          FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Switched to task: " << current_task_);
+        }
+        {
+          std::lock_guard<std::mutex> key_lock(key_state_lock_);
+          listenerPtr_->clearKeyboardInput();
+        }
+        return;
       }
-      {
-        std::lock_guard<std::mutex> key_lock(key_state_lock_);
-        listenerPtr_->clearKeyboardInput();
-      }
-      return;
     }
   }
 
   // 2. Cycle to next task with 'v'
-  if (c == 'v') {
+  if (!single_task_mode && c == 'v') {
     std::lock_guard<std::mutex> lock(task_lock_);
     auto it = std::find(task_name_list_.begin(), task_name_list_.end(), current_task_);
     if (it != task_name_list_.end()) {

@@ -61,7 +61,7 @@ fi
 
 # ===2. tmux 中执行的命令 ===
 CMD="export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml && \
-${BUILD_PATH}/g1 -c g1_eman -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt --lang ${lang}"
+${BUILD_PATH}/g1 -c g1_guoqing -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt --lang ${lang}"
 
 # === 1). 检查 tmux 是否安装 ===
 if ! command -v tmux &> /dev/null; then

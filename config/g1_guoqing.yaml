@@ -31,9 +31,9 @@ xml_variants:
     dex3: resources/robots/g1/scene_29dof_dex3.xml
 gamepad_type: unitree
 task_registers:
-    - task: CmdTask
-      key: '1'
-    - task: GuoqingMocapTask
+    # - task: CmdTask
+    #   key: '1'
+    - task: StableMocapTask
       key: '3'
 
 tasks:
@@ -66,7 +66,7 @@ tasks:
         min_cmd: [-0.8, -0.5, -1.57]
         obs_scale_cmd: [2.0, 2.0, 0.25]
     
-    GuoqingMocapTaskCfg:
+    StableMocapTaskCfg:
         policy_path: "resources/policies/g1/ct3m_0929_best/teleopTask.pt"
         engine_path: "resources/policies/g1/ct3m_0929_best/teleopTask.engine"
         # num_obs define by json file

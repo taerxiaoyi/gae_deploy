@@ -1,18 +1,18 @@
-// tasks/GuoqingMocapTask.cpp
-#include "tasks/GuoqingMocapTask.h"
+// tasks/StableMocapTask.cpp
+#include "tasks/StableMocapTask.h"
 
-GuoqingMocapTask::GuoqingMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
+StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
                      const std::string& device,
                      const std::string& hands_type,
                      const std::string& inference_engine_type,
                      const std::string& precision)
-      : BaseTask(cfg, std::make_shared<GuoqingMocapTaskCfg>(cfg), device, inference_engine_type, precision, true)
+      : BaseTask(cfg, std::make_shared<StableMocapTaskCfg>(cfg), device, inference_engine_type, precision, true)
 {
-    FRC_INFO("[GuoqingMocapTask.Const] GuoqingMocapTask Created!");
-    mocap_cfg_ = dynamic_cast<const GuoqingMocapTaskCfg*>(task_cfg_.get());
+    FRC_INFO("[StableMocapTask.Const] StableMocapTask Created!");
+    mocap_cfg_ = dynamic_cast<const StableMocapTaskCfg*>(task_cfg_.get());
     if(!mocap_cfg_){
-        FRC_ERROR("[GuoqingMocapTask.Const] GuoqingMocapTask requires GuoqingMocapTaskCfg");
-        throw std::runtime_error("GuoqingMocapTask requires GuoqingMocapTaskCfg");
+        FRC_ERROR("[StableMocapTask.Const] StableMocapTask requires StableMocapTaskCfg");
+        throw std::runtime_error("StableMocapTask requires StableMocapTaskCfg");
     }
     // 1. get track_keypoints index
     const auto& body_names  = mocap_cfg_->BODY_NAMES;
@@ -36,12 +36,12 @@ GuoqingMocapTask::GuoqingMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     for (int i = 0; i < track_keypoints_indices_.size(); ++i) {
         mask_[track_keypoints_indices_[i]] = 1.0f;
     }
-    DBG_INFO("[GuoqingMocapTask.Const] Mask: " << mask_.transpose());
+    DBG_INFO("[StableMocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
     mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(mocap_cfg_->sample_timestep_inv, mocap_cfg_->num_samples, cfg);
 
-    // 4. used for GuoqingMocapTask with hands
+    // 4. used for StableMocapTask with hands
     // initialize left_wrist_ids_
     std::vector<int> temp_left;
     for (const auto& name : std::vector<std::string>{
@@ -78,44 +78,44 @@ GuoqingMocapTask::GuoqingMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
 }
 
-void GuoqingMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
+void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
     if (key == 't') {
         if (flags_.isZero(1e-6)) {
             flags_.setOnes();
-            FRC_INFO("[GuoqingMocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
+            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
         } else {
             flags_.setZero();
-            FRC_INFO("[GuoqingMocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
+            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
         }
     }
 }
 
-void GuoqingMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
+void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
     if(gamepad.hold_position_mode_btn.on_press){
-        FRC_HIGHLIGHT("[GuoqingMocapTask.resolveGamepadInput] predefine:gamepad_x_press");
+        FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_press");
         flags_.setZero();
     }
 
     if(gamepad.hold_position_mode_btn.on_release){
-        FRC_HIGHLIGHT("[GuoqingMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
+        FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
         flags_.setOnes();
     }
 }
 
 #ifdef USE_WEBCTRL
-void GuoqingMocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
+void StableMocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
     if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
         flags_.setZero();
-        FRC_HIGHLIGHT("[GuoqingMocapTask.resolveWebCommandInput] predefine:hold_position_active");
+        FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:hold_position_active");
     }
     if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
         flags_.setOnes();
-        FRC_HIGHLIGHT("[GuoqingMocapTask.resolveWebCommandInput] predefine:release_position_active");
+        FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:release_position_active");
     }
 }
 #endif
 
-void GuoqingMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
+void StableMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
 
     // 1. compute heading
@@ -142,7 +142,7 @@ void GuoqingMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_
 
 }
 
-void GuoqingMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
+void StableMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     // 1. Length of self observation 
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93 + raw_obs.root_rot.size());
 
@@ -190,7 +190,7 @@ void GuoqingMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
-            "[GuoqingMocapTask.resolveTaskObservation] Observation dimension mismatch! "
+            "[StableMocapTask.resolveTaskObservation] Observation dimension mismatch! "
             "Expected=" + std::to_string(expected_len) +
             ", Actual=" + std::to_string(actual_len) +
             " | self_obs=" + std::to_string(self_obs_len) +
@@ -205,13 +205,13 @@ void GuoqingMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_
     observation.tail(mask_.size()) = mask_;
 }
 
-CustomTypes::Action GuoqingMocapTask::getAction(const CustomTypes::RobotData &robotData){
+CustomTypes::Action StableMocapTask::getAction(const CustomTypes::RobotData &robotData){
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
     // getHandsAction(robotAction);
     return robotAction;
 }
 
-CustomTypes::Action GuoqingMocapTask::getHandsAction(CustomTypes::Action& robotAction) {
+CustomTypes::Action StableMocapTask::getHandsAction(CustomTypes::Action& robotAction) {
     auto msg = mocap_receiver_->subscribe();
     if (handsDim == 0 || msg.fingers[0] != 1.0f) {
         robotAction.handsPosition.setZero();
@@ -226,6 +226,6 @@ CustomTypes::Action GuoqingMocapTask::getHandsAction(CustomTypes::Action& robotA
     return robotAction;
 }
 
-void GuoqingMocapTask::reset(bool mocap_quat_init) {
+void StableMocapTask::reset(bool mocap_quat_init) {
     BaseTask::reset(mocap_quat_init_);
 }

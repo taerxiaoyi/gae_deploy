@@ -1,4 +1,4 @@
-// tasks/GuoqingMocapTask.h
+// tasks/StableMocapTask.h
 #pragma once
 #include "utility/json.hpp"
 #include "tasks/BaseTask.h"
@@ -6,10 +6,10 @@
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
 using json = nlohmann::json;
 
-class GuoqingMocapTaskCfg : public BaseTaskCfg {
+class StableMocapTaskCfg : public BaseTaskCfg {
 public:
-    GuoqingMocapTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
-    :BaseTaskCfg(cfg, "GuoqingMocapTaskCfg")
+    StableMocapTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
+    :BaseTaskCfg(cfg, "StableMocapTaskCfg")
     {
         json_path_ = getPath(task_node_["json_path"].as<std::string>());
         load_from_json(json_path_);
@@ -38,7 +38,7 @@ public:
     void load_from_json(const std::string& path) {
         std::ifstream f(path);
         if (!f.is_open()) {
-            FRC_ERROR("[GuoqingMocapTaskCfg.Const] Failed to open JSON file: " << path);
+            FRC_ERROR("[StableMocapTaskCfg.Const] Failed to open JSON file: " << path);
             std::exit(1);
         }
 
@@ -76,9 +76,9 @@ private:
     std::string json_path_;
 };
 
-class GuoqingMocapTask : public BaseTask {
+class StableMocapTask : public BaseTask {
 public:
-    GuoqingMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
+    StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
               const std::string& device,
               const std::string& hands_type,
               const std::string& inference_engine_type,
@@ -96,7 +96,7 @@ public:
     CustomTypes::Action getHandsAction(CustomTypes::Action& robotAction);
 
 private:
-    const GuoqingMocapTaskCfg* mocap_cfg_ = nullptr;
+    const StableMocapTaskCfg* mocap_cfg_ = nullptr;
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_, flags_;
 
@@ -107,13 +107,13 @@ private:
 // Register Task
 namespace {
 bool registered = []() {
-    TaskFactory::registerTask("GuoqingMocapTask", 
+    TaskFactory::registerTask("StableMocapTask", 
         [](std::shared_ptr<const BaseRobotConfig> cfg, 
            const std::string& device,
            const std::string& hands_type,
            const std::string& inference_engine_type,
            const std::string& precision) {
-            return std::make_shared<GuoqingMocapTask>(cfg, device, hands_type, inference_engine_type, precision);
+            return std::make_shared<StableMocapTask>(cfg, device, hands_type, inference_engine_type, precision);
         });
     return true;
 }();
