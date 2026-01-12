@@ -28,7 +28,7 @@ void DanceTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
         episode_length_ = 0;
         motion_loader_->update(0.0f);
         init_quat_computed_ = false;
-        FRC_INFO("[DanceTask] Start triggered");
+        FRC_INFO("[DanceTask.resolveKeyboardInput] DanceTask Start triggered");
     }
 }
 
@@ -69,10 +69,9 @@ void DanceTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         auto ref_quat   = motion_loader_->root_quaternion();
         auto robot_quat = computeTorsoQuat(raw_obs);
 
-        auto ref_yaw = utility::yawQuaternion(ref_quat).toRotationMatrix();
-        auto robot_yaw = utility::yawQuaternion(robot_quat).toRotationMatrix();
-        init_quat_ = robot_yaw * ref_yaw.transpose();
-
+        auto ref_yaw        = utility::yawQuaternion(ref_quat).toRotationMatrix();
+        auto robot_yaw      = utility::yawQuaternion(robot_quat).toRotationMatrix();
+        init_quat_          = robot_yaw * ref_yaw.transpose();
         init_quat_computed_ = true;
         
         FRC_INFO("[DanceTask.resolveTaskObservation] init_quat initialized:  w=" << init_quat_.w() 
@@ -83,24 +82,23 @@ void DanceTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 
     float motion_time = episode_length_ * step_dt_;
     
-    if(motion_time > motion_loader_->duration) {
-        episode_length_ = 0;
-        motion_loader_->update(0.0f);
-        init_quat_computed_ = false;
-        FRC_INFO("[DanceTask] Motion loop restart!");
-    }
-
-    //每秒打印进度
+    // if(motion_time > motion_loader_->duration) {
+    //     episode_length_ = 0;
+    //     motion_loader_->update(0.0f);
+    //     init_quat_computed_ = false;
+    //     FRC_INFO("[DanceTask.resolveTaskObservation] Motion loop restart!");
+    // }
+    
+    // print progress
     static float last_log_time = -1.0f;
     if(std::floor(motion_time) > std::floor(last_log_time)) {
-        FRC_INFO("[DanceTask] Progress: " << motion_time
+        FRC_INFO("[DanceTask.resolveTaskObservation] Progress: " << motion_time
                 << "s / " << motion_loader_->duration << "s");
         last_log_time = motion_time;
     }
 }
 
 CustomTypes::Action DanceTask::getAction(const CustomTypes::RobotData &robotData){
-    // === 控制步推进（唯一入口） ===
     if(start_) {
         episode_length_++;
         motion_loader_->update(episode_length_ * step_dt_);
@@ -109,10 +107,6 @@ CustomTypes::Action DanceTask::getAction(const CustomTypes::RobotData &robotData
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
     return robotAction;
 }
-
-// ============================================================================
-// 观测计算
-// ============================================================================
 
 Eigen::VectorXf DanceTask::computeMotionCommand(){
     Eigen::VectorXf result(58);
@@ -146,7 +140,7 @@ Eigen::VectorXf DanceTask::computeBaseAngVel(const CustomTypes::RobotData& raw_o
 
 Eigen::VectorXf DanceTask::computeJointPosRel(const CustomTypes::RobotData& raw_obs) {
     if (raw_obs.joint_pos.size() != 29 || cfg_->default_angles.size() != 29) {
-        FRC_ERROR("[computeJointPosRel] Size mismatch!  raw_obs=" << raw_obs.joint_pos.size() 
+        FRC_ERROR("[DanceTask.computeJointPosRel] Size mismatch!  raw_obs=" << raw_obs.joint_pos.size() 
                   << ", default=" << cfg_->default_angles.size());
         std::exit(1);
     }
@@ -159,7 +153,7 @@ Eigen::VectorXf DanceTask::computeJointPosRel(const CustomTypes::RobotData& raw_
     static bool first_call = true;
     if(first_call){
         first_call = false;
-        FRC_INFO("\n[computeJointPosRel] First call debug:");
+        FRC_INFO("\n[DanceTask.computeJointPosRel] First call debug:");
         for (int i = 0; i < std::min(5, 29); ++i) {
             FRC_INFO("  Joint[" << i << "]: raw=" << raw_obs.joint_pos[i] 
                      << ", default=" << cfg_->default_angles[i] 
@@ -202,7 +196,7 @@ void DanceTask::reset(bool mocap_quat_init) {
     episode_length_ = 0;
     init_quat_computed_ = false;
     motion_loader_->update(0.0f);
-    FRC_INFO("[DanceTask] Reset called");
+    FRC_INFO("[DanceTask.reset] Reset called");
 }
 
 

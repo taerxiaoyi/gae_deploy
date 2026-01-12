@@ -38,7 +38,7 @@ task_registers:
 
 tasks:
     BaseTaskCfg:
-        action_clip: 10.0
+        action_clip: 20.0
         action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
                        0.25, 0.25, 0.25, 

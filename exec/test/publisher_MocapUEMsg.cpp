@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
     memcpy(msg.wxyz, wxyz_data, sizeof(wxyz_data));
 
     float fingers_data[15] = {
-        1.0f, -0.42197f, 1.0472f, 0.28431f, -0.486756f,
+        0.0f, -0.42197f, 1.0472f, 0.28431f, -0.486756f,
         -0.546466f, -0.401154f, -0.328203f, -0.421188f,
         -1.0472f, -0.300454f, 0.486756f, 0.546466f,
         0.401154f, 0.328203f

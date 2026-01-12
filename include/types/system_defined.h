@@ -1,13 +1,6 @@
-/*
- * system_defined.h
- *
- *  Created on: 2017-11-4
- *      Author: moxiaobo
- */
-
 #pragma once
 
-#define SLAVE_NUMBER 64
+#define SLAVE_NUMBER 80
 #define SLAVE_NUMBER_TRIPLE (SLAVE_NUMBER*3)
 #define SCOPE_SIZE 200
 
@@ -37,7 +30,7 @@ typedef struct GyroData
   } gyro;
 } GyroData;
 // Gyro 是 Gyroscope（陀螺仪） 的缩写。 “陀螺仪传感器的数据结构” / “惯性测量单元（IMU）数据结构”‘
-// 🔁 通常你能从 IMU 里直接拿到：
+// 通常你能从 IMU 里直接拿到：
 // 加速度： [ax, ay, az]        ← X/Y/Z 方向的线性加速度
 // 角速度： [ωx, ωy, ωz]       ← 绕 X/Y/Z 的角速度（陀螺仪）
 // 地磁场（可选）：[mx, my, mz]← 用于航向估计（如北偏角）
@@ -49,7 +42,7 @@ typedef struct GyroData
 //  float buffer[3][3];
 //  unsigned char buffer_byte[3][12];
 // };
-// 🚨 所有这些字段（结构体 data、匿名结构体、buffer、buffer_byte）共享同一块内存！
+//  所有这些字段（结构体 data、匿名结构体、buffer、buffer_byte）共享同一块内存！
 
 
 /// logical robot data

@@ -28,6 +28,7 @@ robot_name: wlrobot_o1
 log_name: o1_eman
 xml_variants:
     box: resources/robots/o1_urdf/scene_29dof.xml
+    wuji: resources/robots/westlake_o1_hands/scene_flat.xml
 gamepad_type: logitech
 task_registers:
     # - task: TeleopTask
@@ -37,7 +38,7 @@ task_registers:
 
 tasks:
     BaseTaskCfg:
-        action_clip: 10.0
+        action_clip: 20.0
         action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
                        0.25, 0.25, 0.25, 

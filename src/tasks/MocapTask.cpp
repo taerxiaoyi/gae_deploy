@@ -221,7 +221,13 @@ CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData
 
 CustomTypes::Action MocapTask::getHandsAction(CustomTypes::Action& robotAction) {
     auto msg = mocap_receiver_->subscribe();
-    if (handsDim == 0 || msg.fingers[0] != 1.0f) return robotAction;
+    if (handsDim == 0 || msg.fingers[0] != 1.0f) {
+        robotAction.handsPosition.setZero();
+        robotAction.handsVelocity.setZero();
+        robotAction.handsTorque.setZero();
+        return robotAction;
+    } 
+
     for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.fingers[i + 1];
     robotAction.handsVelocity.setZero();
     robotAction.handsTorque.setZero();
