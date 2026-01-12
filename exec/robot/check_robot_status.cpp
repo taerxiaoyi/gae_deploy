@@ -12,10 +12,9 @@ class MinimalMujocoViewer : public BaseMujoco, public BaseEnvAttribute{
 public:
     MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg,
                         bool headless,
-                        const std::string& net,
-                        const std::string& hands_type)
+                        const std::string& net)
         : BaseMujoco(),
-          BaseEnvAttribute(cfg, hands_type),
+          BaseEnvAttribute(cfg),
           net_interface_(net)
     {   
         headless_ = headless;
@@ -29,8 +28,7 @@ public:
     }
 
     void initWorld() {
-        const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
-        BaseMujoco::loadXMLFile(xml_path);
+        BaseMujoco::loadXMLFile(cfg_->getXMLPath(hands_type_));
         BaseMujoco::setSimulationTimestep(simulation_dt_);
         
         BaseMujoco::disableConstraints();
@@ -79,8 +77,9 @@ public:
         Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, handsJointVel, jointDim_, handsDim_);
 
         if (handsDim_ > 0) { // reorder hands position
-            gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, cfg_->hand_map.at(hands_type_).joint_concat_index);
-            gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, cfg_->hand_map.at(hands_type_).joint_concat_index);
+            const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+            gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, hand_cfg.joint_concat_index);
+            gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, hand_cfg.joint_concat_index);
         } else {
             gc_.tail(actuatorDim_) = full_position;
             gv_.tail(actuatorDim_) = full_velocity;
@@ -220,8 +219,9 @@ int main(int argc, char** argv) {
             config->lowcmd_topic   = config->mujoco_lowcmd_topic;
             config->lowstate_topic = config->mujoco_lowstate_topic;
         }
+        if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
     
-        MinimalMujocoViewer viewer(config, opts.headless, opts.net, opts.hands_type);
+        MinimalMujocoViewer viewer(config, opts.headless, opts.net);
         viewer.launchViewer();
         viewer.renderLoop();
     } catch (const std::exception& e) {

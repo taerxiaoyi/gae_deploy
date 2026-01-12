@@ -3,9 +3,8 @@
 
 Sim2RealEnv::Sim2RealEnv(const std::string& net_interface,
                          std::shared_ptr<const BaseRobotConfig> cfg,
-                         const std::string& hands_type,
                          std::shared_ptr<StateMachine> state_machine)
-    : BaseEnv(cfg, hands_type, state_machine),
+    : BaseEnv(cfg, state_machine),
       net_interface_(net_interface)
 {  
   initWorld();
@@ -44,8 +43,9 @@ void Sim2RealEnv::updateRobotState() {
   Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, hands_vel, jointDim_, handsDim_);
 
   if (handsDim_ > 0) { // reorder hands position
-    gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, cfg_->hand_map.at(hands_type_).joint_concat_index);
-    gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, cfg_->hand_map.at(hands_type_).joint_concat_index);
+    const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+    gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, hand_cfg.joint_concat_index);
+    gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, hand_cfg.joint_concat_index);
   } else {
     gc_.tail(actuatorDim_) = full_position;
     gv_.tail(actuatorDim_) = full_velocity;
@@ -190,11 +190,12 @@ bool Sim2RealEnv::isRunning() const {
 void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   updateRobotState();
   // resolveCompatibilitySplit
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   Eigen::VectorXf position_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.position, actuatorDim_);
-  auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(position_vec, cfg_->hand_map.at(hands_type_).joint_split_index);
+  auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(position_vec, hand_cfg.joint_split_index);
 
   Eigen::VectorXf vel_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.velocity, actuatorDim_);
-  auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(vel_vec, cfg_->hand_map.at(hands_type_).joint_split_index);
+  auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(vel_vec, hand_cfg.joint_split_index);
 
   // blend variable
   static bool in_blending = true;

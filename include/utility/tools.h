@@ -49,6 +49,7 @@ namespace tools {
     std::string formatRegisters(const std::vector<std::pair<std::string, char>>& regs);
 
     std::string now_str();
+    float clip(float value, float low_bound, float high_bound);
 }
 
 

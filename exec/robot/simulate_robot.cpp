@@ -10,10 +10,9 @@
 
 class MujocoPublisher: public BaseMujoco, public BaseEnvAttribute{
 public:
-    MujocoPublisher(std::shared_ptr<BaseRobotConfig> cfg,
-                    const std::string& hands_type)
+    MujocoPublisher(std::shared_ptr<BaseRobotConfig> cfg)
         : BaseMujoco(),
-          BaseEnvAttribute(cfg, hands_type)
+          BaseEnvAttribute(cfg)
     {
         initWorld();
         initState();
@@ -21,8 +20,7 @@ public:
     }
 
     void initWorld() {
-        const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
-        BaseMujoco::loadXMLFile(xml_path);
+        BaseMujoco::loadXMLFile(cfg_->getXMLPath(hands_type_));
         BaseMujoco::setSimulationTimestep(simulation_dt_);
         
         BaseEnvAttribute::computeModelDimensions();
@@ -183,8 +181,9 @@ int main(int argc, char** argv) {
             config->lowcmd_topic   = config->mujoco_lowcmd_topic;
             config->lowstate_topic = config->mujoco_lowstate_topic;
         }
-    
-        MujocoPublisher publisher(config, opts.hands_type);
+        if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
+        
+        MujocoPublisher publisher(config);
         publisher.renderLoop();
     } catch (const std::exception& e) {
         FRC_ERROR("Exception: " << e.what());

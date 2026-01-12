@@ -2,10 +2,9 @@
 #include "sim2/simulator/sim2mujoco_env.h"
 
 Sim2MujocoEnv::Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
-                             const std::string& hands_type,
                              std::shared_ptr<StateMachine> state_machine)
     :BaseMujoco(),
-     BaseEnv(cfg, hands_type, state_machine)
+     BaseEnv(cfg, state_machine)
 {
   initWorld();
   FRC_INFO("[Sim2MujocoEnv.Const] Sim2MujocoEnv Ready.");
@@ -13,8 +12,7 @@ Sim2MujocoEnv::Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
 
 void Sim2MujocoEnv::initWorld() {
   BaseEnv::initWorld();
-  const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
-  BaseMujoco::loadXMLFile(xml_path);
+  BaseMujoco::loadXMLFile(cfg_->getXMLPath(hands_type_));
   BaseMujoco::setSimulationTimestep(simulation_dt_);
 
   bool dimension_mismatch = false;

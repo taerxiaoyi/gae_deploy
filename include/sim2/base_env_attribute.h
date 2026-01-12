@@ -6,8 +6,7 @@
 
 class BaseEnvAttribute{
 public:
-  BaseEnvAttribute(std::shared_ptr<const BaseRobotConfig> cfg,
-                   const std::string& hands_type);
+  BaseEnvAttribute(std::shared_ptr<const BaseRobotConfig> cfg);
   void computeModelDimensions();
   void loadHandsConfig();
   void printConfingInfo();

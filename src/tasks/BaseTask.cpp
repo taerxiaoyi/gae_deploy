@@ -4,18 +4,18 @@
 BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                    std::shared_ptr<const BaseTaskCfg> task_cfg, 
                    const std::string& device,
-                   const std::string& hands_type,
                    const std::string& inference_engine_type,
-                   const std::string& precision)
+                   const std::string& precision, 
+                   bool mocap_quat_init)
     : cfg_(cfg), 
       kP_(cfg->kP),
       kD_(cfg->kD),
-      handsDim(cfg->hand_map.at(hands_type).hands_num),
-      hands_type_(hands_type),
+      handsDim(cfg->getHandsConfig(cfg->hands_type).hands_num),
       task_cfg_(task_cfg),
       obDim(task_cfg->getNumObs()),
       acDim(task_cfg->getNumActions()), 
-      outputAdditionalDim(task_cfg->getNumOutputAdditional())
+      outputAdditionalDim(task_cfg->getNumOutputAdditional()),
+      mocap_quat_init_(mocap_quat_init)
 {
   action.setZero(acDim);
   actionPrev.setZero(acDim);
@@ -28,7 +28,7 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                                                    device,
                                                    precision);
     engine_->warmUp(3);
-    engine_->reset("reset_hist_buffer");
+    engine_->reset(mocap_quat_init_);
     DBG_INFO("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
   } catch (const std::exception &e) {
       FRC_ERROR("[BaseTask.Const] predefine:failed_create_inference_engine" << e.what());
@@ -76,7 +76,7 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   
   // 3. clip action
   for (int i = 0; i < action.size(); ++i) {
-    if (action[i] > task_cfg_->action_clip) action[i]  = task_cfg_->action_clip;
+    if (action[i] >  task_cfg_->action_clip) action[i] = task_cfg_->action_clip;
     if (action[i] < -task_cfg_->action_clip) action[i] = -task_cfg_->action_clip;
   }
 
@@ -115,6 +115,6 @@ const Eigen::VectorXf& BaseTask::getVisualization() const{
   return visualization_;
 }
 
-void BaseTask::reset(){
-  engine_->reset("reset_hist_buffer");
+void BaseTask::reset(bool mocap_quat_init){
+  engine_->reset(mocap_quat_init);
 }

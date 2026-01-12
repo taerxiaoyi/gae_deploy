@@ -9,9 +9,7 @@ namespace custom = alan::robot::channel;
 
 class BaseRobotBackend {
 public:
-  BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg,
-                   const std::string& net_interface,
-                   const std::string& hands_type);
+  BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& net_interface);
   virtual ~BaseRobotBackend();
   virtual void initChannel();
   virtual void initHgLowstateChannels() = 0;

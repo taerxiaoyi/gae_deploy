@@ -2,16 +2,13 @@
 #include "sim2/base_env.h"
 
 BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
-                 const std::string& hands_type,
                  std::shared_ptr<StateMachine> state_machine)
-    : BaseEnvAttribute(cfg, hands_type),
+    : BaseEnvAttribute(cfg),
      state_machine_(state_machine),
      jointCMDBufferPtr_(state_machine->getJointCMDBufferPtr()),
      robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
 {
-    if (cfg_->hand_map.find(hands_type_) == cfg_->hand_map.end()) {
-        throw std::runtime_error("[BaseEnv.Const] Unknown hands_type: " + hands_type_);
-    }
+
 }
 
 void BaseEnv::initWorld() {

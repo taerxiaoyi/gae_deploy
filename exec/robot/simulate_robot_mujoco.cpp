@@ -13,8 +13,8 @@ class MujocoPublisher: public MujocoSimulationBase, public BaseEnvAttribute{
 public:
     MujocoPublisher(std::shared_ptr<BaseRobotConfig> cfg,
                     const std::string& hands_type)
-        : MujocoSimulationBase(cfg->xml_path),
-          BaseEnvAttribute(cfg, hands_type)
+        : MujocoSimulationBase(cfg->getXMLPath(cfg->hands_type)),
+          BaseEnvAttribute(cfg)
     {
         initWorld();
         initState();
@@ -22,7 +22,7 @@ public:
     }
 
     void initWorld() {
-        const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
+        const std::string& xml_path =  cfg_->getXMLPath(cfg_->hands_type);
         BaseEnvAttribute::computeModelDimensions();
         BaseEnvAttribute::loadHandsConfig();
         BaseEnvAttribute::printConfingInfo();

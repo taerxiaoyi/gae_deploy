@@ -9,8 +9,7 @@
 class Sim2MujocoEnv : public BaseEnv, public BaseMujoco{
 public:
   Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
-                  const std::string& hands_type,
-                  std::shared_ptr<StateMachine> state_machine);
+                std::shared_ptr<StateMachine> state_machine);
   void initWorld() override;
   void setHeadless(bool headless) override;
   void run() override;

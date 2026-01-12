@@ -5,8 +5,8 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     :cfg_(cfg)
 {
     // 1. 加载模型、分配 mjData
-    model_ = mj_loadXML(cfg_->xml_path.c_str(), nullptr, error, 1000);  // 替换成 G1 的 xml 路径
-    if (!model_) { 
+    model_ = mj_loadXML(cfg_->getXMLPath("box").c_str(), nullptr, error, 1000);  // 替换成 G1 的 xml 路径
+    if (!model_) {
         FRC_ERROR("[BodyPose.Const] predefine:load_xml_model_error" << error << "/n");
     }
     data_ = mj_makeData(model_); 

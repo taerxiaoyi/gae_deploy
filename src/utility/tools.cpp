@@ -240,4 +240,8 @@ namespace tools {
             << std::setw(2) << (us.count()/10000);
         return oss.str();
     }
+
+    float clip(float value, float low_bound, float high_bound){
+        return std::clamp(value, low_bound, high_bound);
+    }
 }

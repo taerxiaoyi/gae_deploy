@@ -1,15 +1,12 @@
 // ===== src/sim2/real/robot_backend/base_robot_backend.cpp =====
 #include "sim2/real/robot_backend/base_robot_backend.h"
 
-BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg,
-                                   const std::string& net_interface,
-                                   const std::string& hands_type)
+BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& net_interface)
 : cfg_(cfg),
   net_interface_(net_interface),
-  hands_type_(hands_type),
   control_dt_(cfg->getPolicyDt()),
   jointDim_(cfg->num_actions),
-  handsDim_(cfg->hand_map.at(hands_type).hands_num)
+  handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num)
 {
   last_msg_time_ns_.store(
     std::chrono::duration_cast<std::chrono::nanoseconds>(

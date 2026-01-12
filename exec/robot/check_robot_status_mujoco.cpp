@@ -14,8 +14,8 @@ public:
     MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg,
                         const std::string& net,
                         const std::string& hands_type)
-        : MujocoSimulationBase(cfg->xml_path),
-          BaseEnvAttribute(cfg, hands_type),
+        : MujocoSimulationBase(cfg->getXMLPath(cfg->hands_type)),
+          BaseEnvAttribute(cfg),
           net_interface_(net)
     {   
         initWorld();
@@ -24,8 +24,7 @@ public:
     }
 
     void initWorld() {
-        const std::string& xml_path = (hands_type_ == "dex3") ? cfg_->xml_with_hand_path : cfg_->xml_path;
-        
+        const std::string& xml_path = cfg_->getXMLPath(cfg_->hands_type);
         BaseEnvAttribute::computeModelDimensions();
         BaseEnvAttribute::loadHandsConfig();
         BaseEnvAttribute::printConfingInfo();
@@ -64,8 +63,9 @@ public:
         Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, handsJointVel, jointDim_, handsDim_);
 
         if (handsDim_ > 0) { // reorder hands position
-            gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, cfg_->hand_map.at(hands_type_).joint_concat_index);
-            gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, cfg_->hand_map.at(hands_type_).joint_concat_index);
+            const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+            gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, hand_cfg.joint_concat_index);
+            gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, hand_cfg.joint_concat_index);
         } else {
             gc_.tail(actuatorDim_) = full_position;
             gv_.tail(actuatorDim_) = full_velocity;

@@ -12,7 +12,6 @@
 class BaseEnv : public BaseEnvAttribute{
 public:
   BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
-          const std::string& hands_type,
           std::shared_ptr<StateMachine> state_machine);
          
   virtual ~BaseEnv() = default;

@@ -6,7 +6,7 @@ TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
                        const std::string& hands_type,
                        const std::string& inference_engine_type,
                        const std::string& precision)
-     : BaseTask(cfg, std::make_shared<TeleopTaskCfg>(cfg), device, hands_type, inference_engine_type, precision),
+     : BaseTask(cfg, std::make_shared<TeleopTaskCfg>(cfg), device, inference_engine_type, precision, true),
        motion_id_(0),
        counter_(0),
        count_offset_(0),
@@ -168,8 +168,8 @@ CustomTypes::Action TeleopTask::getAction(const CustomTypes::RobotData &robotDat
     return robotAction;
 }
 
-void TeleopTask::reset() {
-    BaseTask::reset();
+void TeleopTask::reset(bool mocap_quat_init) {
+    BaseTask::reset(mocap_quat_init_);
     start_   = false;
     counter_ = 0;
     count_offset_ = 0;

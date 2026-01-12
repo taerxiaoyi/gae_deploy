@@ -6,7 +6,7 @@ DanceTask::DanceTask(std::shared_ptr<const BaseRobotConfig> cfg,
                        const std::string& hands_type,
                        const std::string& inference_engine_type,
                        const std::string& precision)
-     : BaseTask(cfg, std::make_shared<DanceTaskCfg>(cfg), device, hands_type, inference_engine_type, precision),
+     : BaseTask(cfg, std::make_shared<DanceTaskCfg>(cfg), device, inference_engine_type, precision, false),
        motion_time_(0.0f),
        init_quat_computed_(false),
        start_(false)
@@ -197,8 +197,8 @@ Eigen::Quaternionf DanceTask::computeAnchorQuat() {
     return root_quat * q1 * q2 * q3;
 }
 
-void DanceTask::reset() {
-    BaseTask::reset();
+void DanceTask::reset(bool mocap_quat_init) {
+    BaseTask::reset(mocap_quat_init_);
     episode_length_ = 0;
     init_quat_computed_ = false;
     motion_loader_->update(0.0f);

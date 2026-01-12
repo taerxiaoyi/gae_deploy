@@ -4,13 +4,12 @@
 StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
                            const std::string& device,
                            const std::vector<std::pair<std::string, char>>& registers,
-                           const std::string& hands_type,
                            const std::string& inference_engine_type,
                            const std::string& precision)
                            : cfg_(cfg),
-                           hands_type_(hands_type),
-                           jointDim_(cfg->num_actions),
-                           handsDim_(cfg->hand_map.at(hands_type).hands_num)
+                             hands_type_(cfg->hands_type),
+                             jointDim_(cfg->num_actions),
+                             handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num)
 {
   actuatorDim_ = jointDim_ + handsDim_;
   // interface with robot
@@ -127,7 +126,7 @@ void StateMachine::writeLogLine(){
 
   std::vector<std::string> row;
   if(handsDim_ > 0){
-    row.reserve(1 + 1 + jointDim_*3 + handsDim_*3 +3 + 3 + 4);
+    row.reserve(1 + 1 + jointDim_*3 + handsDim_*3 + 3 + 3 + 4);
   }else{
     row.reserve(1 + 1 + jointDim_*3 + 3 + 3 + 4);
   }
@@ -272,18 +271,19 @@ void StateMachine::getRawObs() {
   robot_data_.root_vel              = Eigen::Map<const Eigen::Vector3f>(status.data.velocity);
   robot_data_.root_ang_vel          = Eigen::Map<const Eigen::Vector3f>(status.data.velocity + 3);
 
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   Eigen::Map<const Eigen::VectorXf> joint_pos_full(status.data.position + 7, actuatorDim_);
-  auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(joint_pos_full, cfg_->hand_map.at(hands_type_).joint_split_index);
+  auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(joint_pos_full, hand_cfg.joint_split_index);
   robot_data_.joint_pos             = joint_pos;
   robot_data_.hands_joint_pos       = hands_joint_pos;
 
   Eigen::Map<const Eigen::VectorXf> joint_vel_full(status.data.velocity + 6, actuatorDim_);
-  auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(joint_vel_full, cfg_->hand_map.at(hands_type_).joint_split_index);
+  auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(joint_vel_full, hand_cfg.joint_split_index);
   robot_data_.joint_vel             = joint_vel;
   robot_data_.hands_joint_vel       = hands_joint_vel;
 
   Eigen::Map<const Eigen::VectorXf> joint_torques_full(status.data.jointTorques, actuatorDim_);
-  auto [joint_torques, hands_joint_torques] = tools::resolveCompatibilitySplit(joint_torques_full, cfg_->hand_map.at(hands_type_).joint_split_index);
+  auto [joint_torques, hands_joint_torques] = tools::resolveCompatibilitySplit(joint_torques_full, hand_cfg.joint_split_index);
   robot_data_.joint_torques                 = joint_torques;
   robot_data_.hands_joint_torques           = hands_joint_torques;
 } 
@@ -294,14 +294,15 @@ void StateMachine::packJointAction(){
   
   cmd.data.timestamp = robot_action_.timestamp;
   
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   Eigen::VectorXf full_position(actuatorDim_);
   full_position << robot_action_.motorPosition, robot_action_.handsPosition;
-  Eigen::VectorXf resolved_full_position = tools::resolveCompatibilityConcat(full_position, cfg_->hand_map.at(hands_type_).joint_concat_index);
+  Eigen::VectorXf resolved_full_position = tools::resolveCompatibilityConcat(full_position, hand_cfg.joint_concat_index);
   memcpy(cmd.data.position, resolved_full_position.data(), actuatorDim_ * sizeof(float));
   
   Eigen::VectorXf full_velocity(actuatorDim_);
   full_velocity << robot_action_.motorVelocity, robot_action_.handsVelocity;
-  Eigen::VectorXf resolved_full_velocity = tools::resolveCompatibilityConcat(full_velocity, cfg_->hand_map.at(hands_type_).joint_concat_index);
+  Eigen::VectorXf resolved_full_velocity = tools::resolveCompatibilityConcat(full_velocity, hand_cfg.joint_concat_index);
   memcpy(cmd.data.velocity, resolved_full_velocity.data(), actuatorDim_ * sizeof(float));
 
   // memcpy(cmd.data.kp, robot_action_.kP.data(),  actuatorDim_ * sizeof(float));

@@ -21,7 +21,6 @@ public:
     StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
                  const std::string& device,
                  const std::vector<std::pair<std::string, char>>& registers,
-                 const std::string& hands_type,
                  const std::string& inference_engine_type = "libtorch", 
                  const std::string& precision = "fp32");
     ~StateMachine();

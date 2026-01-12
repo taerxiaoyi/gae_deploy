@@ -25,20 +25,19 @@ public:
              const std::string& mode,
              const std::vector<std::pair<std::string, char>>& registers,
              std::shared_ptr<BaseRobotConfig> cfg,
-             const std::string& hands_type,
              const std::string& device,
              bool headless,
              const std::string& inference_engine_type,
              const std::string& precision)
   {
-    state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, hands_type, inference_engine_type, precision);
+    state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, inference_engine_type, precision);
     
 #ifdef USE_UNITREE_SDK
-    if (mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(net, cfg, hands_type, state_machine_);
+    if (mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(net, cfg, state_machine_);
 #endif
 
 #ifdef USE_GLFW
-    if (mode == "sim2mujoco") hu_env_ = std::make_shared<Sim2MujocoEnv>(cfg, hands_type, state_machine_);
+    if (mode == "sim2mujoco") hu_env_ = std::make_shared<Sim2MujocoEnv>(cfg, state_machine_);
 #endif
 
     if (!hu_env_) {
@@ -144,7 +143,7 @@ int main(int argc, char** argv) {
       ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
-      ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
+      ("hands_type", "hands_type type: box | dex3 | wuji", cxxopts::value<std::string>()->default_value("box"))
       ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
       ("l,lang", "Language: en | zh", cxxopts::value<std::string>()->default_value("en"))
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
@@ -206,7 +205,7 @@ int main(int argc, char** argv) {
 #endif
     if(!cli::validate_option("engine", opts.inference_engine_type, valid_modes)) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
-    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3"})) return -1;
+    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji"})) return -1;
     if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;
     if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return -1;
 
@@ -236,14 +235,15 @@ int main(int argc, char** argv) {
       config->lowcmd_topic   = config->mujoco_lowcmd_topic;
       config->lowstate_topic = config->mujoco_lowstate_topic;
     }
-    
+
+    if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
 
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     
-    controller = std::make_unique<Controller>(opts.net, opts.mode, registers, config, opts.hands_type, opts.device, 
+    controller = std::make_unique<Controller>(opts.net, opts.mode, registers, config, opts.device, 
                                               opts.headless, opts.inference_engine_type, opts.precision);
                                                 
     // Enter the zero torque state, press the start key to continue executing

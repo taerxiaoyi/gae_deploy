@@ -11,7 +11,6 @@ class Sim2RealEnv : public BaseEnv {
 public:
   Sim2RealEnv(const std::string& net_interface,
             std::shared_ptr<const BaseRobotConfig> cfg,
-            const std::string& hands_type,
             std::shared_ptr<StateMachine> state_machine);   
 
   void initWorld() override;

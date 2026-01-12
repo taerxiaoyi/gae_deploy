@@ -1,15 +1,10 @@
 // inference_engine/BasePolicyInferenceEngine.h
 #pragma once
 
-#include <Eigen/Core>
-#include <string>
-#include <stdexcept>
 #include "config/BaseRobotConfig.h" 
-// #include "tasks/BaseTask.h" 
 
 struct BaseTaskCfg;
 
-// 推理引擎的通用接口
 class BasePolicyInferenceEngine {
 public:
     BasePolicyInferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg, 
@@ -19,7 +14,7 @@ public:
 
     virtual ~BasePolicyInferenceEngine() = default;
     virtual void warmUp(int rounds = 10) {};
-    virtual void reset(const std::string& method_name = "");
+    virtual void reset(bool mocap_quat_init = false);
     virtual Eigen::VectorXf predict(const Eigen::VectorXf& observation) = 0;
     
 protected:
@@ -29,9 +24,7 @@ protected:
 
     Eigen::VectorXf prev_hidden_state_;
     
-    std::string precision_str_;
     std::shared_ptr<const BaseRobotConfig> cfg_; 
     std::shared_ptr<const BaseTaskCfg> task_cfg_;
-    std::string policy_path_;
-    std::string engine_path_;
+    std::string policy_path_, engine_path_, precision_str_;
 };

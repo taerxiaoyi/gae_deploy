@@ -31,7 +31,7 @@ public:
 #endif
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
-    void reset() override;
+    void reset(bool mocap_quat_init = false) override;
 
 private:
     Eigen::VectorXf computeMotionCommand();

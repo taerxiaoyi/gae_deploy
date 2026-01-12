@@ -10,7 +10,7 @@ class LowstateParser: public BaseEnvAttribute
 public:
     LowstateParser(std::shared_ptr<BaseRobotConfig> cfg,
                     const std::string& hands_type)
-                    : BaseEnvAttribute(cfg, hands_type)
+                    : BaseEnvAttribute(cfg)
     {
         listener_ = std::make_shared<Listener>(cfg_);
         listener_->setGamepadType(cfg_->gamepad_type);

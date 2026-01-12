@@ -57,7 +57,7 @@ public:
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void loadMotion();
-    void reset() override;
+    void reset(bool mocap_quat_init = true) override;
     
 private:
     const TeleopTaskCfg* teleop_cfg_;

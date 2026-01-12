@@ -1,13 +1,12 @@
 // ===== src/sim2/base_env_attribute.cpp =====
 #include "sim2/base_env_attribute.h"
 
-BaseEnvAttribute::BaseEnvAttribute(std::shared_ptr<const BaseRobotConfig> cfg,
-                                   const std::string& hands_type)
+BaseEnvAttribute::BaseEnvAttribute(std::shared_ptr<const BaseRobotConfig> cfg)
     : cfg_(cfg),
-      hands_type_(hands_type),
+      hands_type_(cfg->hands_type),
       robotName_(cfg->robot_name),
       jointDim_(cfg->num_actions),
-      handsDim_(cfg->hand_map.at(hands_type).hands_num),
+      handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num),
       control_dt_(cfg->getPolicyDt()),
       simulation_dt_(cfg->simulation_dt)
 {
@@ -21,7 +20,7 @@ void BaseEnvAttribute::computeModelDimensions(){
 }
 
 void BaseEnvAttribute::loadHandsConfig(){
-  const auto& hand_cfg = cfg_->hand_map.at(hands_type_);
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   left_hand_num_dof_   = hand_cfg.left_hand_num_dof;
   right_hand_num_dof_  = hand_cfg.right_hand_num_dof;
   joint_concat_index_  = hand_cfg.joint_concat_index;
@@ -49,10 +48,11 @@ void BaseEnvAttribute::setZeroState(){
 }
 
 void BaseEnvAttribute::setPDGain(){
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   // PGain
   jointPGain      = cfg_->kP;
-  leftHandPGain   = cfg_->hand_map.at(hands_type_).kp_left;
-  rightHandPGain  = cfg_->hand_map.at(hands_type_).kp_right;
+  leftHandPGain   = hand_cfg.kp_left;
+  rightHandPGain  = hand_cfg.kp_right;
   handsPGain << leftHandPGain, rightHandPGain;
   Eigen::VectorXf raw_kp(actuatorDim_);
   raw_kp << jointPGain, leftHandPGain, rightHandPGain;
@@ -60,8 +60,8 @@ void BaseEnvAttribute::setPDGain(){
   
   // DGain
   jointDGain      = cfg_->kD;
-  leftHandDGain   = cfg_->hand_map.at(hands_type_).kd_left;
-  rightHandDGain  = cfg_->hand_map.at(hands_type_).kd_right;
+  leftHandDGain   = hand_cfg.kd_left;
+  rightHandDGain  = hand_cfg.kd_right;
   handsDGain << leftHandDGain, rightHandDGain;
   Eigen::VectorXf raw_kd(actuatorDim_);
   raw_kd << jointDGain, leftHandDGain, rightHandDGain;

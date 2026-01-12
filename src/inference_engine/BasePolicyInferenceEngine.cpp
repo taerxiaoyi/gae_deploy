@@ -16,17 +16,20 @@ BasePolicyInferenceEngine::BasePolicyInferenceEngine(std::shared_ptr<const BaseR
   engine_path_(task_cfg->getEnginePath()),
   precision_str_(precision)
 {
+  if (hiddenDim <= 0) return;
   if (hiddenDim > 0) {
     prev_hidden_state_ = Eigen::VectorXf::Zero(hiddenDim);
-    prev_hidden_state_(3) = 1; // 初始化四元数 w=1
-    // FRC_HIGHLIGHT(prev_hidden_state_.transpose());
-    DBG_INFO("[BasePolicyInferenceEngine.Const] Hidden state initialized with fournion w=1");
+    DBG_INFO("[BasePolicyInferenceEngine.Const] Hidden state initialized");
   }
 }
 
-void BasePolicyInferenceEngine::reset(const std::string& method_name){
-    if (hiddenDim > 0){
-      prev_hidden_state_(3) = 1; // 初始化四元数 w=1
-      DBG_INFO("[BasePolicyInferenceEngine.reset] hidden state reset with fournion w=1");
-    }
+void BasePolicyInferenceEngine::reset(bool mocap_quat_init){
+  if (hiddenDim <= 0) return;
+  prev_hidden_state_.setZero();
+  if (mocap_quat_init){
+    prev_hidden_state_(3) = 1; // 初始化四元数 w=1
+    DBG_INFO("[BasePolicyInferenceEngine.reset] Hidden state reset with fournion w=1");
+  } else {
+    DBG_INFO("[BasePolicyInferenceEngine.reset] Hidden state reset");
+  }
 }

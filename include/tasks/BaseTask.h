@@ -49,9 +49,9 @@ public:
             }
         }
 
-        for (const auto& [key, value] : self_obs_scale) {
-            DBG_INFO("[BaseTaskCfg.Const] self_obs_scale" << key.c_str() << ": " << value);
-        }
+        // for (const auto& [key, value] : self_obs_scale) {
+        //     DBG_INFO("[BaseTaskCfg.Const] self_obs_scale" << key.c_str() << ": " << value);
+        // }
 
         // common cfg for all task
         policy_path_ = getPath(task_node_["policy_path"].as<std::string>());
@@ -92,9 +92,9 @@ public:
      BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
               std::shared_ptr<const BaseTaskCfg> task_cfg, 
               const std::string& device,
-              const std::string& hands_type,
               const std::string& inference_engine_type,
-              const std::string& precision);
+              const std::string& precision,
+              bool mocap_quat_init = false);
               
     virtual ~BaseTask() = default;
     virtual CustomTypes::Action getAction(const CustomTypes::RobotData &robotData);
@@ -106,7 +106,7 @@ public:
 #ifdef USE_WEBCTRL
     virtual void resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) = 0;
 #endif    
-    virtual void reset();
+    virtual void reset(bool mocap_quat_init = false);
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);
     
@@ -116,7 +116,6 @@ protected:
 
     int obDim, acDim, outputAdditionalDim, handsDim;
     int is_warm_up_ = 0;
-    std::string hands_type_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
     std::shared_ptr<const BaseTaskCfg> task_cfg_;
 
@@ -126,4 +125,5 @@ protected:
     std::shared_ptr<BasePolicyInferenceEngine> engine_;
 
     Eigen::VectorXf visualization_;
+    bool mocap_quat_init_ = false;
 };

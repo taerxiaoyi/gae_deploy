@@ -6,7 +6,7 @@ GuoqingMocapTask::GuoqingMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
                      const std::string& hands_type,
                      const std::string& inference_engine_type,
                      const std::string& precision)
-      : BaseTask(cfg, std::make_shared<GuoqingMocapTaskCfg>(cfg), device, hands_type, inference_engine_type, precision)
+      : BaseTask(cfg, std::make_shared<GuoqingMocapTaskCfg>(cfg), device, inference_engine_type, precision, true)
 {
     FRC_INFO("[GuoqingMocapTask.Const] GuoqingMocapTask Created!");
     mocap_cfg_ = dynamic_cast<const GuoqingMocapTaskCfg*>(task_cfg_.get());
@@ -79,7 +79,15 @@ GuoqingMocapTask::GuoqingMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 }
 
 void GuoqingMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
-    FRC_INFO("[GuoqingMocapTask.resolveKeyboardInput] Key pressed: " << key);
+    if (key == 't') {
+        if (flags_.isZero(1e-6)) {
+            flags_.setOnes();
+            FRC_INFO("[GuoqingMocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
+        } else {
+            flags_.setZero();
+            FRC_INFO("[GuoqingMocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
+        }
+    }
 }
 
 void GuoqingMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
@@ -212,6 +220,6 @@ CustomTypes::Action GuoqingMocapTask::getHandsAction(CustomTypes::Action& robotA
     return robotAction;
 }
 
-void GuoqingMocapTask::reset() {
-    BaseTask::reset();
+void GuoqingMocapTask::reset(bool mocap_quat_init) {
+    BaseTask::reset(mocap_quat_init_);
 }

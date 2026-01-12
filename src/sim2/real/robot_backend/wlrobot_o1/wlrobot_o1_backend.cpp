@@ -4,7 +4,7 @@
 WlrobotO1Backend::WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
                                    const std::string& net_interface,
                                    const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface, hands_type)
+    : BaseRobotBackend(cfg, net_interface)
 {
 
 }
@@ -31,8 +31,8 @@ void WlrobotO1Backend::initRobotIO(){
     throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
   }
 
-  if(hands_type_ == "dex3"){
-    initDex3Hands();
+  if(hands_type_ == "wuji"){
+    initWujiHands();
   }
 }
 
@@ -53,8 +53,13 @@ void WlrobotO1Backend::initHgChannels(){
   );
 }
 
-void WlrobotO1Backend::initDex3Hands(){
-  // TODO
+void WlrobotO1Backend::initWujiHands(){
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+  leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.left_cmd_topic);
+  leftHandcmd_publisher_->InitChannel();
+
+  rightHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.right_cmd_topic);
+  rightHandcmd_publisher_->InitChannel();
 }
 
 void WlrobotO1Backend::LowStateHgHandler(const void *message) {
@@ -105,6 +110,25 @@ void WlrobotO1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
   sendCmd(low_cmd_);
+
+  if (hands_type_ == "wuji") {
+    const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+    Eigen::VectorXf lefthand_pos  = action.hands.joint_pos.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf righthand_pos = action.hands.joint_pos.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+    Eigen::VectorXf lefthand_vel  = action.hands.joint_vel.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf righthand_vel = action.hands.joint_vel.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+
+    Eigen::VectorXf leftHandPGain  = action.hands.kp.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf rightHandPGain = action.hands.kp.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+    Eigen::VectorXf leftHandDGain  = action.hands.kd.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf rightHandDGain = action.hands.kd.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+
+    for (int i = 0; i < MOTOR_MAX; ++i) {
+      leftHand_cmd_.q().at(i)  = tools::clip(lefthand_pos[i], minLimits_left[i], maxLimits_left[i]);
+      rightHand_cmd_.q().at(i) = tools::clip(righthand_pos[i], minLimits_right[i], maxLimits_right[i]);
+    }
+    sendHandCmd(leftHand_cmd_, rightHand_cmd_);
+  }
 }
 
 void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
@@ -121,6 +145,11 @@ void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
     dds_low_command.motor_cmd().at(i).kd()   = cmd.motor_cmd().at(i).kd();
   }
   lowcmd_publisher_->Write(dds_low_command);
+}
+
+void WlrobotO1Backend::sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_) {
+  leftHandcmd_publisher_->Write(leftHand_cmd_);
+  rightHandcmd_publisher_->Write(rightHand_cmd_);
 }
 
 // for check real robot status

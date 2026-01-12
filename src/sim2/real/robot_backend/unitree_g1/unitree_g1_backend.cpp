@@ -4,7 +4,7 @@
 UnitreeG1Backend::UnitreeG1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
                                    const std::string& net_interface,
                                    const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface, hands_type)
+    : BaseRobotBackend(cfg, net_interface)
 {
 
 }
@@ -67,10 +67,11 @@ void UnitreeG1Backend::initHgChannels(){
 }
 
 void UnitreeG1Backend::initDex3Hands(){
-  leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(cfg_->hand_map.at(hands_type_).left_cmd_topic);
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+  leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.left_cmd_topic);
   leftHandcmd_publisher_->InitChannel();
 
-  rightHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(cfg_->hand_map.at(hands_type_).right_cmd_topic);
+  rightHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.right_cmd_topic);
   rightHandcmd_publisher_->InitChannel();
 
   leftHand_state_.motor_state().resize(MOTOR_MAX);
@@ -138,22 +139,17 @@ void UnitreeG1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
   }
   sendCmd(low_cmd_);
 
-  //  set URDF Limits
-  // const float maxLimits_left[7]=  {  1.05 ,  1.05  , 1.75 ,   0   ,  0    , 0     , 0   }; // set max motor value
-  // const float minLimits_left[7]=  { -1.05 , -0.724 ,   0  , -1.57 , -1.75 , -1.57  ,-1.75}; 
-  // const float maxLimits_right[7]= {  1.05 , 0.742  ,   0  ,  1.57 , 1.75  , 1.57  , 1.75}; 
-  // const float minLimits_right[7]= { -1.05 , -1.05  , -1.75,    0  ,  0    ,   0   ,0    }; 
-     
   if (hands_type_ == "dex3") {
-    Eigen::VectorXf lefthand_pos  = action.hands.joint_pos.segment(0, 7);
-    Eigen::VectorXf righthand_pos = action.hands.joint_pos.segment(7, 7);
-    Eigen::VectorXf lefthand_vel  = action.hands.joint_vel.segment(0, 7);
-    Eigen::VectorXf righthand_vel = action.hands.joint_vel.segment(7, 7);
+    const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+    Eigen::VectorXf lefthand_pos  = action.hands.joint_pos.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf righthand_pos = action.hands.joint_pos.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+    Eigen::VectorXf lefthand_vel  = action.hands.joint_vel.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf righthand_vel = action.hands.joint_vel.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
 
-    Eigen::VectorXf leftHandPGain  = action.hands.kp.segment(0, 7);
-    Eigen::VectorXf rightHandPGain = action.hands.kp.segment(7, 7);
-    Eigen::VectorXf leftHandDGain  = action.hands.kd.segment(0, 7);
-    Eigen::VectorXf rightHandDGain = action.hands.kd.segment(7, 7);
+    Eigen::VectorXf leftHandPGain  = action.hands.kp.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf rightHandPGain = action.hands.kp.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+    Eigen::VectorXf leftHandDGain  = action.hands.kd.segment(0, hand_cfg.left_hand_num_dof);
+    Eigen::VectorXf rightHandDGain = action.hands.kd.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
 
     for (int i = 0; i < MOTOR_MAX; ++i) {
       // Left hand
@@ -161,7 +157,7 @@ void UnitreeG1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
         RIS_Mode ris_mode(i, 0x01, 0);
         uint8_t motor_mode = ris_mode.modeToUint8();
         leftHand_cmd_.motor_cmd()[i].mode(motor_mode);
-        leftHand_cmd_.motor_cmd()[i].q(lefthand_pos[i]);
+        leftHand_cmd_.motor_cmd()[i].q(tools::clip(lefthand_pos[i], minLimits_left[i], maxLimits_left[i]));
         leftHand_cmd_.motor_cmd()[i].dq(lefthand_vel[i]);
         leftHand_cmd_.motor_cmd()[i].kp(leftHandPGain[i]);
         leftHand_cmd_.motor_cmd()[i].kd(leftHandDGain[i]);
@@ -173,7 +169,7 @@ void UnitreeG1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
         RIS_Mode ris_mode(i, 0x01, 0);
         uint8_t motor_mode = ris_mode.modeToUint8();
         rightHand_cmd_.motor_cmd()[i].mode(motor_mode);
-        rightHand_cmd_.motor_cmd()[i].q(righthand_pos[i]);
+        rightHand_cmd_.motor_cmd()[i].q(tools::clip(righthand_pos[i], minLimits_right[i], maxLimits_right[i]));
         rightHand_cmd_.motor_cmd()[i].dq(righthand_vel[i]);
         rightHand_cmd_.motor_cmd()[i].kp(rightHandPGain[i]);
         rightHand_cmd_.motor_cmd()[i].kd(rightHandDGain[i]);

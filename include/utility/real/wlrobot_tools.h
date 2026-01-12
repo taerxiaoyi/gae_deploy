@@ -12,11 +12,14 @@
 #include <wlrobot/idl/hg/LowCmd_.hpp>
 #include <wlrobot/idl/hg/LowState_.hpp>
 
+// hands
+#include <wlrobot/idl/hg/HandCmd_.hpp>
+#include <wlrobot/idl/hg/HandState_.hpp>
+
 using namespace wlrobot::robot;
 using namespace agile::msg::dds_;
 
-#define MOTOR_MAX 7
-#define SENSOR_MAX 9
+#define MOTOR_MAX 20
 
 enum class Mode {
   PR = 0,  // Series Control for Ptich/Roll Joints

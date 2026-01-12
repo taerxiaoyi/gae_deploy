@@ -6,7 +6,7 @@ CmdTask::CmdTask(std::shared_ptr<const BaseRobotConfig> cfg,
                  const std::string& hands_type,
                  const std::string& inference_engine_type,
                  const std::string& precision)
-    : BaseTask(cfg, std::make_shared<CmdTaskCfg>(cfg), device, hands_type, inference_engine_type, precision) 
+    : BaseTask(cfg, std::make_shared<CmdTaskCfg>(cfg), device, inference_engine_type, precision, false) 
 {
     FRC_INFO("[CmdTask.Const] CmdTask Created!");
     cmd_cfg_ = dynamic_cast<const CmdTaskCfg*>(task_cfg_.get());
@@ -117,11 +117,11 @@ void CmdTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     observation.segment(6 + 3 * acDim, 3) = task_obs;
 }
 
-void CmdTask::reset() {
-    BaseTask::reset();
+void CmdTask::reset(bool mocap_quat_init) {
+    BaseTask::reset(mocap_quat_init_);
     std::lock_guard<std::mutex> lock(cmd_states_lock_);
     cmd_states_.setZero();
-    FRC_INFO("[CmdTask.reset] Reset called. cmd_states_ set zero");
+    DBG_INFO("[CmdTask.reset] Reset called. cmd_states_ set zero");
 }
 
 
