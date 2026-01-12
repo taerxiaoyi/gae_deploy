@@ -1,0 +1,104 @@
+// ========== src/config/BaseRobotConfig.cpp ==========
+#include "config/BaseRobotConfig.h"
+
+BaseRobotConfig::BaseRobotConfig(const std::string& yaml_path) {
+    DBG_INFO("[BaseRobotConfig.Const] Load Config file path " << yaml_path);
+    YAML::Node child = YAML::LoadFile(yaml_path);
+    if (!child["include"]) {
+        root_ = child;
+        return;
+    }
+
+    const std::string parent_path = getPath(child["include"].as<std::string>());
+    YAML::Node parent = YAML::LoadFile(parent_path);
+    child.remove("include");
+    checkRequiredChild(parent, child, yaml_path);
+    root_ = mergeNode(parent, child);
+}
+
+YAML::Node BaseRobotConfig::mergeNode(const YAML::Node& parent, const YAML::Node& child) {
+    if (!parent) return child;
+    if (!child) return parent;
+
+    if (parent.IsMap() && child.IsMap()) {
+        YAML::Node result = YAML::Clone(parent);
+        for (auto it : child) {
+            const std::string key = it.first.as<std::string>();
+            result[key] = mergeNode(parent[key], it.second);
+        }
+        return result;
+    }
+    return child;
+}
+
+void BaseRobotConfig::checkRequiredChild(const YAML::Node& parent,
+                                         const YAML::Node& child,
+                                         const std::string& yaml_path) {
+    if (!parent["__required_fields__"]) return;
+    for (const auto& item : parent["__required_fields__"]) {
+        const std::string path = item.as<std::string>();
+        if (!hasPath(child, path)) {
+            FRC_ERROR("[BaseRobotConfig.checkRequiredChild] Field `" << path << "` must be explicitly defined in child config: " << yaml_path);
+            throw std::runtime_error("Field `" + path + "` must be explicitly defined in child config: " + yaml_path);
+        }
+    }
+}
+
+bool BaseRobotConfig::hasPath(const YAML::Node& node, const std::string& path) const {
+    YAML::Node cur = node;
+    std::stringstream ss(path);
+    std::string key;
+
+    while (std::getline(ss, key, '.')) {
+        if (!cur || !cur[key]) {
+            return false;
+        }
+        cur = cur[key];
+    }
+    return true;
+}
+
+const YAML::Node& BaseRobotConfig::raw() const {
+    return root_;
+}
+
+float BaseRobotConfig::getPolicyDt() const {
+    return simulation_dt * control_decimation;
+}
+
+YAML::Node BaseRobotConfig::getTaskNode(const std::string& task_name) const {
+    if (!root_["tasks"]) {
+        FRC_ERROR("[BaseRobotConfig.getTaskNode] no 'tasks' section in yaml" );
+        throw std::runtime_error("no 'tasks' section in yaml");
+    }
+    if (!root_["tasks"][task_name]) {
+        FRC_ERROR("[BaseRobotConfig.getTaskNode] task '" << task_name  << "' not found in yaml");
+        throw std::runtime_error("task '" + task_name + "' not found in yaml");
+    }
+    return root_["tasks"][task_name];
+}
+
+std::string BaseRobotConfig::getXMLPath(const std::string& hands_type) const {
+    if (!root_["xml_variants"]) {
+        FRC_ERROR("[BaseRobotConfig.getXMLPath] `xml_variants` is not defined in config");
+        throw std::runtime_error("`xml_variants` is not defined in config");
+    }
+
+    const YAML::Node& variants = root_["xml_variants"];
+
+    if (!variants[hands_type]) {
+        FRC_ERROR("[BaseRobotConfig.getXMLPath] hands type `" << hands_type << "` not found in xml_variants");
+        throw std::runtime_error("hands type `" + hands_type + "` not found in xml_variants");
+    }
+
+    return getPath(variants[hands_type].as<std::string>());
+}
+
+HandConfig BaseRobotConfig::getHandsConfig(const std::string& hands_type) const {
+    auto it = hand_map.find(hands_type);
+    if (it == hand_map.end()) {
+        FRC_ERROR("[BaseRobotConfig.getHandsConfig] hands type `" << hands_type << "` not found in hand_map");
+        throw std::runtime_error("hands type `" + hands_type + "` not found in hand_map");
+    }
+    return it->second;
+}

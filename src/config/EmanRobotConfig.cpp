@@ -30,6 +30,7 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
 
     int size = 6 + 6 + 3 + 7 + config.left_hand_num_dof  + 7 + config.right_hand_num_dof;
     config.joint_concat_index.resize(size);
+    
     int idx = 0;
     for (int i = 0; i < 6; ++i) config.joint_concat_index(idx++) = i;   // [0,6)
     for (int i = 6; i < 12; ++i) config.joint_concat_index(idx++) = i;  // [6,12)
@@ -40,9 +41,7 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
     for (int i = 29 + config.left_hand_num_dof ; i < 29 + config.left_hand_num_dof  + config.right_hand_num_dof; ++i)   // [29+L,29+L+R)
         config.joint_concat_index(idx++) = i;
     
-    // FRC_CRITICAL("joint_concat_index" << config.joint_concat_index.transpose());
-
-    // 构建 skeleton 下标
+    // construct skeleton index
     std::vector<int> skeleton_vec;
     for (int i = 0; i < 6; ++i) skeleton_vec.push_back(i);
     for (int i = 6; i < 12; ++i) skeleton_vec.push_back(i);
@@ -51,14 +50,14 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
     for (int i = 22 + config.left_hand_num_dof; i < 22 + config.left_hand_num_dof + 7; ++i)
         skeleton_vec.push_back(i);
     
-    // 构建 hands 下标
+    // construct hands index
     std::vector<int> hands_vec;
     for (int i = 22; i < 22 + config.left_hand_num_dof; ++i)
         hands_vec.push_back(i);
     for (int i = 22 + config.left_hand_num_dof + 7; i < 22 + config.left_hand_num_dof + 7 + config.right_hand_num_dof; ++i)
         hands_vec.push_back(i);
 
-    // 转为 Eigen::VectorXi
+    // convert into Eigen::VectorXi
     config.joint_split_index["skeleton"] = Eigen::Map<Eigen::VectorXi>(skeleton_vec.data(), skeleton_vec.size());
     config.joint_split_index["hands"]    = Eigen::Map<Eigen::VectorXi>(hands_vec.data(), hands_vec.size());
 
@@ -66,7 +65,7 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
 }
 
 EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
-    : root_(YAML::LoadFile(yaml_path)) 
+    : BaseRobotConfig(yaml_path)
 {   
     // basic parameters
     num_actions         = root_["num_actions"].as<int>();
@@ -76,6 +75,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     policy_dt           = simulation_dt * control_decimation;
     domain_id           = root_["domain_id"].as<int>();
     mocap_domain_id     = root_["mocap_domain_id"].as<int>();
+    hands_type          = root_["hands_type"].as<std::string>();
     
     // kp kd
     const auto& kps = root_["kps"].as<std::vector<float>>();
@@ -88,10 +88,6 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     const auto& crouch_joint_pos_vec   = root_["crouch_joint_pos"].as<std::vector<float>>();
     default_angles = Eigen::Map<const Eigen::VectorXf>(default_joint_pos_vec.data(), default_joint_pos_vec.size());
     crouch_angles  = Eigen::Map<const Eigen::VectorXf>(crouch_joint_pos_vec.data(), crouch_joint_pos_vec.size());
-    
-    // path info
-    xml_path                        = getPath(root_["xml_path"].as<std::string>());
-    xml_with_hand_path              = getPath(root_["xml_with_hand_path"].as<std::string>());
 
     // custom params
     robot_name                      = root_["robot_name"].as<std::string>();
@@ -166,23 +162,3 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_log = root_["enable_log"].as<bool>();
     log_name   = root_["log_name"].as<std::string>();
 }
-
-const YAML::Node& EmanRobotConfig::raw() const {
-    return root_;
-}
-
-float EmanRobotConfig::getPolicyDt() const {
-    return simulation_dt * control_decimation;
-}
-
-YAML::Node EmanRobotConfig::getTaskNode(const std::string& task_name) const {
-    if (!root_["tasks"]) {
-        throw std::runtime_error("[EmanRobotConfig] no 'tasks' section in yaml");
-    }
-    if (!root_["tasks"][task_name]) {
-        throw std::runtime_error(
-            "[EmanRobotConfig] task '" + task_name + "' not found in yaml");
-    }
-    return root_["tasks"][task_name];
-}
-

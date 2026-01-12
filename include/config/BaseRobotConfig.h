@@ -2,6 +2,7 @@
 #pragma once
 
 #include <string>
+#include <stdexcept>
 #include <Eigen/Dense>
 #include <unordered_map>
 #include <yaml-cpp/yaml.h>
@@ -27,29 +28,33 @@ struct HandConfig {
 
 class BaseRobotConfig {
 public:
+    BaseRobotConfig(const std::string& yaml_path);
+    const YAML::Node& raw() const;
     virtual ~BaseRobotConfig() = default;
+    virtual float getPolicyDt() const;
+    YAML::Node getTaskNode(const std::string& task_name) const;
+    std::string getXMLPath(const std::string& hands_type) const;
+    HandConfig getHandsConfig(const std::string& hands_type) const;
+
     int num_actions, control_decimation, print_interval;
     float simulation_dt, policy_dt;
 
     Eigen::VectorXf kP, kD;
     Eigen::VectorXf default_angles, crouch_angles;
-
-    std::string xml_path, xml_with_hand_path;
-    std::string robot_name;
+    std::string robot_name, hands_type;
 
     // eman
     std::string msg_type, imu_type;
     std::string lowcmd_topic, lowstate_topic;
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
-    std::string mocap_ue5_topic, mujoco_keypoints_topic;
+    std::string mocap_ue5_topic, mujoco_keypoints_topic, body_pose_topic;
 #if USE_WEBCTRL
     std::string web_cmds_topic, web_cmds_response_topic;
     std::string spec_cmds_topic, spec_cmds_response_topic;
     std::string model_switch_topic, model_switch_response_topic;
     std::string fault_code_topic, inference_topic, log_gae_topic;
 #endif
-    std::string body_pose_topic;
     std::string gamepad_type;
     std::vector<std::string> actor_joint_names, env_joint_names;
     std::vector<int> actor2env, env2actor;
@@ -63,6 +68,13 @@ public:
     bool enable_log;
     std::string log_name;
 
-    virtual float getPolicyDt() const = 0;
-    virtual YAML::Node getTaskNode(const std::string& task_name) const = 0;
+protected:
+    YAML::Node root_;
+
+private:
+    YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child);
+    void checkRequiredChild(const YAML::Node& parent,
+                            const YAML::Node& child,
+                            const std::string& yaml_path);
+    bool hasPath(const YAML::Node& node, const std::string& path) const;
 };
