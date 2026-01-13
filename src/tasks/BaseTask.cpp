@@ -37,7 +37,7 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
 }
 
 void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
-  Eigen::Vector3f projected_gravity_b   = tools::quat_rotate_inverse_on_gravity(raw_obs.root_rot * task_cfg_->self_obs_scale.at("projected_gravity_b"));
+  Eigen::Vector3f projected_gravity_b   = tools::quat_rotate_inverse_on_gravity(raw_obs.root_rot) * task_cfg_->self_obs_scale.at("projected_gravity_b");
   Eigen::Vector3f root_ang_vel_b        = raw_obs.root_ang_vel * task_cfg_->self_obs_scale.at("root_ang_vel_b");
   Eigen::VectorXf joint_pos             = (raw_obs.joint_pos - cfg_->default_angles) * task_cfg_->self_obs_scale.at("joint_pos");
   Eigen::VectorXf joint_vel             = raw_obs.joint_vel *  task_cfg_->self_obs_scale.at("joint_vel");
