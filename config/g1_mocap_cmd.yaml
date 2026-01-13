@@ -25,16 +25,16 @@ num_actions: 29
 
 # custom
 robot_name: unitree_g1
-log_name: g1_guoqing
+log_name: g1_mocap_cmd
 xml_variants:
     box: resources/robots/g1/scene_29dof.xml
     dex3: resources/robots/g1/scene_29dof_dex3.xml
 gamepad_type: unitree
 task_registers:
-    # - task: CmdTask
-    #   key: '1'
     - task: StableMocapTask
       key: '3'
+    - task: CmdTask
+      key: '1'
 
 tasks:
     BaseTaskCfg:

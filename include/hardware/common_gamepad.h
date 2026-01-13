@@ -48,6 +48,7 @@ struct CommonGamepad {
     CommonButton start_policy_btn;
     CommonButton hold_position_mode_btn;
     CommonButton cmd_reset_btn;
+    CommonButton cycle_task_btn;
 
     // filter update 
     inline void updateFilter() {

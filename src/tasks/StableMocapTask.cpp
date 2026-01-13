@@ -227,5 +227,5 @@ CustomTypes::Action StableMocapTask::getHandsAction(CustomTypes::Action& robotAc
 }
 
 void StableMocapTask::reset(bool mocap_quat_init) {
-    BaseTask::reset(mocap_quat_init_);
+    // BaseTask::reset(mocap_quat_init_);
 }

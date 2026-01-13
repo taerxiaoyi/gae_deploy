@@ -169,7 +169,7 @@ CustomTypes::Action TeleopTask::getAction(const CustomTypes::RobotData &robotDat
 }
 
 void TeleopTask::reset(bool mocap_quat_init) {
-    BaseTask::reset(mocap_quat_init_);
+    // BaseTask::reset(mocap_quat_init_);
     start_   = false;
     counter_ = 0;
     count_offset_ = 0;

@@ -79,10 +79,10 @@ private:
 class StableMocapTask : public BaseTask {
 public:
     StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
-              const std::string& device,
-              const std::string& hands_type,
-              const std::string& inference_engine_type,
-              const std::string& precision);
+                    const std::string& device,
+                    const std::string& hands_type,
+                    const std::string& inference_engine_type,
+                    const std::string& precision);
     CustomTypes::Action getAction(const CustomTypes::RobotData &robotData) override;
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
     void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;

@@ -69,6 +69,9 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
     FRC_ERROR("[StateMachine.createTasks] No tasks registered in StateMachine");
     throw std::runtime_error("No tasks registered in StateMachine.");
   }
+
+  // if only one task
+  single_task_mode_ = (tasks_.size() <= 1);
 }
 
 void StateMachine::startLog(){
@@ -147,14 +150,12 @@ void StateMachine::writeLogLine(){
   log_writer_.writeRow(row);
 }
 
-
 void StateMachine::handleKeyboardInput(char c) {
   if (c == '\0') {
     return;
   }
-  const bool single_task_mode = (tasks_.size() <= 1);
   // 1. Switch to specific task by key
-  if(!single_task_mode){
+  if(!single_task_mode_){
     for (const auto& [task_name, key] : task_key_map_) {
       if (c == key) {
         {
@@ -173,7 +174,7 @@ void StateMachine::handleKeyboardInput(char c) {
   }
 
   // 2. Cycle to next task with 'v'
-  if (!single_task_mode && c == 'v') {
+  if (!single_task_mode_ && c == 'v') {
     std::lock_guard<std::mutex> lock(task_lock_);
     auto it = std::find(task_name_list_.begin(), task_name_list_.end(), current_task_);
     if (it != task_name_list_.end()) {
@@ -204,6 +205,19 @@ void StateMachine::handleKeyboardInput(char c) {
 }
 
 void StateMachine::handleGamepadInput(const CommonGamepad& gamepad) {
+  // cycle task
+  if(!single_task_mode_ && gamepad.cycle_task_btn.pressed){
+    std::lock_guard<std::mutex> lock(task_lock_);
+    auto it = std::find(task_name_list_.begin(), task_name_list_.end(), current_task_);
+    if (it != task_name_list_.end()) {
+      size_t idx = (std::distance(task_name_list_.begin(), it) + 1) % task_name_list_.size();
+      current_task_ = task_name_list_[idx];
+      tasks_[current_task_]->reset();
+      FRC_HIGHLIGHT("[StateMachine.handleGamepadInput] Cycled to task: " << current_task_);
+    }
+    return;
+  }
+
   {
     std::lock_guard<std::mutex> lock(task_lock_);
     if(tasks_.count(current_task_)){
