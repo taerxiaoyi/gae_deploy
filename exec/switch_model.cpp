@@ -347,19 +347,14 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
 
 int main(int argc, char** argv) {
     cxxopts::Options options("switch_model", "model switch");
-    options.add_options()
+    tools::addCommonRobotOptions(options);
+    
+    options.add_options("program")
       ("m,mode", "Mode: sim2mujoco or sim2real", cxxopts::value<std::string>()->default_value("sim2real"))
-      ("c,config", "Config name: g1_eman or o1_eman", cxxopts::value<std::string>()->default_value("g1_eman"))
       ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
       ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cuda"))
-      ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("tensorrt"))
-      ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
-      ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
-      ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("rt"))
-      ("l,lang", "Language: en | zh", cxxopts::value<std::string>()->default_value("zh"))
-      ("v,version", "Show version information")
-      ("h,help", "Show help");
+      ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"));
 
     g_result = options.parse(argc, argv);
 

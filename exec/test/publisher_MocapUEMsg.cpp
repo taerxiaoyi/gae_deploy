@@ -11,14 +11,13 @@ namespace custom = alan::robot::channel;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("publisher_dds", "Check G1 robot input and visualize using Mujoco viewer");
-    options.add_options()
-        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-        ("h,help", "Print usage");
-
+    cxxopts::Options options("publisher_dds", "publish simulated UE pose");
+    tools::addCommonRobotOptions(options);
+    
     auto result = options.parse(argc, argv);
-    if (result.count("help") || !result.count("config")) {
-        std::cout << options.help() << std::endl;
+    if(tools::handleCommonCliFlow(result, options)) return 0;
+    if (!result.count("config")) {
+        FRC_INFO("[Main] \n" << options.help());
         return 0;
     }
     std::string config_name = result["config"].as<std::string>();

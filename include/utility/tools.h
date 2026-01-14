@@ -12,6 +12,7 @@
 #include <mujoco/mujoco.h>
 #endif
 #include "utility/logger.h"
+#include "utility/cxxopts.hpp"
 #include "config/EmanRobotConfig.h"
 #include "config/UnitreeRobotConfig.h"
 #include "utility/project_path_resolver.h"
@@ -50,6 +51,9 @@ namespace tools {
 
     std::string now_str();
     float clip(float value, float low_bound, float high_bound);
+    void printCurrentVersion();
+    void addCommonRobotOptions(cxxopts::Options& options);
+    bool handleCommonCliFlow(const cxxopts::ParseResult& result, cxxopts::Options& options);
 }
 
 

@@ -8,10 +8,8 @@
 #ifdef USE_UNITREE_SDK
 #include "sim2/real/sim2real_env.h"
 #endif
-#include "utility/tools.h"
-#include "utility/cxxopts.hpp"
-#include "utility/logger.h"
 #include "utility/cli.h"
+#include "utility/tools.h"
 #ifdef USE_BODYPOSE
 #include "utility/real/body_pose.h"
 #endif
@@ -135,35 +133,25 @@ int main(int argc, char** argv) {
 
   try {
     cxxopts::Options options(exec_name, "Run Mujoco-based simulation or Real for Human Legged Robot.");
-    options.add_options()
+    tools::addCommonRobotOptions(options);
+    
+    options.add_options("program")
       ("m,mode", "Mode: sim2mujoco or sim2real", cxxopts::value<std::string>())
-      ("c,config", "Config name: g1_eman", cxxopts::value<std::string>())
       ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
       ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cpu"))
-      ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
-      ("hands_type", "hands_type type: box | dex3 | wuji", cxxopts::value<std::string>()->default_value("box"))
-      ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
-      ("l,lang", "Language: en | zh", cxxopts::value<std::string>()->default_value("en"))
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
-      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""))
-      ("v,version", "Show version information")
-      ("h,help", "Show help");
+      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
 
     auto result = options.parse(argc, argv);
-   
-    if (result.count("version") || result.count("v")) {
-      FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
-      return 0;
-    }
 
-    if (result.count("help") || !result.count("mode") || !result.count("config")) {
+    if(tools::handleCommonCliFlow(result, options)) return 0;
+   
+    if (!result.count("mode") || !result.count("config")) {
       FRC_INFO("[Main] \n" << options.help());
       return 0;
     }
-
-    FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
     
     // parse arguments
     opts.mode                   = result["mode"].as<std::string>();

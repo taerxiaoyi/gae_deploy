@@ -244,4 +244,35 @@ namespace tools {
     float clip(float value, float low_bound, float high_bound){
         return std::clamp(value, low_bound, high_bound);
     }
+
+    void printCurrentVersion(){
+        FRC_INFO("[printCurrentVersion] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
+    }
+
+    void addCommonRobotOptions(cxxopts::Options& options) {
+        options.add_options("common")
+            ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
+            ("hands_type", "Hands type: box | dex3 | wuji", cxxopts::value<std::string>()->default_value("box"))
+            ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+            ("l,lang", "Language Support: en | zh", cxxopts::value<std::string>()->default_value("en"))
+            ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
+            ("v,version", "Show version information")
+            ("h,help", "Print usage");
+    }
+
+    bool handleCommonCliFlow(const cxxopts::ParseResult& result, cxxopts::Options& options){
+        if (result.count("version") || result.count("v")) {
+            tools::printCurrentVersion();
+            return true;
+        }
+
+        if (result.count("help")) {
+            FRC_INFO("[handleCommonCliFlow] \n" << options.help());
+            return true;
+        }
+        
+        tools::printCurrentVersion();
+        
+        return false;
+    }
 }

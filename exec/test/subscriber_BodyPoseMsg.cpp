@@ -34,10 +34,8 @@ void PrintBodyPoseMsg(const WR_GAE_BodyPoseMsg& msg) {
 
 int main(int argc, char** argv) {
     cxxopts::Options options("subscriber_BodyPos", "Subscribed to G1's body posture data.");
-    options.add_options()
-        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-        ("h,help", "Print usage");
-
+    tools::addCommonRobotOptions(options);
+    
     auto result = options.parse(argc, argv);
     if (result.count("help") || !result.count("config")) {
         std::cout << options.help() << std::endl;

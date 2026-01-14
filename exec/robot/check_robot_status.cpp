@@ -172,23 +172,14 @@ int main(int argc, char** argv) {
 
     try {
         cxxopts::Options options(exec_name, "Check robot input and visualize using Mujoco viewer");
-        options.add_options()
-            ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-            ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
-            ("n,net", "Network interface name", cxxopts::value<std::string>()->default_value("eth0"))
-            ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
-            ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
-            ("v,version", "Show version information")
-            ("h,help", "Print usage");
-
+        tools::addCommonRobotOptions(options);
+        options.add_options("program")
+            ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"));
+            
         auto result = options.parse(argc, argv);
-
-        if (result.count("version") || result.count("v")) {
-            FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
-            return 0;
-        }
-
-        if (result.count("help") || !result.count("config")) {
+        if(tools::handleCommonCliFlow(result, options)) return 0;
+        
+        if (!result.count("config")) {
             FRC_INFO("[Main] \n" << options.help());
             return 0;
         }

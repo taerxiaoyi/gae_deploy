@@ -26,9 +26,7 @@ static int32_t now_sec() {
 
 int main(int argc, char** argv) {
     cxxopts::Options options("publisher", "combined publisher");
-    options.add_options()
-        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-        ("h,help", "Print usage");
+    tools::addCommonRobotOptions(options);
 
     auto result = options.parse(argc, argv);
     if (result.count("help") || !result.count("config")) {

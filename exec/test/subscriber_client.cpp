@@ -67,9 +67,7 @@ void PrintFaultCode(const WR_GAE_FaultCode_Msg& msg) {
 
 int main(int argc, char** argv) {
     cxxopts::Options options("subscriber_one", "Single subscriber tool");
-    options.add_options()
-        ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-        ("h,help", "Help");
+    tools::addCommonRobotOptions(options);
 
     auto result = options.parse(argc, argv);
     if (result.count("help") || !result.count("config")) {

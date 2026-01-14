@@ -93,25 +93,13 @@ int main(int argc, char** argv) {
 
     try {
         cxxopts::Options options(exec_name, "Parse robot lowstate");
-        options.add_options()
-            ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-            ("hands_type", "hands_type type: box | dex3", cxxopts::value<std::string>()->default_value("box"))
-            ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
-            ("v,version", "Show version information")
-            ("h,help", "Print usage");
-
+        tools::addCommonRobotOptions(options);
         auto result = options.parse(argc, argv);
-
-        if (result.count("version") || result.count("v")) {
-            FRC_INFO("[Main] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
-            return 0;
-        }
-
-        if (result.count("help") || !result.count("config")) {
+        if(tools::handleCommonCliFlow(result, options)) return 0;
+        if (!result.count("config")) {
             FRC_INFO("[Main] \n" << options.help());
             return 0;
         }
-
         // parse arguments
         opts.config_name = result["config"].as<std::string>();
         opts.hands_type = result["hands_type"].as<std::string>();
