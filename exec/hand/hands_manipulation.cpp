@@ -3,7 +3,6 @@
 #include "utility/timer.h"
 #include "utility/cxxopts.hpp"
 #include "sim2/base_env_attribute.h"
-#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 
 enum State {
@@ -92,17 +91,6 @@ public:
         robot_backend_hands_.kd.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof) = hand_cfg.kd_right;
     }
 
-    void spin() {
-        RateLimiter rate(100.0, "hand manipulation");
-        while (true) {
-            if (robot_backend_->getRawHandState(robot_backend_raw_hand_state_)) {
-                printHandState();
-            }
-            // gripHand();
-            rate.wait();
-        }
-    }
-
     void printHandState() {
         FRC_INFO("========== Hand State ==========");
         std::ostringstream oss;
@@ -144,7 +132,7 @@ public:
             float range = Lmax[i] - Lmin[i];
             float mid   = (Lmax[i] + Lmin[i]) * 0.5f;
             float amp   = range * 0.5f;
-            float q     = mid + amp * sin(count * 0.0001f);
+            float q     = mid + amp * sin(count / 20000.0 * M_PI);
             robot_backend_hands_.joint_pos[i] = q;
         }
 
@@ -153,7 +141,7 @@ public:
             float range = Rmax[i] - Rmin[i];
             float mid   = (Rmax[i] + Rmin[i]) * 0.5f;
             float amp   = range * 0.5f;
-            float q     = mid + amp * sin(count * 0.0001f);
+            float q     = mid + amp * sin(count / 20000.0 * M_PI);
             robot_backend_hands_.joint_pos[L + i] = q;
         }
 
@@ -165,7 +153,6 @@ public:
         FRC_INFO("[HandManipulation.rotateMotors] rotateMotors...");
     }
 
-    // this method can send dynamic position to motors
     void stopMotors() {
         robot_backend_->stopHandsMotors();
     }
@@ -175,10 +162,10 @@ private:
     std::unique_ptr<BaseRobotBackend> robot_backend_;
     CustomTypes::RobotBackendRawHandState robot_backend_raw_hand_state_;
     CustomTypes::RobotBackendHands robot_backend_hands_;
-    const float* Lmin;
-    const float* Lmax;
-    const float* Rmin;
-    const float* Rmax;
+    const float* Lmin = nullptr;
+    const float* Lmax = nullptr;
+    const float* Rmin = nullptr;
+    const float* Rmax = nullptr;
 };
 
 int main(int argc, char** argv) {
@@ -228,14 +215,11 @@ int main(int argc, char** argv) {
         }  
         if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
         
-        // MocapMsgSubscriber subscriber(30.0f, 9, config);
         HandManipulation manipulate(config);
-        // manipulate.spin();
-        
         std::thread inputThread(userInputThread);
         State lastState = INIT; 
         while (true) {
-            RateLimiter rate(100.0, "hand manipulation");
+            RateLimiter rate(50.0, "hand manipulation");
             State state;
             {
                 std::lock_guard<std::mutex> lock(stateMutex);

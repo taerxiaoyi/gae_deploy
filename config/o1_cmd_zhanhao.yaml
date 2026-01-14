@@ -26,6 +26,7 @@ num_actions: 29
 # custom
 robot_name: wlrobot_o1
 log_name: o1_cmd_zhanhao
+enable_sim2real_keyboard_control: true
 xml_variants:
     box: resources/robots/o1_urdf/scene_29dof.xml
 gamepad_type: logitech

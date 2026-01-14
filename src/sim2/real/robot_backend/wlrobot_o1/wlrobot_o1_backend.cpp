@@ -220,8 +220,8 @@ void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
 void WlrobotO1Backend::initHandsChannel(){
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
   if(cfg_->hands_type == "wuji"){
-    initWujiHands();
     initHandStateChannels();
+    initWujiHands();
   }
 }
 

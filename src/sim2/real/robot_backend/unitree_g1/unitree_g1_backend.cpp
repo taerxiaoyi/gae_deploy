@@ -39,7 +39,7 @@ void UnitreeG1Backend::initRobotIO(){
   if(cfg_->msg_type == "hg"){
     initHgChannels();
   } else {
-    FRC_ERROR("[UnitreeG1Backend.initChannel] Invalid msg_type" << cfg_->msg_type);
+    FRC_ERROR("[UnitreeG1Backend.initRobotIO] Invalid msg_type" << cfg_->msg_type);
     throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
   }
 
