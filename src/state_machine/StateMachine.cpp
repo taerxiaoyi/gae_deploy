@@ -206,7 +206,7 @@ void StateMachine::handleKeyboardInput(char c) {
 
 void StateMachine::handleGamepadInput(const CommonGamepad& gamepad) {
   // cycle task
-  if(!single_task_mode_ && gamepad.cycle_task_btn.pressed){
+  if(!single_task_mode_ && gamepad.cycle_task_btn.on_press){
     std::lock_guard<std::mutex> lock(task_lock_);
     auto it = std::find(task_name_list_.begin(), task_name_list_.end(), current_task_);
     if (it != task_name_list_.end()) {
