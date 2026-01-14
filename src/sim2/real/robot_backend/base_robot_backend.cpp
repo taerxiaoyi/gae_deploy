@@ -82,6 +82,11 @@ bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out){
   return true;
 }
 
+bool BaseRobotBackend::getRawHandState(CustomTypes::RobotBackendRawHandState& out){
+  out = raw_hands_state_buffer_.GetCopy();
+  return true;
+}
+
 void BaseRobotBackend::printJoystickStatus(){
   if (listenerPtr_) listenerPtr_->printGamepadStatus();
 }

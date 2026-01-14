@@ -31,7 +31,7 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
     engine_->reset(mocap_quat_init_);
     DBG_INFO("[BaseTask.Const] Policy Inference Engine created with {" << inference_engine_type << "} backend " << "and {" << precision << "} precision!");
   } catch (const std::exception &e) {
-      FRC_ERROR("[BaseTask.Const] predefine:failed_create_inference_engine" << e.what());
+    FRC_ERROR("[BaseTask.Const] predefine:failed_create_inference_engine" << e.what());
     std::exit(EXIT_FAILURE);
   }
 }

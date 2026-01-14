@@ -165,4 +165,11 @@ namespace CustomTypes {
           torque(Eigen::VectorXf::Zero(jointDim)),
           hands(handsDim) {}
     };
+    
+    struct RobotBackendRawHandState {
+      Eigen::VectorXf hand_pos;
+      RobotBackendRawHandState(int handsDim = 14) {
+        hand_pos = Eigen::VectorXf::Zero(handsDim);
+      }
+    };
 };

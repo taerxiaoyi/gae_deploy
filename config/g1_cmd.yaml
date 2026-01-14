@@ -1,0 +1,65 @@
+include: config/base.yaml
+
+kps: [
+    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
+    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
+    40.179, 28.501, 28.501,
+    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778,
+    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778
+]
+kds: [
+    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
+    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
+    2.557, 1.814, 1.814,
+    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068,
+    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068
+]
+default_joint_pos: [
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+    0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0
+]
+num_actions: 29
+
+# custom
+robot_name: unitree_g1
+log_name: g1_cmd
+xml_variants:
+    box: resources/robots/g1/scene_29dof.xml
+    dex3: resources/robots/g1/scene_29dof_dex3.xml
+gamepad_type: unitree
+task_registers:
+    - task: CmdTask
+      key: '1'
+
+tasks:
+    BaseTaskCfg:
+        action_clip: 10.0
+        action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
+        self_obs_scale:
+            heading: 0.5
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 0.25
+
+    CmdTaskCfg:
+        policy_path: "resources/policies/g1/g1_cmd/cmdTask.pt"
+        engine_path: "resources/policies/g1/g1_cmd/cmdTask.engine"
+        num_obs: 96
+        num_actions: 29
+        num_output_additional: 0
+        num_hidden: 651
+        
+        # custom task cfg
+        cmd_init: [0.0, 0.0, 0.0]
+        max_cmd: [0.8, 0.5, 1.57]
+        min_cmd: [-0.8, -0.5, -1.57]
+        obs_scale_cmd: [2.0, 2.0, 0.25]

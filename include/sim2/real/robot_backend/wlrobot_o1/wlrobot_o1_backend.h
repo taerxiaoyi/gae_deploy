@@ -17,13 +17,20 @@ public:
     void LowStateHgHandler(const void *message);
 
     void sendCmd(LowCmd_& cmd);
-    void sendHandCmd(HandCmd_& leftHand_cmd_, HandCmd_& rightHand_cmd_);
+    void sendHandCmd(const CustomTypes::RobotBackendHands& hands) override;
     void sendAction(const CustomTypes::RobotBackendAction& action) override;
     
     // for simulate robot
     void initSimulateChannel() override;
     void LowCmdHgHandler(const void *message);
     void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) override;
+    
+    // hands related
+    void initHandsChannel() override;
+    void initHandStateChannels();
+    void leftHandStateHandler(const void *message);
+    void rightHandStateHandler(const void *message);
+    void getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const override;
     
 private:
     uint8_t mode_machine_;
@@ -37,12 +44,12 @@ private:
     HandCmd_ leftHand_cmd_;
     HandState_ leftHand_state_;
     std::unique_ptr<ChannelPublisher<HandCmd_>> leftHandcmd_publisher_;             // publisher
-    std::unique_ptr<ChannelSubscriber<HandCmd_>> leftHandstate_subscriber_;         // subscriber
+    std::unique_ptr<ChannelSubscriber<HandState_>> leftHandstate_subscriber_;         // subscriber
     
     HandCmd_ rightHand_cmd_;
     HandState_ rightHand_state_;
     std::unique_ptr<ChannelPublisher<HandCmd_>> rightHandcmd_publisher_;              // publisher
-    std::unique_ptr<ChannelSubscriber<HandCmd_>> rightHandstate_subscriber_;          // subscriber
+    std::unique_ptr<ChannelSubscriber<HandState_>> rightHandstate_subscriber_;          // subscriber
 
     // for simulate robot
     std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             

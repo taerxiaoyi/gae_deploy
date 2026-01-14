@@ -197,9 +197,10 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/pol
 include(ExecutableHelpers)
 
 add_policy_exec(g1 exec/)
-add_policy_exec(lowstate_parser exec/robot/)
 add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEMsg exec/test/)
+# add_policy_exec(lowstate_parser exec/robot/)
+# add_policy_exec(hands_manipulation exec/hand/)
 
 if(USE_WEBCTRL)
     add_policy_exec(switch_model exec/)
