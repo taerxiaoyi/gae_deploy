@@ -37,10 +37,13 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
 
     FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_publisher");
     {
+#if USE_WEBCTRL
+        sleep(1);
+        if (first_msg_received_ == false) FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_find_mocap_data");
+#endif
         std::unique_lock<std::mutex> lk(init_mutex_);
         init_cv_.wait(lk, [&]() { return first_msg_received_; });
     }
-
 }
 
 void MocapMsgSubscriber::onDataAvailable(dds_entity_t reader, void* arg)
@@ -70,7 +73,7 @@ WR_GAE_MocapUE_Msg MocapMsgSubscriber::subscribe() const
     if(ready()){
         return last_msg_;
     } else {
-        FRC_CRITICAL("[MocapMsgSubscriber.subscribe] No mocap data available, exiting!");
+        FRC_CRITICAL("[MocapMsgSubscriber.subscribe] predefine:no_mocap_data_available");
         std::exit(EXIT_FAILURE);
     }
 }

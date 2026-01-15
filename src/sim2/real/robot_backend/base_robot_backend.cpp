@@ -23,6 +23,12 @@ void BaseRobotBackend::initChannel()
 
 void BaseRobotBackend::waitForLowState() {
   FRC_INFO("[BaseRobotBackend.waitForLowState] predefine:waiting_connect_robot");
+#if USE_WEBCTRL
+  sleep(1);
+  if (raw_state_buffer_.GetCopy().tick == 0) {
+    FRC_ERROR("[BaseRobotBackend.waitForLowState] predefine:failed_receive_lowstate");
+  }
+#endif
   while (raw_state_buffer_.GetCopy().tick == 0) {
     std::this_thread::sleep_for(std::chrono::duration<double>(control_dt_));
   }
