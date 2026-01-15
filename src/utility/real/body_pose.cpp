@@ -14,7 +14,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
 
     DBG_INFO("[BodyPose.Const] Bodypose Publisher Starting ...");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-    bodypose_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_BodyPoseMsg>>("WR/BodyPose", &WR_GAE_BodyPoseMsg_desc);
+    bodypose_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>>(cfg->body_pose_topic, &WR_GAE_BodyPose_Msg_desc);
     bodypose_publisher_->InitChannel();
 
     // create subscriber
@@ -84,7 +84,7 @@ void BodyPose::publisherPose() {
       // 4. 正向运动学，专注：仅计算正向运动学
       mj_kinematics(model_, data_);
 
-      WR_GAE_BodyPoseMsg bodypose_msg_;
+      WR_GAE_BodyPose_Msg bodypose_msg_;
       // 5.输出imu的值
       bodypose_msg_.wxyz[0] = state.imu_state().quaternion()[0];
       bodypose_msg_.wxyz[1] = state.imu_state().quaternion()[1];

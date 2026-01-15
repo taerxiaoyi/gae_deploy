@@ -12,7 +12,7 @@ namespace custom = alan::robot::channel;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 
 // =============== 回调函数 ===============
-void PrintBodyPoseMsg(const WR_GAE_BodyPoseMsg& msg) {
+void PrintBodyPoseMsg(const WR_GAE_BodyPose_Msg& msg) {
     std::cout << "====== [Subscriber] Got WR_GAE_BodyPoseMsg ======\n";
 
     std::cout << "xyz (15): " << std::endl;
@@ -48,9 +48,9 @@ int main(int argc, char** argv) {
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
 
     // 创建 Subscriber（回调打印消息）
-    custom::ChannelSubscriber<WR_GAE_BodyPoseMsg> sub(
-        "WR/BodyPose",
-        &WR_GAE_BodyPoseMsg_desc,
+    custom::ChannelSubscriber<WR_GAE_BodyPose_Msg> sub(
+        cfg->body_pose_topic,
+        &WR_GAE_BodyPose_Msg_desc,
         PrintBodyPoseMsg
     );
     sub.InitChannel();
