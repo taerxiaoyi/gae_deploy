@@ -52,6 +52,20 @@ hands:
         
         right_lowcmd_topic: rt/right_handcmd
         right_lowstate_topic: rt/right_handstate
+    
+    revo2: 
+        kps: 
+            left: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+            right: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+        kds: 
+            left: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+            right: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+
+        left_lowcmd_topic: rt/brainco/left/cmd
+        left_lowstate_topic: rt/brainco/left/state
+        
+        right_lowcmd_topic: rt/brainco/right/cmd
+        right_lowstate_topic: rt/brainco/right/state
         
 actor_joint_names: [
     'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 

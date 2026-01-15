@@ -3,6 +3,7 @@
 #include "utility/timer.h"
 #include "utility/cxxopts.hpp"
 #include "sim2/base_env_attribute.h"
+#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 
 enum State {
@@ -10,7 +11,8 @@ enum State {
     ROTATE,
     GRIP,
     STOP,
-    PRINT
+    PRINT,
+    MOCAP
 };
 
 std::atomic<State> currentState(INIT);
@@ -24,6 +26,7 @@ const char* stateToString(State state) {
         case GRIP: return "GRIP";
         case STOP: return "STOP";
         case PRINT: return "PRINT";
+        case MOCAP: return "MOCAP";
         default: return "UNKNOWN";
     }
 }
@@ -64,6 +67,8 @@ void userInputThread() {
             currentState = PRINT;
         } else if (ch == 's') {
             currentState = STOP;
+        } else if (ch == 'm') {
+            currentState = MOCAP;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100)); 
     }
@@ -157,11 +162,32 @@ public:
         robot_backend_->stopHandsMotors();
     }
 
+    void mocapMotors() {
+        if (!mocap_inited_) {
+            FRC_INFO("[HandManipulation.mocapMotors] Initializing Mocap subscriber...");
+            mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(30.0f, 9, cfg_);
+            mocap_inited_ = true;
+            FRC_INFO("[HandManipulation.mocapMotors] Mocap subscriber ready");
+            return;  
+        }
+
+        WR_GAE_MocapUE_Msg msg = mocap_subscriber_->subscribe();
+        if (cfg_->hands_type != "dex3" || msg.fingers[0] != 1.0f) {
+            FRC_INFO("[HandManipulation.mocapMotors] Skip Mocap commands!");
+            return;
+        };
+        for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.fingers[i + 1];
+        robot_backend_->sendHandCmd(robot_backend_hands_);
+        FRC_INFO("[HandManipulation.mocapMotors] Exec Mocap commands!");
+    }
+
 private:
     std::shared_ptr<Listener> listener_ = nullptr;
     std::unique_ptr<BaseRobotBackend> robot_backend_;
     CustomTypes::RobotBackendRawHandState robot_backend_raw_hand_state_;
     CustomTypes::RobotBackendHands robot_backend_hands_;
+    std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
+    bool mocap_inited_ = false;
     const float* Lmin = nullptr;
     const float* Lmax = nullptr;
     const float* Rmin = nullptr;
@@ -232,11 +258,12 @@ int main(int argc, char** argv) {
                 std::cout << "  r - Rotate\n";
                 std::cout << "  g - Grip\n";
                 std::cout << "  p - Print_state\n";
+                std::cout << "  m - Mocap_control\n";
                 std::cout << "  s - Stop\n";
                 std::cout << "  q - Quit\n";
                 lastState = state; 
             }
-
+            bool first_mocap_connection = false;
             switch (state) {
                 case INIT:
                     FRC_INFO("Initializing... Waiting for Commands");
@@ -252,6 +279,9 @@ int main(int argc, char** argv) {
                     break;
                 case PRINT:
                     manipulate.printHandState();
+                    break;
+                case MOCAP: 
+                    manipulate.mocapMotors();
                     break;
                 default:
                     FRC_INFO("Invalid state!");

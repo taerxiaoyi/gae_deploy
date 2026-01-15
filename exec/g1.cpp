@@ -193,7 +193,7 @@ int main(int argc, char** argv) {
 #endif
     if(!cli::validate_option("engine", opts.inference_engine_type, valid_modes)) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
-    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji"})) return -1;
+    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "revo2"})) return -1;
     if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;
     if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return -1;
 
