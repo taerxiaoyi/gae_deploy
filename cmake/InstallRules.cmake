@@ -9,6 +9,8 @@ install(TARGETS
 if(USE_WEBCTRL)
     install(TARGETS
         switch_model
+        subscriber_client
+        publisher_client
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
