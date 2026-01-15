@@ -60,7 +60,8 @@ bool update_cyclone_interface() {
     // ---------- 1. Auto detect Wi-Fi interface ----------
     auto get_wifi_iface = []() -> std::string {
         std::string iface = exec_cmd(
-            "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':wifi:connected' | cut -d: -f1");
+            "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
+            // "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':wifi:connected' | cut -d: -f1");
         iface.erase(std::remove(iface.begin(), iface.end(), '\n'), iface.end());
         return iface;
     };
@@ -130,10 +131,20 @@ bool update_cyclone_interface() {
 }
 
 void ProcessLogLine(std::string& line) {
+    if (line.find("[0x600032]") != std::string::npos || line.find("[0x600033]") != std::string::npos || line.find("[0x600035]") != std::string::npos) {
+        kill(-model_pid, SIGKILL);
+        int status;
+        waitpid(model_pid, &status, 0);
+        close(pipe_fd[0]);
+
+        isRunning = false;
+        model_pid = -1;
+    }
+
     // ========== 1. 计算日志级别 ==========
     int level = 1;
-    if (line.find("HIGHLIGHT") != std::string::npos) level = 4;
-    else if (line.find("ERROR") != std::string::npos) { level = 3;
+    if (line.find("[HIGHLIGHT") != std::string::npos) level = 4;
+    else if (line.find("[CRITICAL") != std::string::npos) { level = 3;
         std::regex code_regex(R"(\[(0x600[0-9A-Fa-f]{3})\]\s?)");
         std::smatch match;
         if (std::regex_search(line, match, code_regex)) {
@@ -145,7 +156,19 @@ void ProcessLogLine(std::string& line) {
         }
         line = std::regex_replace(line, code_regex, "");
     }
-    else if (line.find("WARN") != std::string::npos) { level = 2;
+    else if (line.find("[ERROR") != std::string::npos) { level = 3;
+        std::regex code_regex(R"(\[(0x600[0-9A-Fa-f]{3})\]\s?)");
+        std::smatch match;
+        if (std::regex_search(line, match, code_regex)) {
+            uint32_t code = std::stoul(match[1].str(), nullptr, 16);
+            WR_GAE_FaultCode_Msg fault_code_msg_ = {};
+            fault_code_msg_.warnlevel = const_cast<char*>("FAULT");
+            fault_code_msg_.code = code;
+            fault_code_publisher_->Write(fault_code_msg_);
+        }
+        line = std::regex_replace(line, code_regex, "");
+    }
+    else if (line.find("[WARN") != std::string::npos) { level = 2;
         std::regex code_regex(R"(\[(0x600[0-9A-Fa-f]{3})\]\s?)");
         std::smatch match;
         if (std::regex_search(line, match, code_regex)) {
@@ -157,7 +180,7 @@ void ProcessLogLine(std::string& line) {
         }
         line = std::regex_replace(line, code_regex, "");
     }
-    else if (line.find("INFO") != std::string::npos) level = 1;
+    else if (line.find("[INFO") != std::string::npos) level = 1;
 
     // ========== 2. 业务消息解析 ==========
     const auto now_ts = static_cast<int32_t>(std::chrono::system_clock::to_time_t(
@@ -305,7 +328,7 @@ void StartProcess() {
             }
         }
         isRunning = false;
-        FRC_INFO("[switch_model.StartProcess] Log thread exited, isRunning reset to false");
+        FRC_ERROR("[switch_model.StartProcess] Log thread exited, isRunning reset to false");
     });
     log_thread.detach();
 }
@@ -323,6 +346,7 @@ void StopProcess() {
     waitpid(model_pid, &status, 0);
     close(pipe_fd[0]);
     FRC_INFO("[switch_model.StopProcess] model process stopped");
+    logGAE->publisher("model process stopped", 1);
 
     isRunning = false;
     model_pid = -1;
@@ -333,7 +357,7 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
     std::cout << "cmds: " << msg.cmds << std::endl;
     std::cout << "timestamp: " << msg.timestamp << std::endl;
     std::cout << "===============================================" << std::endl;
-    logGAE->publisher("收到ModelSwitch信号，msg.cmds ： " + msg.cmds, 1);
+    logGAE->publisher("ModelSwitch signal received.", 1);
 
     WR_GAE_ModelSwitch_Msg model_response_msg_;
     model_response_msg_.cmds = msg.cmds;

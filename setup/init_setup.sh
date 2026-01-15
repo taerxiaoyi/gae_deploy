@@ -174,7 +174,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=$RUN_MODEL_PATH -c g1_stable_mocap --mode sim2real --net eth0 -d cuda --engine tensorrt --hands_type box --topic_name rt --lang zh
+ExecStart=$RUN_MODEL_PATH -c g1_stable_mocap --mode sim2real --net eth0 -d cuda --engine tensorrt --hands_type box --topic_name rt --lang en
 Restart=always
 RestartSec=2
 WorkingDirectory=$SCRIPT_DIR
