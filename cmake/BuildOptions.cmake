@@ -25,6 +25,14 @@ else()
     color_message(STATUS yellow "[INFO] Encryption build mode disabled")
 endif()
 
+if(MUJOCO)
+    color_message(STATUS yellow "[INFO] Mujoco build mode enabled")
+    set(USE_GLFW ON)
+    set(USE_MUJOCO ON)
+else()
+    color_message(STATUS yellow "[INFO] Mujoco build mode disabled")
+endif()
+
 ##################### 自动扫描彩色输出函数 #####################
 function(print_build_options)
     color_message(STATUS cyan "[INFO] ========== BUILD OPTIONS ===============")
