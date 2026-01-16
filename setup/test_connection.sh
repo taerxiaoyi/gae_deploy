@@ -63,4 +63,4 @@ if [ ! -f "$EXEC_PATH" ]; then
     echo "❌ 找不到可执行文件: $EXEC_PATH"
     exit 1
 fi
-"$EXEC_PATH" -c g1_eman
+"$EXEC_PATH" -c g1_stable_mocap
