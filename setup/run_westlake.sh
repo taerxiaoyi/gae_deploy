@@ -1,7 +1,6 @@
 #!/bin/bash
-# ===== 一键启动 G1 =====
 
-# === 0. 自动检测源脚本所在路径 ===
+# === 1. auto detetc script path ===
 SOURCE="${BASH_SOURCE[0]}"
 while [ -h "$SOURCE" ]; do 
   SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
@@ -14,22 +13,37 @@ echo "📂 当前脚本路径: $SCRIPT_DIR"
 BUILD_PATH="${SCRIPT_DIR}/bin"
 SESSION_NAME="g1_session"
 
-lang="zh" 
-if [[ "$1" == "en" || "$1" == "zh" ]]; then
-    lang="$1"
-    shift
+lang="zh"
+interface_name=""
+
+arg1="$1"
+arg2="$2"
+
+if [[ "$arg1" == "en" || "$arg1" == "zh" ]]; then
+    lang="$arg1"
+    interface_name="$arg2"
+elif [ -n "$arg1" ]; then
+    interface_name="$arg1"
 fi
 
-# ===1. 自动检测或指定无线接口 ===
+# === 2. auto detect or input network interface name ===
 CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
 interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
                   | grep ":wifi:connected" \
                   | cut -d: -f1)
+if [ -n "$1" ]; then
+    interface_name="$1"
+    echo "🔧 使用用户指定网络接口: $interface_name"
+else
+    interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
+        | grep ":wifi:connected" \
+        | cut -d: -f1 | head -n1)
+fi
 
-# ---------- 若未检测到，让用户输入 ----------
+# if cannot find wifi network name, let user input
 while [ -z "$interface_name" ]; do
     echo "❌ 未检测到正在使用的 Wi-Fi 网卡。"
-    echo -n "请输入可用的网卡名称（例如 wlan0 / wlp4s0 / eth0）: "
+    echo -n "请输入可用的网卡名称(例如 wlan0 / wlp4s0 / eth0): "
     read interface_name
 
     # 若用户未输入则继续询问
@@ -39,7 +53,7 @@ while [ -z "$interface_name" ]; do
         continue
     fi
 
-    # 检查是否存在
+    # detect if exist
     if ! ip link show "$interface_name" > /dev/null 2>&1; then
         echo "❌ 输入的网卡 '$interface_name' 不存在"
         exit 1
@@ -48,7 +62,7 @@ done
 
 echo "🔧 使用网卡接口: $interface_name"
 
-# 使用安全的 sed 替换接口名
+# replace the network interface name
 tmp_file=$(mktemp)
 sed "s/name=\"[^\"]*\"/name=\"$interface_name\"/" "$CYCLONE_FILE" > "$tmp_file" && mv "$tmp_file" "$CYCLONE_FILE"
 
@@ -59,17 +73,17 @@ else
     exit 1
 fi
 
-# ===2. tmux 中执行的命令 ===
+# ===3.tmux ===
 CMD="export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml && \
 ${BUILD_PATH}/g1 -c g1_stable_mocap -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt --lang ${lang}"
 
-# === 1). 检查 tmux 是否安装 ===
+# === 1). detect if tmux installed ===
 if ! command -v tmux &> /dev/null; then
     echo "❌ tmux 未安装，请执行: sudo apt install tmux"
     exit 1
 fi
 
-# === 2). 启动 / 进入 tmux 会话 ===
+# === 2). start policy ===
 if tmux has-session -t $SESSION_NAME 2>/dev/null; then
     echo "🔁 进入已有会话: $SESSION_NAME"
     tmux attach -t $SESSION_NAME

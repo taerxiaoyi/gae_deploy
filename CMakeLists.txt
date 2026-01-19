@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.1.1)
+project(policy_deploy VERSION 1.2.0)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -89,15 +89,11 @@ set(SRC_FILES ${ALL_SRC_FILES})
 add_subdirectory(library/robot_shared)
 
 ##################### include dir ###############################
-include_directories(
-    ${CMAKE_SOURCE_DIR}/include
-)
+include_directories(${CMAKE_SOURCE_DIR}/include)
 
 ##################### common libs list #####################
 set(COMMON_LIBS
     pthread
-
-    # robot_shared
     robot_shared_eigen
     robot_shared_yaml
     robot_shared_utility
@@ -110,9 +106,7 @@ set(COMMON_LIBS
 ##################### Add additional libs according to rules #####################
 if (USE_TORCH)
     add_compile_definitions(USE_TORCH)
-    list(APPEND COMMON_LIBS
-        ${TORCH_LIBRARIES}
-    )
+    list(APPEND COMMON_LIBS ${TORCH_LIBRARIES})
 endif()
 
 if (NOT USE_TORCH)
@@ -147,26 +141,16 @@ if (NOT USE_TORCH)
         color_message(STATUS red "[ERROR] CUDA not found! Please check your installation.")
     endif()
 
-    include_directories(
-        ${CUDA_INCLUDE_DIRS}
-    )
-    link_directories(
-        ${CUDA_LIB_DIR}
-    )
+    include_directories(${CUDA_INCLUDE_DIRS})
+    link_directories(${CUDA_LIB_DIR})
     color_message(STATUS cyan "[INFO] Enabled with CUDA from: ${CUDA_LIB_DIR}")
 endif()
 
 if (USE_TENSORRT)
     add_compile_definitions(USE_TENSORRT)
-    include_directories(
-        ${TENSORRT_DIR}/include
-    )
-    link_directories(
-        ${TENSORRT_DIR}/lib
-    )
-    list(APPEND COMMON_LIBS
-        nvinfer
-    )
+    include_directories(${TENSORRT_DIR}/include)
+    link_directories(${TENSORRT_DIR}/lib)
+    list(APPEND COMMON_LIBS nvinfer)
 endif()
 
 if (USE_ENCRYPTION)
