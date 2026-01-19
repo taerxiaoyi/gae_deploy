@@ -16,38 +16,49 @@ set(USE_BODYPOSE OFF)
 set(USE_WEBCTRL OFF)
 
 # ENCRYPTION switch
-option(ENCRYPTION "Enable encryption build mode" OFF)
-
+option(ENCRYPTION "Enable Encryption build mode" OFF)
 if(ENCRYPTION)
     color_message(STATUS yellow "[INFO] Encryption build mode enabled")
-    set(USE_ENCRYPTION ON CACHE BOOL "Enable encryption" FORCE)
+    set(USE_ENCRYPTION ON CACHE BOOL "Enable Encryption" FORCE)
 else()
-    color_message(STATUS yellow "[INFO] Encryption build mode disabled")
+    color_message(STATUS yellow "[INFO] Encryption build mode disabled (enable with -DENCRYPTION=ON)")
 endif()
 
+# MUJOCO switch
+option(MUJOCO "Enable Mujoco build mode" OFF)
 if(MUJOCO)
     color_message(STATUS yellow "[INFO] Mujoco build mode enabled")
     set(USE_GLFW ON)
     set(USE_MUJOCO ON)
 else()
-    color_message(STATUS yellow "[INFO] Mujoco build mode disabled")
+    color_message(STATUS yellow "[INFO] Mujoco build mode disabled (enable with -DMUJOCO=ON)")
 endif()
 
-##################### 自动扫描彩色输出函数 #####################
+##################### Auto Scan Func #####################
 function(print_build_options)
     color_message(STATUS cyan "[INFO] ========== BUILD OPTIONS ===============")
     get_cmake_property(_vars VARIABLES)
 
+    # ---------- OFF ----------
     foreach(_var ${_vars})
         if(_var MATCHES "^USE_")
-            string(LENGTH "${_var}" _len)
-            math(EXPR _pad "26 - ${_len}")
-            string(REPEAT " " ${_pad} _space)
-
-            if(${_var})
-                color_message(STATUS cyan "[INFO]  ${_var}${_space}= ON")
-            else()
+            if(NOT ${_var})
+                string(LENGTH "${_var}" _len)
+                math(EXPR _pad "26 - ${_len}")
+                string(REPEAT " " ${_pad} _space)
                 color_message(STATUS yellow "[INFO]  ${_var}${_space}= OFF")
+            endif()
+        endif()
+    endforeach()
+
+    # ---------- ON ----------
+    foreach(_var ${_vars})
+        if(_var MATCHES "^USE_")
+            if(${_var})
+                string(LENGTH "${_var}" _len)
+                math(EXPR _pad "26 - ${_len}")
+                string(REPEAT " " ${_pad} _space)
+                color_message(STATUS cyan "[INFO]  ${_var}${_space}= ON")
             endif()
         endif()
     endforeach()
@@ -55,5 +66,5 @@ function(print_build_options)
     color_message(STATUS cyan "[INFO] ========================================")
 endfunction()
 
-# === 自动打印 ===
+# === Auto print ===
 print_build_options()
