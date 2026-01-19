@@ -28,16 +28,16 @@ fi
 
 # === 2. auto detect or input network interface name ===
 CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
-interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
-                  | grep ":wifi:connected" \
-                  | cut -d: -f1)
-if [ -n "$1" ]; then
-    interface_name="$1"
-    echo "🔧 使用用户指定网络接口: $interface_name"
-else
+
+if [ -z "$interface_name" ]; then
     interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
-        | grep ":wifi:connected" \
-        | cut -d: -f1 | head -n1)
+                    | grep ":wifi:connected" \
+                    | cut -d: -f1)
+else
+    if ! ip link show "$interface_name" > /dev/null 2>&1; then
+        echo "❌ 输入的网卡 '$interface_name' 不存在"
+        exit 1
+    fi
 fi
 
 # if cannot find wifi network name, let user input

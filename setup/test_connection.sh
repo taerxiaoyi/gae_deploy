@@ -18,6 +18,12 @@ echo "📁 当前项目路径: ${BUILD_PATH}"
 CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
 if [ -n "$1" ]; then
     interface_name="$1"
+    
+    if ! ip link show "$interface_name" > /dev/null 2>&1; then
+        echo "❌ 输入的网卡 '$interface_name' 不存在"
+        exit 1
+    fi
+    
     echo "🔧 使用用户指定网络接口: $interface_name"
 else
     interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
