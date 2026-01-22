@@ -56,7 +56,6 @@ protected:
     std::mutex key_state_lock_;
 
     int jointDim_, handsDim_, actuatorDim_;
-    std::string hands_type_;
     std::shared_ptr<DataBuffer<robotStatus>> robot_status_buffer_;
     std::shared_ptr<DataBuffer<jointCMD>> joint_cmd_buffer_;
 

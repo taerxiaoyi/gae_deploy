@@ -98,4 +98,3 @@ remove_hasp_rule
 remove_exec_links
 remove_switch_model_service
 echo "==================== 卸载完成 ===================="
-echo "👉 建议重新打开终端以刷新环境变量。"

@@ -51,12 +51,10 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        policy_path: "resources/policies/g1/teleopTask.pt"
-        engine_path: "resources/policies/g1/teleopTask.engine"
-        # num_obs define by json file
+        policy_path: "resources/policies/g1/0121_m/teleopTask.pt"
+        engine_path: "resources/policies/g1/0121_m/teleopTask.engine"
         num_actions: 29
         num_output_additional: 90
-         # num_hidden define by json file
 
         # custom task cfg
-        json_path: "resources/policies/g1/teleopTask.json"
+        json_path: "resources/policies/g1/0121_m/teleopTask.json"

@@ -9,10 +9,10 @@ while [ -h "$SOURCE" ]; do # 如果是符号链接
   [[ $SOURCE != /* ]] && SOURCE="$SCRIPT_DIR/$SOURCE"
 done
 SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
-echo "📂 当前脚本路径: $SCRIPT_DIR"
+echo "当前脚本路径: $SCRIPT_DIR"
 
 BUILD_PATH="${SCRIPT_DIR}/bin"
-echo "📁 当前项目路径: ${BUILD_PATH}"
+echo "当前项目路径: ${BUILD_PATH}"
 
 # === 2. auto detect or input network interface name ===
 CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
@@ -20,11 +20,11 @@ if [ -n "$1" ]; then
     interface_name="$1"
     
     if ! ip link show "$interface_name" > /dev/null 2>&1; then
-        echo "❌ 输入的网卡 '$interface_name' 不存在"
+        echo "输入的网卡 '$interface_name' 不存在"
         exit 1
     fi
     
-    echo "🔧 使用用户指定网络接口: $interface_name"
+    echo "使用用户指定网络接口: $interface_name"
 else
     interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
         | grep ":wifi:connected" \
@@ -33,34 +33,34 @@ fi
 
 # if cannot find wifi network name, let user input
 while [ -z "$interface_name" ]; do
-    echo "❌ 未检测到正在使用的 Wi-Fi 网卡。"
+    echo "未检测到正在使用的 Wi-Fi 网卡。"
     echo -n "请输入可用的网卡名称(例如 wlan0 / wlp4s0 / eth0): "
     read interface_name
 
     # 若用户未输入则继续询问
     if [ -z "$interface_name" ]; then
-        echo "⚠️  网卡名称不能为空。"
+        echo "网卡名称不能为空。"
         interface_name=""
         continue
     fi
 
     # detect if exist
     if ! ip link show "$interface_name" > /dev/null 2>&1; then
-        echo "❌ 输入的网卡 '$interface_name' 不存在"
+        echo "输入的网卡 '$interface_name' 不存在"
         exit 1
     fi
 done
 
-echo "🔧 正在将 CycloneDDS 接口修改为: $interface_name"
+echo "正在将 CycloneDDS 接口修改为: $interface_name"
 
 # replace network interface name
 tmp_file=$(mktemp)
 sed "s/name=\"[^\"]*\"/name=\"$interface_name\"/" "$CYCLONE_FILE" > "$tmp_file" && mv "$tmp_file" "$CYCLONE_FILE"
 
 if [ $? -eq 0 ]; then
-    echo "✅ 已更新 CycloneDDS 文件接口为: $interface_name"
+    echo "已更新 CycloneDDS 文件接口为: $interface_name"
 else
-    echo "❌ 修改 CycloneDDS 文件失败。"
+    echo "修改 CycloneDDS 文件失败。"
     exit 1
 fi
 
@@ -68,14 +68,14 @@ fi
 WIFI_NAME=$(LANG=en nmcli -t -f active,ssid dev wifi | grep "^yes" | cut -d: -f2)
 
 if [ -z "$WIFI_NAME" ]; then
-    echo "⚠️ 当前未连接任何 Wi-Fi 网络。"
-    echo "👉 请确认你已连接到正确的网络"
+    echo "当前未连接任何 Wi-Fi 网络。"
+    echo "请确认你已连接到正确的网络"
 else
-    echo "📶 当前连接的 Wi-Fi: $WIFI_NAME"
-    echo "⚠️ 请确认发送方与接收方处于同一 Wi-Fi 网络。"
+    echo "当前连接的 Wi-Fi: $WIFI_NAME"
+    echo "请确认发送方与接收方处于同一 Wi-Fi 网络。"
     read -p "是否继续运行？(y/n): " confirm
     if [ "$confirm" != "y" ]; then
-        echo "❌ 已取消运行。"
+        echo "已取消运行。"
         exit 1
     fi
 fi
@@ -86,7 +86,7 @@ export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml
 # === 5. exec ===
 EXEC_PATH="$BUILD_PATH/subscriber_MocapUEMsg"
 if [ ! -f "$EXEC_PATH" ]; then
-    echo "❌ 找不到可执行文件: $EXEC_PATH"
+    echo "找不到可执行文件: $EXEC_PATH"
     exit 1
 fi
 "$EXEC_PATH" -c g1_stable_mocap

@@ -7,7 +7,6 @@ StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg,
                            const std::string& inference_engine_type,
                            const std::string& precision)
                            : cfg_(cfg),
-                             hands_type_(cfg->hands_type),
                              jointDim_(cfg->num_actions),
                              handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num)
 {
@@ -49,7 +48,7 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
       throw std::runtime_error("Invalid task name: " + task_name);
     }
     FRC_INFO("[StateMachine.createTasks] Create task: " << task_name);
-    auto task = TaskFactory::create(task_name, cfg_, device, hands_type_, inference_engine_type, precision);
+    auto task = TaskFactory::create(task_name, cfg_, device, cfg_->hands_type, inference_engine_type, precision);
     tasks_[task_name] = task;
     task_key_map_[task_name] = key;
     task_name_list_.push_back(task_name);

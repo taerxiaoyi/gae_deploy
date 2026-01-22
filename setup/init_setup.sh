@@ -19,7 +19,7 @@ while [ -h "$SOURCE" ]; do
   [[ $SOURCE != /* ]] && SOURCE="$SCRIPT_DIR/$SOURCE"
 done
 SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
-echo "📂 当前脚本路径: $SCRIPT_DIR"
+echo "当前脚本路径: $SCRIPT_DIR"
 
 # === 1. 添加 TensorRT 路径到 shell 配置 ===
 add_tensorrt_path() {
@@ -153,7 +153,7 @@ install_switch_model_service() {
 
   # === 若可执行文件不存在，则跳过安装 ===
   if [ ! -f "$RUN_MODEL_PATH" ]; then
-    echo "[INFO] 未发现 $RUN_MODEL_PATH，跳过 $SERVICE_NAME systemd 服务安装"
+    # echo "[INFO] 未发现 $RUN_MODEL_PATH，跳过 $SERVICE_NAME systemd 服务安装"
     return 0
   fi
   # ======================================
@@ -206,6 +206,6 @@ install_exec_links
 install_tmux
 install_switch_model_service
 echo "==================== 初始化完成 ===================="
-echo "👉 请重新打开终端以使环境变量生效。"
+echo "请重新打开终端以使环境变量生效。"
 
 

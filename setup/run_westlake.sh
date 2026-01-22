@@ -8,7 +8,7 @@ while [ -h "$SOURCE" ]; do
   [[ $SOURCE != /* ]] && SOURCE="$SCRIPT_DIR/$SOURCE"
 done
 SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
-echo "📂 当前脚本路径: $SCRIPT_DIR"
+echo "当前脚本路径: $SCRIPT_DIR"
 
 BUILD_PATH="${SCRIPT_DIR}/bin"
 SESSION_NAME="g1_session"
@@ -35,41 +35,41 @@ if [ -z "$interface_name" ]; then
                     | cut -d: -f1)
 else
     if ! ip link show "$interface_name" > /dev/null 2>&1; then
-        echo "❌ 输入的网卡 '$interface_name' 不存在"
+        echo "输入的网卡 '$interface_name' 不存在"
         exit 1
     fi
 fi
 
 # if cannot find wifi network name, let user input
 while [ -z "$interface_name" ]; do
-    echo "❌ 未检测到正在使用的 Wi-Fi 网卡。"
+    echo "未检测到正在使用的 Wi-Fi 网卡。"
     echo -n "请输入可用的网卡名称(例如 wlan0 / wlp4s0 / eth0): "
     read interface_name
 
     # 若用户未输入则继续询问
     if [ -z "$interface_name" ]; then
-        echo "⚠️  网卡名称不能为空。"
+        echo "网卡名称不能为空。"
         interface_name=""
         continue
     fi
 
     # detect if exist
     if ! ip link show "$interface_name" > /dev/null 2>&1; then
-        echo "❌ 输入的网卡 '$interface_name' 不存在"
+        echo "输入的网卡 '$interface_name' 不存在"
         exit 1
     fi
 done
 
-echo "🔧 使用网卡接口: $interface_name"
+echo "使用网卡接口: $interface_name"
 
 # replace the network interface name
 tmp_file=$(mktemp)
 sed "s/name=\"[^\"]*\"/name=\"$interface_name\"/" "$CYCLONE_FILE" > "$tmp_file" && mv "$tmp_file" "$CYCLONE_FILE"
 
 if [ $? -eq 0 ]; then
-    echo "✅ 已更新 CycloneDDS 文件接口为: $interface_name"
+    echo "已更新 CycloneDDS 文件接口为: $interface_name"
 else
-    echo "❌ 修改 CycloneDDS 文件失败。"
+    echo "修改 CycloneDDS 文件失败。"
     exit 1
 fi
 
@@ -79,16 +79,16 @@ ${BUILD_PATH}/g1 -c g1_stable_mocap -m sim2real --net eth0 -d cuda --engine tens
 
 # === 1). detect if tmux installed ===
 if ! command -v tmux &> /dev/null; then
-    echo "❌ tmux 未安装，请执行: sudo apt install tmux"
+    echo "tmux 未安装，请执行: sudo apt install tmux"
     exit 1
 fi
 
 # === 2). start policy ===
 if tmux has-session -t $SESSION_NAME 2>/dev/null; then
-    echo "🔁 进入已有会话: $SESSION_NAME"
+    echo "进入已有会话: $SESSION_NAME"
     tmux attach -t $SESSION_NAME
 else
-    echo "🚀 启动并进入新的 tmux 会话: $SESSION_NAME"
+    echo "启动并进入新的 tmux 会话: $SESSION_NAME"
     tmux new-session -s $SESSION_NAME "bash -c '
 $CMD 2>&1 | while IFS= read -r line; do
     if [[ \$line == *\"H0007\"* ]]; then

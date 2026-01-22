@@ -51,10 +51,10 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        policy_path: "resources/policies/g1/0115-01-chunwan/teleopTask.pt"
-        engine_path: "resources/policies/g1/0115-01-chunwan/teleopTask.engine"
+        policy_path: "resources/policies/g1/0122_chunwan_weizhenyu_rootabsactr2slip2feetforce2col2/teleopTask.pt"
+        engine_path: "resources/policies/g1/0122_chunwan_weizhenyu_rootabsactr2slip2feetforce2col2/teleopTask.engine"
         num_actions: 29
         num_output_additional: 90
 
         # custom task cfg
-        json_path: "resources/policies/g1/0115-01-chunwan/teleopTask.json"
+        json_path: "resources/policies/g1/0122_chunwan_weizhenyu_rootabsactr2slip2feetforce2col2/teleopTask.json"
