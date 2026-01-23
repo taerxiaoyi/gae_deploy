@@ -82,10 +82,10 @@ void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &rob
     if (key == 't') {
         if (flags_.isZero(1e-6)) {
             flags_.setOnes();
-            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
+            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
         } else {
             flags_.setZero();
-            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
+            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
         }
     }
 }
@@ -228,4 +228,5 @@ CustomTypes::Action StableMocapTask::getHandsAction(CustomTypes::Action& robotAc
 
 void StableMocapTask::reset(bool mocap_quat_init) {
     // BaseTask::reset(mocap_quat_init_);
+    flags_.setZero(); // reset flags
 }
