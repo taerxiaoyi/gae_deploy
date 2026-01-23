@@ -34,6 +34,15 @@ else()
     color_message(STATUS yellow "[INFO] Mujoco build mode disabled (enable with -DMUJOCO=ON)")
 endif()
 
+# TORCH switch
+option(TORCH "Enable TORCH build mode" OFF)
+if(TORCH)
+    color_message(STATUS yellow "[INFO] TORCH build mode enabled")
+    set(USE_TORCH ON)
+else()
+    color_message(STATUS yellow "[INFO] TORCH build mode disabled (enable with -DTORCH=ON)")
+endif()
+
 ##################### Auto Scan Func #####################
 function(print_build_options)
     color_message(STATUS cyan "[INFO] ========== BUILD OPTIONS ===============")

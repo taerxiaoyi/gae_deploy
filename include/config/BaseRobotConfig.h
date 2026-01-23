@@ -19,6 +19,7 @@ struct HandConfig {
     std::string right_state_topic = "";
 
     // custom hands related
+    int hand_id            = 0;
     int hands_num          = 0;
     int left_hand_num_dof  = 0;
     int right_hand_num_dof = 0;
@@ -34,6 +35,7 @@ public:
     virtual float getPolicyDt() const;
     YAML::Node getTaskNode(const std::string& task_name) const;
     std::string getXMLPath(const std::string& hands_type) const;
+    void checkHandTypeValidity(const std::string& hands_type) const;
     HandConfig getHandsConfig(const std::string& hands_type) const;
 
     int num_actions, control_decimation, print_interval;
@@ -48,7 +50,7 @@ public:
     std::string lowcmd_topic, lowstate_topic;
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
-    std::string mocap_ue5_topic, mujoco_keypoints_topic, body_pose_topic;
+    std::string mocap_ue5_topic, mocap_ue5_hands_topic, mujoco_keypoints_topic, body_pose_topic;
 #if USE_WEBCTRL
     std::string web_cmds_topic, web_cmds_response_topic;
     std::string spec_cmds_topic, spec_cmds_response_topic;

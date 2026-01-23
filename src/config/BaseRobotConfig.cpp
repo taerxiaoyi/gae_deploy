@@ -94,6 +94,21 @@ std::string BaseRobotConfig::getXMLPath(const std::string& hands_type) const {
     return getPath(variants[hands_type].as<std::string>());
 }
 
+void BaseRobotConfig::checkHandTypeValidity(const std::string& hands_type) const {
+    if (!root_["xml_variants"]) {
+        FRC_ERROR("[BaseRobotConfig.checkHandTypeValidity] `xml_variants` is not defined in config");
+        throw std::runtime_error("`xml_variants` is not defined in config");
+    }
+
+    const YAML::Node& variants = root_["xml_variants"];
+
+    if (!variants[hands_type]) {
+        FRC_ERROR("[BaseRobotConfig.checkHandTypeValidity] hands type `" << hands_type << "` not found in xml_variants");
+        throw std::runtime_error("hands type `" + hands_type + "` not found in xml_variants");
+    }
+
+}
+
 HandConfig BaseRobotConfig::getHandsConfig(const std::string& hands_type) const {
     auto it = hand_map.find(hands_type);
     if (it == hand_map.end()) {

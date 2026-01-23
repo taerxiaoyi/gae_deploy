@@ -171,12 +171,12 @@ public:
             return;  
         }
 
-        WR_GAE_MocapUE_Msg msg = mocap_subscriber_->subscribe();
-        if (cfg_->hands_type != "dex3" || msg.fingers[0] != 1.0f) {
+        auto msg = mocap_subscriber_->subscribeHand();
+        if (!msg.enable) {
             FRC_INFO("[HandManipulation.mocapMotors] Skip Mocap commands!");
             return;
         };
-        for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.fingers[i + 1];
+        for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i + 1];
         robot_backend_->sendHandCmd(robot_backend_hands_);
         FRC_INFO("[HandManipulation.mocapMotors] Exec Mocap commands!");
     }

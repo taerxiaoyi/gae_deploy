@@ -19,13 +19,16 @@ crouch_joint_pos: [
 
 hands: 
     box: 
+        id: 0
         kps: 
             left: []
             right: []
         kds: 
             left: []
             right: []
+            
     dex3: 
+        id: 1
         kps: 
             left: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
             right: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
@@ -40,6 +43,7 @@ hands:
         right_lowstate_topic: "rt/dex3/right/state"
 
     wuji: 
+        id: 2
         kps: 
             left: [3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0]
             right: [3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0]
@@ -54,6 +58,7 @@ hands:
         right_lowstate_topic: rt/right_handstate
     
     revo2: 
+        id: 3
         kps: 
             left: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
             right: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
@@ -95,6 +100,7 @@ print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
 mocap_ue5_topic: MocapUE5G115Topic
+mocap_ue5_hands_topic: MocapUEHand
 hands_type: box
 enable_log: false
 enable_sim2real_keyboard_control: false

@@ -28,7 +28,7 @@ robot_name: wlrobot_o1
 log_name: o1_eman
 xml_variants:
     box: resources/robots/o1_urdf/scene_29dof.xml
-    wuji: resources/robots/westlake_o1_hands/scene_flat.xml
+    wuji: resources/robots/o1_hand/scene_o1_hand.xml
 gamepad_type: logitech
 task_registers:
     - task: MocapTask
@@ -51,10 +51,10 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        policy_path: "resources/policies/o1/0122-o1/teleopTask.pt"
-        engine_path: "resources/policies/o1/0122-o1/teleopTask.engine"
+        policy_path: "resources/policies/o1/0123-o1/teleopTask.pt"
+        engine_path: "resources/policies/o1/0123-o1/teleopTask.engine"
         num_actions: 29
         num_output_additional: 90
 
         # custom task cfg
-        json_path: "resources/policies/o1/0122-o1/teleopTask.json"
+        json_path: "resources/policies/o1/0123-o1/teleopTask.json"

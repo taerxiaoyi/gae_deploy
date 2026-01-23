@@ -223,10 +223,11 @@ int main(int argc, char** argv) {
       config->lowcmd_topic   = config->mujoco_lowcmd_topic;
       config->lowstate_topic = config->mujoco_lowstate_topic;
     }
-
+    
     if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
+    config->checkHandTypeValidity(config->hands_type);
 
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));

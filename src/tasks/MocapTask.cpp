@@ -82,10 +82,10 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
     if (key == 't') {
         if (flags_.isZero(1e-6)) {
             flags_.setOnes();
-            FRC_INFO("[MocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
+            FRC_INFO("[MocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
         } else {
             flags_.setZero();
-            FRC_INFO("[MocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
+            FRC_INFO("[MocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
         }
     }
 }
@@ -215,20 +215,22 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 
 CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData){
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
-    getHandsAction(robotAction);
+    if(handsDim > 0){
+        getHandsAction(robotAction);
+    }
     return robotAction;
 }
 
 CustomTypes::Action MocapTask::getHandsAction(CustomTypes::Action& robotAction) {
-    auto msg = mocap_receiver_->subscribe();
-    if (handsDim == 0 || msg.fingers[0] != 1.0f) {
+    auto msg = mocap_receiver_->subscribeHand();
+    if (!msg.enable) {
         robotAction.handsPosition.setZero();
         robotAction.handsVelocity.setZero();
         robotAction.handsTorque.setZero();
         return robotAction;
     } 
 
-    for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.fingers[i + 1];
+    for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.joints[i];
     robotAction.handsVelocity.setZero();
     robotAction.handsTorque.setZero();
     return robotAction;
@@ -236,4 +238,5 @@ CustomTypes::Action MocapTask::getHandsAction(CustomTypes::Action& robotAction) 
 
 void MocapTask::reset(bool mocap_quat_init) {
     // BaseTask::reset(mocap_quat_init_);
+    flags_.setZero(); // reset flags
 }

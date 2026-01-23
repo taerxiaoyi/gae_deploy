@@ -52,8 +52,8 @@ tasks:
             action: 0.25
 
     CmdTaskCfg:
-        policy_path: "resources/policies/g1/0121-20_g1_cmd/cmdTask.pt"
-        engine_path: "resources/policies/g1/0121-20_g1_cmd/cmdTask.engine"
+        policy_path: "resources/policies/g1/0121_g1_cmd/cmdTask.pt"
+        engine_path: "resources/policies/g1/0121_g1_cmd/cmdTask.engine"
         num_obs: 96
         num_actions: 29
         num_output_additional: 0

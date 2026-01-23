@@ -1,0 +1,14 @@
+module MocapUEHandData{
+	struct Msg{
+		//DexHandID
+		int32 handid;
+		//Degree of Freedom
+		int32 dof;
+		//timestamp
+		int64 timestamp;
+		//Fingure joints data
+		float joints[60];
+		//Is enable hand
+		int32 enable; 
+	};
+};

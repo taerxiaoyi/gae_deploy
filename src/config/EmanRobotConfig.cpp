@@ -7,6 +7,7 @@ inline std::string get_optional_string(const YAML::Node& node, const std::string
 
 inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
     HandConfig config;
+    config.hand_id  = node["id"].as<int>();
 
     const auto& kpl = node["kps"]["left"].as<std::vector<float>>();
     const auto& kpr = node["kps"]["right"].as<std::vector<float>>();
@@ -24,8 +25,8 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
     config.right_state_topic = get_optional_string(node, "right_lowstate_topic");
 
     // add hands logical
-    config.hands_num = config.kp_left.size() + config.kp_right.size();
-    config.left_hand_num_dof = config.kp_left.size();
+    config.hands_num          = config.kp_left.size() + config.kp_right.size();
+    config.left_hand_num_dof  = config.kp_left.size();
     config.right_hand_num_dof = config.kp_right.size();
 
     int size = 6 + 6 + 3 + 7 + config.left_hand_num_dof  + 7 + config.right_hand_num_dof;
@@ -101,6 +102,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mujoco_lowcmd_topic             = root_["mujoco_lowcmd_topic"].as<std::string>();
     mujoco_lowstate_topic           = root_["mujoco_lowstate_topic"].as<std::string>();
     mocap_ue5_topic                 = root_["mocap_ue5_topic"].as<std::string>();
+    mocap_ue5_hands_topic           = root_["mocap_ue5_hands_topic"].as<std::string>();
     mujoco_keypoints_topic          = root_["mujoco_keypoints_topic"].as<std::string>();
 #if USE_WEBCTRL
     mocap_ue5_topic                 = root_["mocap_ue5_web_topic"].as<std::string>();

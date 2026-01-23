@@ -35,7 +35,35 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS reader");
     }
 
+    // HAND TOPIC + READER 
+    hand_topic_ = dds_create_topic(participant_, &MocapUEHandData_Msg_desc, cfg_->mocap_ue5_hands_topic.c_str(), nullptr, nullptr);
+    if (hand_topic_ < 0) {
+        FRC_ERROR("[MocapMsgSubscriber.Const] failed_create_dds_hand_topic");
+        throw std::runtime_error("Failed to create DDS hand topic");
+    }
+
+    dds_qos_t* hqos = dds_create_qos();
+    dds_qset_reliability(hqos, DDS_RELIABILITY_BEST_EFFORT, 0);
+    dds_qset_history(hqos, DDS_HISTORY_KEEP_LAST, 1);
+    dds_qset_resource_limits(hqos, 1, 1, 1);
+    
+    dds_listener_t* hlistener = dds_create_listener(this);
+    dds_lset_data_available(hlistener, &MocapMsgSubscriber::onHandAvailable);
+
+    hand_reader_ = dds_create_reader(participant_, hand_topic_, hqos, hlistener);
+
+    dds_delete_qos(hqos);
+    dds_delete_listener(hlistener);
+
+    if (hand_reader_ < 0) {
+        FRC_ERROR("[MocapMsgSubscriber.Const] failed_create_dds_hand_reader");
+        throw std::runtime_error("Failed to create DDS hand reader");
+    }
+
     FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_publisher");
+    const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+    if (hand_cfg.hands_num > 0) FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_hands_publisher");
+
     {
 #if USE_WEBCTRL
         sleep(1);
@@ -43,6 +71,28 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
 #endif
         std::unique_lock<std::mutex> lk(init_mutex_);
         init_cv_.wait(lk, [&]() { return first_msg_received_; });
+    }
+
+    // === Only wait for hands dim > 0
+    if (hand_cfg.hands_num > 0)
+    {
+        std::unique_lock<std::mutex> lk2(hand_init_mutex_);
+        hand_init_cv_.wait(lk2, [&]() { return first_hand_received_; });
+
+        // hand id and dof check
+        if (last_hand_msg_.handid != hand_cfg.hand_id || last_hand_msg_.dof != hand_cfg.hands_num)
+        {
+            DBG_INFO("[MocapMsgSubscriber.Const] hand info mismatch: Expected hand id "
+              << hand_cfg.hand_id
+              << " but received "
+              << last_hand_msg_.handid
+              << ", Expected hand dof "
+              << hand_cfg.hands_num
+              << " but received "
+              << last_hand_msg_.dof);
+            FRC_ERROR("[MocapMsgSubscriber.Const] predefine:hand_info_mismatch");
+            std::exit(EXIT_FAILURE);
+        }
     }
 }
 
@@ -68,6 +118,29 @@ void MocapMsgSubscriber::onDataAvailable(dds_entity_t reader, void* arg)
     }
 }
 
+void MocapMsgSubscriber::onHandAvailable(dds_entity_t reader, void* arg)
+{
+    auto* self = static_cast<MocapMsgSubscriber*>(arg);
+
+    MocapUEHandData_Msg sample;
+    void* samples[1] = { &sample };
+    dds_sample_info_t info;
+
+    int ret = dds_take(reader, samples, &info, 1, 1);
+    if (ret > 0 && info.valid_data) {
+
+        self->last_hand_msg_ = sample;
+        self->has_hand_msg_.store(true, std::memory_order_release);
+
+        if (!self->first_hand_received_) {
+            std::lock_guard<std::mutex> lk(self->hand_init_mutex_);
+            self->first_hand_received_ = true;
+            self->hand_init_cv_.notify_all();
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] predefine:first_mocap_hands_data_received");
+        }
+    }
+}
+
 WR_GAE_MocapUE_Msg MocapMsgSubscriber::subscribe() const
 {
     if(ready()){
@@ -78,10 +151,22 @@ WR_GAE_MocapUE_Msg MocapMsgSubscriber::subscribe() const
     }
 }
 
+MocapUEHandData_Msg MocapMsgSubscriber::subscribeHand() const
+{
+    if (handReady()) {
+        return last_hand_msg_;
+    } else {
+        FRC_CRITICAL("[MocapMsgSubscriber.subscribeHand] predefine:no_mocap_hand_data_available");
+        std::exit(EXIT_FAILURE);
+    }
+}
+
 MocapMsgSubscriber::~MocapMsgSubscriber()
 {
     if (reader_ > 0) dds_delete(reader_);
+    if (hand_reader_ > 0) dds_delete(hand_reader_);
     if (topic_ > 0) dds_delete(topic_);
+    if (hand_topic_ > 0) dds_delete(hand_topic_);
     if (participant_ > 0) dds_delete(participant_);
 }
 
