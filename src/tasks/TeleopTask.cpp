@@ -80,7 +80,7 @@ void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
     // add heading 
     float heading = tools::getHeadingFromQuat(raw_obs.root_rot);
-    float scaled_heading = heading * teleop_cfg_->self_obs_scale.at("heading");
+    float scaled_heading = heading * teleop_cfg_->self_obs_scale_heading_;
 
     for (int i = observation.size() - 1; i > 0; --i){
         observation(i) = observation(i -1);

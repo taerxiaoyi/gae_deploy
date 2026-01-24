@@ -63,11 +63,10 @@ bool Sim2MujocoEnv::isRunning() const {
 }
 
 void Sim2MujocoEnv::applyAction(const jointCMD& cmd) {
-  memcpy(pTarget.data(), cmd.data.position, sizeof(float) * actuatorDim_);
-  memcpy(vTarget.data(), cmd.data.velocity, sizeof(float) * actuatorDim_);
-  // memcpy(jointPGain.data(), cmd.data.kp, sizeof(float) * actuatorDim_);
-  // memcpy(jointDGain.data(), cmd.data.kd, sizeof(float) * actuatorDim_);
-  // kp and kd need to rethink how to sync
+  memcpy(pTarget.data(),   cmd.data.position, sizeof(float) * actuatorDim_);
+  memcpy(vTarget.data(),   cmd.data.velocity, sizeof(float) * actuatorDim_);
+  memcpy(fullPGain.data(), cmd.data.kp, sizeof(float) * actuatorDim_);
+  memcpy(fullDGain.data(), cmd.data.kd, sizeof(float) * actuatorDim_);
 }
 
 void Sim2MujocoEnv::step() {

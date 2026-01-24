@@ -159,9 +159,13 @@ void StateMachine::handleKeyboardInput(char c) {
       if (c == key) {
         {
           std::lock_guard<std::mutex> lock(task_lock_);
-          current_task_ = task_name;
-          tasks_[current_task_]->reset();
-          FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Switched to task: " << current_task_);
+          if(current_task_ != task_name){
+            current_task_ = task_name;
+            tasks_[current_task_]->reset();
+            FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Switched to task: " << current_task_);
+          } else {
+            FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Current task (Switch): " << current_task_);
+          }
         }
         {
           std::lock_guard<std::mutex> key_lock(key_state_lock_);
@@ -178,9 +182,13 @@ void StateMachine::handleKeyboardInput(char c) {
     auto it = std::find(task_name_list_.begin(), task_name_list_.end(), current_task_);
     if (it != task_name_list_.end()) {
       size_t idx = (std::distance(task_name_list_.begin(), it) + 1) % task_name_list_.size();
-      current_task_ = task_name_list_[idx];
-      tasks_[current_task_]->reset();
-      FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Cycled to task: " << current_task_);
+      if(current_task_ != task_name_list_[idx]){
+        current_task_ = task_name_list_[idx];
+        tasks_[current_task_]->reset();
+        FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Cycled to task: " << current_task_);
+      } else {
+        FRC_HIGHLIGHT("[StateMachine.handleKeyboardInput] Current task (Cycle): " << current_task_);
+      }
     }
     {
       std::lock_guard<std::mutex> key_lock(key_state_lock_);
@@ -210,9 +218,13 @@ void StateMachine::handleGamepadInput(const CommonGamepad& gamepad) {
     auto it = std::find(task_name_list_.begin(), task_name_list_.end(), current_task_);
     if (it != task_name_list_.end()) {
       size_t idx = (std::distance(task_name_list_.begin(), it) + 1) % task_name_list_.size();
-      current_task_ = task_name_list_[idx];
-      tasks_[current_task_]->reset();
-      FRC_HIGHLIGHT("[StateMachine.handleGamepadInput] Cycled to task: " << current_task_);
+      if(current_task_ != task_name_list_[idx]){
+        current_task_ = task_name_list_[idx];
+        tasks_[current_task_]->reset();
+        FRC_HIGHLIGHT("[StateMachine.handleGamepadInput] Cycled to task: " << current_task_);
+      } else {
+        FRC_HIGHLIGHT("[StateMachine.handleGamepadInput] Current task (Cycle): " << current_task_);
+      }
     }
     return;
   }
@@ -320,8 +332,16 @@ void StateMachine::packJointAction(){
   Eigen::VectorXf resolved_full_velocity = tools::resolveCompatibilityConcat(full_velocity, hand_cfg.joint_concat_index);
   memcpy(cmd.data.velocity, resolved_full_velocity.data(), actuatorDim_ * sizeof(float));
 
-  // memcpy(cmd.data.kp, robot_action_.kP.data(),  actuatorDim_ * sizeof(float));
-  // memcpy(cmd.data.kd, robot_action_.kD.data(),  actuatorDim_ * sizeof(float));
+  Eigen::VectorXf full_kp(actuatorDim_);
+  full_kp << robot_action_.kP, robot_action_.handskP;
+  Eigen::VectorXf resolved_full_kp = tools::resolveCompatibilityConcat(full_kp, hand_cfg.joint_concat_index);
+  memcpy(cmd.data.kp, resolved_full_kp.data(), actuatorDim_ * sizeof(float));
+
+  Eigen::VectorXf full_kd(actuatorDim_);
+  full_kd << robot_action_.kD, robot_action_.handskD;
+  Eigen::VectorXf resolved_full_kd = tools::resolveCompatibilityConcat(full_kd, hand_cfg.joint_concat_index);
+  memcpy(cmd.data.kd, resolved_full_kd.data(), actuatorDim_ * sizeof(float));
+
   joint_cmd_buffer_->SetData(cmd);
 }
 

@@ -1,18 +1,18 @@
 include: config/base.yaml
-
+# guoqing config
 kps: [
-    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
-    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
-    40.179, 28.501, 28.501,
-    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778,
-    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778
+    100, 100, 100, 150, 40, 40, 
+    100, 100, 100, 150, 40, 40, 
+    400, 400, 400,
+    90, 60, 20, 60, 20, 20, 20,
+    90, 60, 20, 60, 20, 20, 20
 ]
 kds: [
-    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
-    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
-    2.557, 1.814, 1.814,
-    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068,
-    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068
+    2, 2, 2, 4, 2, 2, 
+    2, 2, 2, 4, 2, 2,
+    5, 5, 5,
+    2, 1, 0.4, 1, 1, 1, 1,
+    2, 1, 0.4, 1, 1, 1, 1
 ]
 default_joint_pos: [
     -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
@@ -25,16 +25,19 @@ num_actions: 29
 
 # custom
 robot_name: unitree_g1
-log_name: g1_chunwan_cmd
+log_name: g1_stable_mocap_cmd
+enable_sim2real_keyboard_control: true
 xml_variants:
     box: resources/robots/g1/scene_29dof.xml
     dex3: resources/robots/g1/scene_29dof_dex3.xml
 gamepad_type: unitree
 task_registers:
+    - task: StableMocapTask
+      key: '3'
+    - task: MocapTask
+      key: '4'
     - task: CmdTask
       key: '1'
-    - task: MocapTask
-      key: '3'
 
 tasks:
     BaseTaskCfg:
@@ -45,32 +48,70 @@ tasks:
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
         self_obs_scale:
-            heading: 0.5
             projected_gravity_b: 1.0
             root_ang_vel_b: 0.25
             joint_pos: 1.0
             joint_vel: 0.05
-            action: 0.25
+            action: 1.0
 
     CmdTaskCfg:
-        policy_path: "resources/policies/g1/0121-g1-cmd/cmdTask.pt"
-        engine_path: "resources/policies/g1/0121-g1-cmd/cmdTask.engine"
+        policy_path: "resources/policies/g1/inital_cmd/cmdTask.pt"
+        engine_path: "resources/policies/g1/inital_cmd/cmdTask.engine"
         num_obs: 96
         num_actions: 29
         num_output_additional: 0
-        num_hidden: 651
-        
+        num_hidden: 2883
+        # xiyuan cmd guoqing config
+        # policy_path: "resources/policies/g1/0124_g1cmd_guoqing/cmdTask.pt"
+        # engine_path: "resources/policies/g1/0124_g1cmd_guoqing/cmdTask.engine"
+        # num_obs: 96
+        # num_actions: 29
+        # num_output_additional: 0
+        # num_hidden: 651
+
         # custom task cfg
         cmd_init: [0.0, 0.0, 0.0]
         max_cmd: [0.8, 0.5, 1.57]
         min_cmd: [-0.8, -0.5, -1.57]
         obs_scale_cmd: [2.0, 2.0, 0.25]
-
-    MocapTaskCfg:
-        policy_path: "resources/policies/g1/0120-chunwan_wzy_root5rot025/teleopTask.pt"
-        engine_path: "resources/policies/g1/0120-chunwan_wzy_root5rot025/teleopTask.engine"
+    
+    StableMocapTaskCfg:
+        policy_path: "resources/policies/g1/ct3m_0929_best/teleopTask.pt"
+        engine_path: "resources/policies/g1/ct3m_0929_best/teleopTask.engine"
         num_actions: 29
         num_output_additional: 90
 
         # custom task cfg
-        json_path: "resources/policies/g1/0120-chunwan_wzy_root5rot025/teleopTask.json"
+        self_obs_scale_heading: 0.5
+        json_path: "resources/policies/g1/ct3m_0929_best/teleopTask.json"
+
+    MocapTaskCfg:
+        kps: [
+            40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
+            40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
+            40.179, 28.501, 28.501,
+            14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778,
+            14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778
+        ]
+        kds: [
+            2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
+            2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
+            2.557, 1.814, 1.814,
+            0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068,
+            0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068
+        ]
+        self_obs_scale:
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 0.25
+            
+        policy_path: "resources/policies/g1/0124_hxd3/teleopTask.pt"
+        engine_path: "resources/policies/g1/0124_hxd3/teleopTask.engine"
+        num_actions: 29
+        num_output_additional: 90
+
+        # custom task cfg
+        self_obs_scale_heading: 0.5
+        json_path: "resources/policies/g1/0124_hxd3/teleopTask.json"

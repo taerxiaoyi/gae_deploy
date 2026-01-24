@@ -11,6 +11,7 @@ public:
     StableMocapTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
     :BaseTaskCfg(cfg, "StableMocapTaskCfg")
     {
+        self_obs_scale_heading_ = task_node_["self_obs_scale_heading"].as<float>();
         json_path_ = getPath(task_node_["json_path"].as<std::string>());
         load_from_json(json_path_);
     }
@@ -71,6 +72,7 @@ public:
     int num_flags               = 1;
     int num_samples             = 1 + 8;                                          // 1 current + 8 next
     float sample_timestep_inv   = 30.0f;
+    float self_obs_scale_heading_;
 
 private:
     std::string json_path_;

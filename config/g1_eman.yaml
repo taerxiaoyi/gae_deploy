@@ -43,7 +43,6 @@ tasks:
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
         self_obs_scale:
-            heading: 0.5
             projected_gravity_b: 1.0
             root_ang_vel_b: 0.25
             joint_pos: 1.0
@@ -57,4 +56,5 @@ tasks:
         num_output_additional: 90
 
         # custom task cfg
+        self_obs_scale_heading: 0.5
         json_path: "resources/policies/g1/0121_m/teleopTask.json"

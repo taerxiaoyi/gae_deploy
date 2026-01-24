@@ -8,8 +8,6 @@ BaseTask::BaseTask(std::shared_ptr<const BaseRobotConfig> cfg,
                    const std::string& precision, 
                    bool mocap_quat_init)
     : cfg_(cfg), 
-      kP_(cfg->kP),
-      kD_(cfg->kD),
       handsDim(cfg->getHandsConfig(cfg->hands_type).hands_num),
       task_cfg_(task_cfg),
       obDim(task_cfg->getNumObs()),
@@ -76,8 +74,8 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   
   // 3. clip action
   for (int i = 0; i < action.size(); ++i) {
-    if (action[i] >  task_cfg_->action_clip) action[i] = task_cfg_->action_clip;
-    if (action[i] < -task_cfg_->action_clip) action[i] = -task_cfg_->action_clip;
+    if (action[i] >  task_cfg_->action_clip_) action[i] = task_cfg_->action_clip_;
+    if (action[i] < -task_cfg_->action_clip_) action[i] = -task_cfg_->action_clip_;
   }
 
   // 4. constrcut robot action
@@ -87,12 +85,14 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
   robotAction.motorPosition = action(cfg_->actor2env).cwiseProduct(task_cfg_->action_scale_) + cfg_->default_angles; 
   robotAction.motorVelocity.setZero();
   robotAction.motorTorque.setZero();
+  robotAction.kP = task_cfg_->kP_;
+  robotAction.kD = task_cfg_->kD_;
 
   robotAction.handsPosition.setZero();
   robotAction.handsVelocity.setZero();
   robotAction.handsTorque.setZero();
-  // robotAction.kP = kP_;
-  // robotAction.kD = kD_;
+  robotAction.handskP = task_cfg_->hands_kP_;
+  robotAction.handskD = task_cfg_->hands_kD_;
 
   // 5. save last action
   actionPrev = action;

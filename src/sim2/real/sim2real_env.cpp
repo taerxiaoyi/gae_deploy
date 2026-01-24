@@ -197,6 +197,12 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   Eigen::VectorXf vel_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.velocity, actuatorDim_);
   auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(vel_vec, hand_cfg.joint_split_index);
 
+  Eigen::VectorXf kp_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.kp, actuatorDim_);
+  auto [joint_kp, hands_joint_kp] = tools::resolveCompatibilitySplit(kp_vec, hand_cfg.joint_split_index);
+
+  Eigen::VectorXf kd_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.kd, actuatorDim_);
+  auto [joint_kd, hands_joint_kd] = tools::resolveCompatibilitySplit(kd_vec, hand_cfg.joint_split_index);
+
   // blend variable
   static bool in_blending = true;
   static auto blend_start = std::chrono::steady_clock::now();
@@ -207,8 +213,8 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
     robot_backend_action_.joint_pos = (1.0 - alpha) * cfg_->default_angles + alpha * joint_pos;
     robot_backend_action_.joint_vel = alpha * joint_vel;
-    robot_backend_action_.kp        = jointPGain;
-    robot_backend_action_.kd        = jointDGain;
+    robot_backend_action_.kp        = joint_kp;
+    robot_backend_action_.kd        = joint_kd;
     robot_backend_action_.torque.setZero();
 
     if (alpha >= 1.0) {
@@ -218,16 +224,16 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   } else { // blend end
     robot_backend_action_.joint_pos = joint_pos;
     robot_backend_action_.joint_vel = joint_vel;
-    robot_backend_action_.kp        = jointPGain;
-    robot_backend_action_.kd        = jointDGain;
+    robot_backend_action_.kp        = joint_kp;
+    robot_backend_action_.kd        = joint_kd;
     robot_backend_action_.torque.setZero();
   }
 
   if (handsDim_ > 0) {
     robot_backend_action_.hands.joint_pos = hands_joint_pos;
     robot_backend_action_.hands.joint_vel = hands_joint_vel;
-    robot_backend_action_.hands.kp        = handsPGain;
-    robot_backend_action_.hands.kd        = handsDGain;
+    robot_backend_action_.hands.kp        = hands_joint_kp;
+    robot_backend_action_.hands.kd        = hands_joint_kd;
     robot_backend_action_.hands.torque.setZero();
   }
   robot_backend_->sendAction(robot_backend_action_);

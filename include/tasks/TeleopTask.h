@@ -10,14 +10,16 @@ public:
     TeleopTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
     :BaseTaskCfg(cfg, "TeleopTaskCfg")
     {
-        motion_json_file_    = getPath(task_node_["motion_json_file"].as<std::string>());
-        num_motions_         = task_node_["num_obs"].as<int>();
-        num_samples_         = task_node_["num_samples"].as<int>();
-        sample_timestep_inv_ = task_node_["sample_timestep_inv"].as<float>();
+        self_obs_scale_heading_ = task_node_["self_obs_scale_heading"].as<float>();
+        motion_json_file_       = getPath(task_node_["motion_json_file"].as<std::string>());
+        num_motions_            = task_node_["num_obs"].as<int>();
+        num_samples_            = task_node_["num_samples"].as<int>();
+        sample_timestep_inv_    = task_node_["sample_timestep_inv"].as<float>();
     }
     std::string motion_json_file_;
     int num_motions_, num_samples_;
     float sample_timestep_inv_;
+    float self_obs_scale_heading_;
 
     std::vector<std::string> track_keypoints_names = {
         "pelvis",

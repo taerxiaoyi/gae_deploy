@@ -53,13 +53,15 @@ namespace CustomTypes {
       Eigen::VectorXf motorPosition;
       Eigen::VectorXf motorVelocity;
       Eigen::VectorXf motorTorque;
+      Eigen::VectorXf kP;
+      Eigen::VectorXf kD;
 
       Eigen::VectorXf handsPosition;
       Eigen::VectorXf handsVelocity;
       Eigen::VectorXf handsTorque;
-      
-      Eigen::VectorXf kP;
-      Eigen::VectorXf kD;
+      Eigen::VectorXf handskP;
+      Eigen::VectorXf handskD;
+
       uint64_t timestamp;
     } Action;
 
@@ -69,13 +71,14 @@ namespace CustomTypes {
       ret.motorPosition.setZero(jointNum);
       ret.motorVelocity.setZero(jointNum);
       ret.motorTorque.setZero(jointNum);
+      ret.kP.setZero(jointNum);
+      ret.kD.setZero(jointNum);
 
       ret.handsPosition.setZero(handsNum);
       ret.handsVelocity.setZero(handsNum);
       ret.handsTorque.setZero(handsNum);
-      
-      ret.kP.setZero(jointNum + handsNum);
-      ret.kD.setZero(jointNum + handsNum);
+      ret.handskP.setZero(handsNum);
+      ret.handskD.setZero(handsNum);
       return ret;
     }
 

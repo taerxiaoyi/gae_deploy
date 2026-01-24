@@ -120,7 +120,7 @@ void StableMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_o
 
     // 1. compute heading
     float heading        = tools::getHeadingFromQuat(raw_obs.root_rot);
-    float scaled_heading = heading * mocap_cfg_->self_obs_scale.at("heading");
+    float scaled_heading = heading * mocap_cfg_->self_obs_scale_heading_;
 
     int shift_len = flags_.size() + 1; // N flags + 1 heading
 
@@ -212,17 +212,14 @@ CustomTypes::Action StableMocapTask::getAction(const CustomTypes::RobotData &rob
 }
 
 CustomTypes::Action StableMocapTask::getHandsAction(CustomTypes::Action& robotAction) {
-    auto msg = mocap_receiver_->subscribe();
-    if (handsDim == 0 || msg.fingers[0] != 1.0f) {
-        robotAction.handsPosition.setZero();
-        robotAction.handsVelocity.setZero();
-        robotAction.handsTorque.setZero();
-        return robotAction;
-    } 
-    
-    for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.fingers[i + 1];
+    auto msg = mocap_receiver_->subscribeHand();
+    robotAction.handskP = mocap_cfg_->hands_kP_;
+    robotAction.handskD = mocap_cfg_->hands_kD_;
     robotAction.handsVelocity.setZero();
     robotAction.handsTorque.setZero();
+    robotAction.handsPosition.setZero();  
+    if (msg.enable) for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.joints[i];
+
     return robotAction;
 }
 
