@@ -118,6 +118,7 @@ void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
   LowCmd_ dds_low_command{};
   dds_low_command.mode_pr()      = static_cast<uint8_t>(mode_pr_);
   dds_low_command.mode_machine() = mode_machine_;
+  dds_low_command.sequences()    = 1;
 
   for (size_t i = 0; i < jointDim_; ++i) {
     dds_low_command.motor_cmd().at(i).mode() = 0x02;  

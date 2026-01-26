@@ -3,8 +3,9 @@
 
 namespace wlrobot_tools {
     void init_cmd_hg(LowCmd_& cmd, uint8_t mode_machine, Mode mode_pr) {
+        cmd.mode_pr()      = static_cast<uint8_t>(mode_pr);
         cmd.mode_machine() = mode_machine;
-        cmd.mode_pr() = static_cast<uint8_t>(mode_pr);
+        cmd.sequences()    = 1;
         
         // here should use num actions
         size_t size = cmd.motor_cmd().size();
