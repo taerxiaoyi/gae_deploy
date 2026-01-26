@@ -32,15 +32,39 @@ info "是否启用加密编译模式？(y/n)"
 read -r encrypt_answer
 if [[ "$encrypt_answer" =~ ^[Yy]$ ]]; then
     ENCRYPTION_MODE=ON
+    RELEASE_MODE=ON
     info "🔒 启用加密编译模式 (ENCRYPTION=ON)"
+    info "🚀 自动进入对外发版模式 (RELEASE=ON)"
 else
     ENCRYPTION_MODE=OFF
     info "🧩 普通编译模式 (ENCRYPTION=OFF)"
+
+    # === Step 1.6: 非加密模式时询问是否发版 ===
+    info "是否对外发版？(y/n)"
+    read -r release_answer
+    if [[ "$release_answer" =~ ^[Yy]$ ]]; then
+        RELEASE_MODE=ON
+        info "📦 启用对外发版模式 (RELEASE=ON)"
+    else
+        RELEASE_MODE=OFF
+        info "🛠 开发/内部调试模式 (RELEASE=OFF)"
+    fi
+fi
+
+# === Step 1.7: if use web ctrl ===
+info "If use web ctrl ?(y/n)"
+read -r webctrl_answer
+if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
+    WEBCTRL_MODE=ON
+    info "🔒 enable web ctrl mode (WEBCTRL=ON)"
+else
+    WEBCTRL_MODE=OFF
+    info "🔒 disable web ctrl mode (WEBCTRL=OFF)"
 fi
 
 # === Step 2: 生成构建系统 ===
 info "正在生成 CMake 构建系统..."
-cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}"
+cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}" -DRELEASE="${RELEASE_MODE}" -DWEBCTRL="${WEBCTRL_MODE}"
 ok "CMake 配置完成。"
 
 # === Step 3: 编译项目 ===

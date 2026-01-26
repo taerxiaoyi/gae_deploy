@@ -74,7 +74,7 @@ bool update_cyclone_interface() {
             if (logGAE) logGAE->publisher("[0x600010] Wi-Fi interface not found, retrying in 2 seconds...", 3);
             std::this_thread::sleep_for(std::chrono::seconds(2));
         } else {
-            FRC_INFO("[switch_model.update_cyclone_interface] Detected Wi-Fi interface: " << iface);
+            FRC_INFO("[switch_model.update_cyclone_interface] Detected Ethernet interface: " << iface);
             break;
         }
     }
@@ -265,6 +265,7 @@ void StartProcess() {
     std::string hands_type  = g_result["hands_type"].as<std::string>();
     std::string topic_name  = g_result["topic_name"].as<std::string>();
     std::string lang        = g_result["lang"].as<std::string>();
+    bool enable_webctrl     = g_result["webctrl"].as<bool>();
 
     // ======== 拼接命令 ========
     std::string model_cmd =
@@ -282,6 +283,10 @@ void StartProcess() {
 
     if (g_result.count("version")) {
         model_cmd += " --version";
+    }
+
+    if (g_result.count("webctrl")) {
+        model_cmd += " --webctrl";
     }
 
     if (pipe(pipe_fd) < 0) {
@@ -378,7 +383,8 @@ int main(int argc, char** argv) {
       ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
       ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cuda"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("tensorrt"))
-      ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"));
+      ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
+      ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"));
 
     g_result = options.parse(argc, argv);
 

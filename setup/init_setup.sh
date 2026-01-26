@@ -11,7 +11,7 @@
 
 set -e 
 
-# === 0. 自动检测源脚本所在路径 ===
+# === 1. 自动检测源脚本所在路径 ===
 SOURCE="${BASH_SOURCE[0]}"
 while [ -h "$SOURCE" ]; do 
   SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
@@ -21,7 +21,31 @@ done
 SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
 echo "当前脚本路径: $SCRIPT_DIR"
 
-# === 1. 添加 TensorRT 路径到 shell 配置 ===
+# === 2. Runtime config loader (Flat config, zero dependency) ===
+RUNTIME_CONF="${SCRIPT_DIR}/etc/runtime.conf"
+declare -A RUNTIME
+if [ -f "$RUNTIME_CONF" ]; then
+    echo "[INFO] Loading runtime config: $RUNTIME_CONF"
+
+    while IFS='=' read -r key value; do
+        # Skip empty lines or comments
+        [[ -z "$key" || "$key" =~ ^# ]] && continue
+
+        # Trim spaces
+        key=$(echo "$key" | xargs)
+        value=$(echo "$value" | xargs)
+
+        RUNTIME["$key"]="$value"
+    done < "$RUNTIME_CONF"
+else
+    echo "[WARN] runtime.conf not found, using defaults"
+fi
+
+# === 3. Defaults (safe fallback) ===
+TASK_NAME="${RUNTIME[TASK]:-g1_stable_mocap}"
+TOPIC_TYPE="${RUNTIME[TOPIC_TYPE]:-rt}"
+
+# === 4. 添加 TensorRT 路径到 shell 配置 ===
 add_tensorrt_path() {
   local TENSORRT_DIR="/usr/src/tensorrt"
   local CURRENT_SHELL
@@ -64,7 +88,7 @@ add_tensorrt_path() {
   echo "[OK] 已将 TensorRT 路径添加到 $SHELL_RC"
 }
 
-# === 2. 安装 HASP udev 规则 ===
+# === 5. 安装 HASP udev 规则 ===
 install_hasp_rule() {
   local RULE_FILE="${SCRIPT_DIR}/etc/80-hasp.rules"
   if [ ! -f "$RULE_FILE" ]; then
@@ -77,7 +101,7 @@ install_hasp_rule() {
   echo "[OK] HASP udev rule installed."
 }
 
-# === 3. 注册系统可执行文件 ===
+# === 6. 注册系统可执行文件 ===
 install_exec_links() {
   local BIN_DIR="/usr/local/bin"
   local SRC_DIR="$(pwd)"
@@ -105,7 +129,7 @@ install_exec_links() {
   done
 }
 
-# === 4. 安装tmux ===
+# === 7. 安装tmux ===
 install_tmux() {
   # 检查 tmux 是否已安装
   if command -v tmux >/dev/null 2>&1; then
@@ -144,7 +168,7 @@ install_tmux() {
   echo "tmux installation finished."
 }
 
-# === 5. 创建 switch_model systemd 服务 ===
+# === 8. 创建 switch_model systemd 服务 ===
 install_switch_model_service() {
   local SERVICE_NAME="switch_model"
   local SERVICE_FILE="/etc/systemd/system/$SERVICE_NAME.service"
@@ -174,7 +198,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=$RUN_MODEL_PATH -c g1_stable_mocap --mode sim2real --net eth0 -d cuda --engine tensorrt --hands_type box --topic_name rt --lang en
+ExecStart=/bin/bash -lc 'export LD_LIBRARY_PATH=~/libs/TensorRT-10.13.3.9/lib:$LD_LIBRARY_PATH && exec $RUN_MODEL_PATH -c ${TASK_NAME} --mode sim2real --net eth0 -d cuda --engine tensorrt --hands_type box --topic_name ${TOPIC_TYPE} --lang en --webctrl'
 Restart=always
 RestartSec=2
 WorkingDirectory=$SCRIPT_DIR

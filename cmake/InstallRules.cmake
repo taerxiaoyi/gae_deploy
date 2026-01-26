@@ -47,6 +47,13 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/g1)
     )
 endif()
 
+if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/o1)
+    install(
+        DIRECTORY ${CMAKE_SOURCE_DIR}/resources/policies/o1/
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/policies/o1
+    )
+endif()
+
 if (USE_MUJOCO)
     if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/g1)
         install(

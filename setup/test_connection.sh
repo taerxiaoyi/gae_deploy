@@ -14,21 +14,56 @@ echo "当前脚本路径: $SCRIPT_DIR"
 BUILD_PATH="${SCRIPT_DIR}/bin"
 echo "当前项目路径: ${BUILD_PATH}"
 
-# === 2. auto detect or input network interface name ===
+# === 2. Runtime config loader (Flat config, zero dependency) ===
+RUNTIME_CONF="${SCRIPT_DIR}/etc/runtime.conf"
+
+declare -A RUNTIME
+
+if [ -f "$RUNTIME_CONF" ]; then
+    echo "[INFO] Loading runtime config: $RUNTIME_CONF"
+
+    while IFS='=' read -r key value; do
+        # Skip empty lines or comments
+        [[ -z "$key" || "$key" =~ ^# ]] && continue
+
+        # Trim spaces
+        key=$(echo "$key" | xargs)
+        value=$(echo "$value" | xargs)
+
+        RUNTIME["$key"]="$value"
+    done < "$RUNTIME_CONF"
+else
+    echo "[WARN] runtime.conf not found, using defaults"
+fi
+
+# === 3. Defaults (safe fallback) ===
+TASK_NAME="${RUNTIME[TASK]:-g1_stable_mocap}"
+TOPIC_TYPE="${RUNTIME[TOPIC_TYPE]:-rt}"
+
+lang="zh"
+interface_name=""
+arg1="$1"
+arg2="$2"
+
+if [[ "$arg1" == "en" || "$arg1" == "zh" ]]; then
+    lang="$arg1"
+    interface_name="$arg2"
+elif [ -n "$arg1" ]; then
+    interface_name="$arg1"
+fi
+
+# === 4. auto detect or input network interface name ===
 CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
-if [ -n "$1" ]; then
-    interface_name="$1"
-    
+if [ -z "$interface_name" ]; then
+    interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
+                    | grep ":wifi:connected" \
+                    | cut -d: -f1)
+else
     if ! ip link show "$interface_name" > /dev/null 2>&1; then
         echo "输入的网卡 '$interface_name' 不存在"
         exit 1
     fi
-    
     echo "使用用户指定网络接口: $interface_name"
-else
-    interface_name=$(nmcli -t -f DEVICE,TYPE,STATE dev \
-        | grep ":wifi:connected" \
-        | cut -d: -f1 | head -n1)
 fi
 
 # if cannot find wifi network name, let user input
@@ -64,7 +99,7 @@ else
     exit 1
 fi
 
-# === 3. Check Current WIFI name ===
+# === 5. Check Current WIFI name ===
 WIFI_NAME=$(LANG=en nmcli -t -f active,ssid dev wifi | grep "^yes" | cut -d: -f2)
 
 if [ -z "$WIFI_NAME" ]; then
@@ -80,13 +115,14 @@ else
     fi
 fi
 
-# === 4. Set CycloneDDS config file path ===
+# === 6. Set CycloneDDS config file path ===
 export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml
 
-# === 5. exec ===
+# === 7. exec ===
 EXEC_PATH="$BUILD_PATH/subscriber_MocapUEMsg"
 if [ ! -f "$EXEC_PATH" ]; then
     echo "找不到可执行文件: $EXEC_PATH"
     exit 1
 fi
-"$EXEC_PATH" -c g1_stable_mocap
+"$EXEC_PATH" -c ${TASK_NAME} --lang ${lang}
+

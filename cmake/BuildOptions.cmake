@@ -10,6 +10,7 @@ set(USE_YAML ON)
 set(USE_TORCH OFF)
 set(USE_TENSORRT ON)
 set(USE_ENCRYPTION OFF)
+set(USE_RELEASE OFF)
 set(USE_GLFW OFF)
 set(USE_MUJOCO OFF)
 set(USE_BODYPOSE OFF)
@@ -22,6 +23,24 @@ if(ENCRYPTION)
     set(USE_ENCRYPTION ON CACHE BOOL "Enable Encryption" FORCE)
 else()
     color_message(STATUS yellow "[INFO] Encryption build mode disabled (enable with -DENCRYPTION=ON)")
+endif()
+
+# RELEASE switch
+option(RELEASE "Enable Release build mode" OFF)
+if(RELEASE)
+    color_message(STATUS yellow "[INFO] Release build mode enabled")
+    set(USE_RELEASE ON CACHE BOOL "Enable Release" FORCE)
+else()
+    color_message(STATUS yellow "[INFO] Release build mode disabled (enable with -DRELEASE=ON)")
+endif()
+
+# WEBCTRL switch
+option(WEBCTRL "Enable WebCtrl build mode" OFF)
+if(WEBCTRL)
+    color_message(STATUS yellow "[INFO] WebCtrl build mode enabled")
+    set(USE_WEBCTRL ON CACHE BOOL "Enable WebCtrl" FORCE)
+else()
+    color_message(STATUS yellow "[INFO] WebCtrl build mode disabled (enable with -DWEBCTRL=ON)")
 endif()
 
 # MUJOCO switch

@@ -13,6 +13,30 @@ echo "当前脚本路径: $SCRIPT_DIR"
 BUILD_PATH="${SCRIPT_DIR}/bin"
 SESSION_NAME="g1_session"
 
+# === 2. Runtime config loader (Flat config, zero dependency) ===
+RUNTIME_CONF="${SCRIPT_DIR}/etc/runtime.conf"
+declare -A RUNTIME
+if [ -f "$RUNTIME_CONF" ]; then
+    echo "[INFO] Loading runtime config: $RUNTIME_CONF"
+
+    while IFS='=' read -r key value; do
+        # Skip empty lines or comments
+        [[ -z "$key" || "$key" =~ ^# ]] && continue
+
+        # Trim spaces
+        key=$(echo "$key" | xargs)
+        value=$(echo "$value" | xargs)
+
+        RUNTIME["$key"]="$value"
+    done < "$RUNTIME_CONF"
+else
+    echo "[WARN] runtime.conf not found, using defaults"
+fi
+
+# === 3. Defaults (safe fallback) ===
+TASK_NAME="${RUNTIME[TASK]:-g1_stable_mocap}"
+TOPIC_TYPE="${RUNTIME[TOPIC_TYPE]:-rt}"
+
 lang="zh"
 interface_name=""
 
@@ -26,7 +50,7 @@ elif [ -n "$arg1" ]; then
     interface_name="$arg1"
 fi
 
-# === 2. auto detect or input network interface name ===
+# === 4. auto detect or input network interface name ===
 CYCLONE_FILE="${SCRIPT_DIR}/etc/cyclonedds.xml"
 
 if [ -z "$interface_name" ]; then
@@ -38,6 +62,7 @@ else
         echo "输入的网卡 '$interface_name' 不存在"
         exit 1
     fi
+    echo "使用用户指定网络接口: $interface_name"
 fi
 
 # if cannot find wifi network name, let user input
@@ -73,9 +98,9 @@ else
     exit 1
 fi
 
-# ===3.tmux ===
+# === 5.tmux ===
 CMD="export CYCLONEDDS_URI=${SCRIPT_DIR}/etc/cyclonedds.xml && \
-${BUILD_PATH}/g1 -c g1_stable_mocap -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name rt --lang ${lang}"
+${BUILD_PATH}/g1 -c ${TASK_NAME} -m sim2real --net eth0 -d cuda --engine tensorrt --topic_name ${TOPIC_TYPE} --lang ${lang}"
 
 # === 1). detect if tmux installed ===
 if ! command -v tmux &> /dev/null; then

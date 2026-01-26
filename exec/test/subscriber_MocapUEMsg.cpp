@@ -19,6 +19,7 @@ int main(int argc, char** argv) {
         FRC_INFO("[Main] \n" << options.help());
         return 0;
     }
+    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(result["lang"].as<std::string>()));
     
     std::string config_name = result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);

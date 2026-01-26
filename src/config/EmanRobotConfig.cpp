@@ -105,7 +105,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mocap_ue5_hands_topic           = root_["mocap_ue5_hands_topic"].as<std::string>();
     mujoco_keypoints_topic          = root_["mujoco_keypoints_topic"].as<std::string>();
 #if USE_WEBCTRL
-    mocap_ue5_topic                 = root_["mocap_ue5_web_topic"].as<std::string>();
+    mocap_ue5_web_topic             = root_["mocap_ue5_web_topic"].as<std::string>();
     web_cmds_topic                  = root_["web_cmds_topic"].as<std::string>();
     web_cmds_response_topic         = root_["web_cmds_response_topic"].as<std::string>();
     spec_cmds_topic                 = root_["spec_cmds_topic"].as<std::string>();
