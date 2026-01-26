@@ -20,8 +20,6 @@ RUNTIME_CONF="${SCRIPT_DIR}/etc/runtime.conf"
 declare -A RUNTIME
 
 if [ -f "$RUNTIME_CONF" ]; then
-    echo "[INFO] Loading runtime config: $RUNTIME_CONF"
-
     while IFS='=' read -r key value; do
         # Skip empty lines or comments
         [[ -z "$key" || "$key" =~ ^# ]] && continue
