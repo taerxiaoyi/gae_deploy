@@ -59,4 +59,4 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resour1ces/policies/g1/ct3m_0929_best/teleopTask.json"
+        json_path: "resources/policies/g1/ct3m_0929_best/teleopTask.json"
