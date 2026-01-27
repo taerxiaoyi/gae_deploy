@@ -32,7 +32,7 @@ cxxopts::ParseResult g_result;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<LogGAE> logGAE = nullptr;
 
-std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>> web_command_subscriber_;
+std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>> model_switch_subscriber_;
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>> model_response_publisher_; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>> fault_code_publisher_; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_SpecCmds_Msg>> spec_cmds_publisher_; 
@@ -58,7 +58,7 @@ std::string exec_cmd(const std::string &cmd) {
 
 bool update_cyclone_interface() {
     // ---------- 1. Auto detect Wi-Fi interface ----------
-    auto get_wifi_iface = []() -> std::string {
+    auto get_eth_iface = []() -> std::string {
         std::string iface = exec_cmd(
             "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
             // "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':wifi:connected' | cut -d: -f1");
@@ -68,10 +68,10 @@ bool update_cyclone_interface() {
 
     std::string iface;
     while (true) {
-        iface = get_wifi_iface();
+        iface = get_eth_iface();
         if (iface.empty()) {
-            FRC_ERROR("[switch_model.update_cyclone_interface] predefine:wifi_interface_not_found");
-            if (logGAE) logGAE->publisher("[0x600010] Wi-Fi interface not found, retrying in 2 seconds...", 3);
+            FRC_ERROR("[switch_model.update_cyclone_interface] predefine:interface_not_found");
+            if (logGAE) logGAE->publisher("[0x600010] Ethernet interface not found, retrying in 2 seconds...", 3);
             std::this_thread::sleep_for(std::chrono::seconds(2));
         } else {
             FRC_INFO("[switch_model.update_cyclone_interface] Detected Ethernet interface: " << iface);
@@ -435,12 +435,12 @@ int main(int argc, char** argv) {
     spec_cmds_publisher_->InitChannel();
 
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-    web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
+    model_switch_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
         cfg->model_switch_topic, 
         &WR_GAE_ModelSwitch_Msg_desc,
         ModelHandler
     );
-    web_command_subscriber_->InitChannel(); 
+    model_switch_subscriber_->InitChannel(); 
 
     while (true) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
