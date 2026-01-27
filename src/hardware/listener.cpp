@@ -2,22 +2,24 @@
 
 Listener::Listener(std::shared_ptr<const BaseRobotConfig> cfg) {
 #ifdef USE_WEBCTRL
-  // create WebCommand subscriber
-  DBG_INFO("[Listener.Listener] Web Command Subscriber Starting ...");
-  custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-  web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>>(
-    cfg->web_cmds_topic, 
-    &WR_GAE_WebCmds_Msg_desc,
-    [this](const WR_GAE_WebCmds_Msg& msg) { this->WebCommandHandler(msg); }
-  );
-  web_command_subscriber_->InitChannel(); 
-  
-  spec_cmds_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_SpecCmds_Msg>>(
-    cfg->spec_cmds_topic, 
-    &WR_GAE_SpecCmds_Msg_desc,
-    [this](const WR_GAE_SpecCmds_Msg& msg) { this->SpecCmdsHandler(msg); }
-  );
-  spec_cmds_subscriber_->InitChannel(); 
+  if(cfg->enable_webctrl){
+    // create WebCommand subscriber
+    DBG_INFO("[Listener.Listener] Web Command Subscriber Starting ...");
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+    web_command_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>>(
+      cfg->web_cmds_topic, 
+      &WR_GAE_WebCmds_Msg_desc,
+      [this](const WR_GAE_WebCmds_Msg& msg) { this->WebCommandHandler(msg); }
+    );
+    web_command_subscriber_->InitChannel(); 
+    
+    spec_cmds_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_SpecCmds_Msg>>(
+      cfg->spec_cmds_topic, 
+      &WR_GAE_SpecCmds_Msg_desc,
+      [this](const WR_GAE_SpecCmds_Msg& msg) { this->SpecCmdsHandler(msg); }
+    );
+    spec_cmds_subscriber_->InitChannel(); 
+  }
 #endif
 }
 

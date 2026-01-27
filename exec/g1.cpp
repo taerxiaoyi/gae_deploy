@@ -235,7 +235,10 @@ int main(int argc, char** argv) {
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
 #if USE_WEBCTRL
-    if (opts.enable_webctrl) config->mocap_ue5_topic = config->mocap_ue5_web_topic;
+    if (opts.enable_webctrl){
+      config->mocap_ue5_topic = config->mocap_ue5_web_topic;
+      config->enable_webctrl = true;
+    }
 #endif
     config->checkHandTypeValidity(config->hands_type);
 

@@ -66,8 +66,10 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
 
     {
 #if USE_WEBCTRL
-        sleep(1);
-        if (first_msg_received_ == false) FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_find_mocap_data");
+        if(cfg_->enable_webctrl){
+            sleep(1);
+            if (first_msg_received_ == false) FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_find_mocap_data");
+        }
 #endif
         std::unique_lock<std::mutex> lk(init_mutex_);
         init_cv_.wait(lk, [&]() { return first_msg_received_; });

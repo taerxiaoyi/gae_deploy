@@ -57,6 +57,7 @@ public:
     std::string spec_cmds_topic, spec_cmds_response_topic;
     std::string model_switch_topic, model_switch_response_topic;
     std::string fault_code_topic, inference_topic, log_gae_topic;
+    bool enable_webctrl = false;
 #endif
     std::string gamepad_type;
     std::vector<std::string> actor_joint_names, env_joint_names;
