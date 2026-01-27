@@ -1,0 +1,11 @@
+module MocapUECMDData
+{
+struct Msg
+{
+	float yawoffset[10];
+	float xkey[10];
+};
+};
+
+
+

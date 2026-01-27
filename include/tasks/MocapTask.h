@@ -96,6 +96,7 @@ public:
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void reset(bool mocap_quat_init = true) override;
     CustomTypes::Action getHandsAction(CustomTypes::Action& robotAction);
+    void resolveMocaUECMD();
 
 private:
     const MocapTaskCfg* mocap_cfg_ = nullptr;

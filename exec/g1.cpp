@@ -241,7 +241,8 @@ int main(int argc, char** argv) {
     }
 #endif
     config->checkHandTypeValidity(config->hands_type);
-
+    if(config->robot_id > 0) FRC_HIGHLIGHT("[Main] Create Robot with id: "<< config->robot_id);
+    
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     

@@ -11,6 +11,18 @@
 
 set -e 
 
+
+# === CLI robot_id override ===
+CLI_ROBOT_ID="$1"
+
+if [[ -n "$CLI_ROBOT_ID" ]]; then
+    if ! [[ "$CLI_ROBOT_ID" =~ ^[0-9]+$ ]]; then
+        echo "[ERROR] robot_id must be an integer, got: $CLI_ROBOT_ID"
+        exit 1
+    fi
+    echo "[INFO] CLI override robot_id = $CLI_ROBOT_ID"
+fi
+
 # === 1. 自动检测源脚本所在路径 ===
 SOURCE="${BASH_SOURCE[0]}"
 while [ -h "$SOURCE" ]; do 
@@ -220,6 +232,24 @@ EOF
   echo "[INFO] 查看日志: journalctl -u $SERVICE_NAME -f"
 }
 
+# === 9. Set robot id ===
+set_robot_id() {
+  local YAML_FILE="${SCRIPT_DIR}/share/policy_deploy/config/base.yaml"
+
+  if [ -z "$CLI_ROBOT_ID" ]; then
+    return 0
+  fi
+
+  if [ ! -f "$YAML_FILE" ]; then
+    echo "[ERROR] base.yaml not found: $YAML_FILE"
+    return 1
+  fi
+
+  echo "[INFO] Updating robot_id = $CLI_ROBOT_ID in $YAML_FILE"
+  sed -i "s/^robot_id:[[:space:]]*.*/robot_id: ${CLI_ROBOT_ID}/" "$YAML_FILE"
+  echo "[OK] robot_id updated to $CLI_ROBOT_ID"
+}
+
 # === 主执行逻辑 ===
 echo "==================== 初始化开始 ===================="
 add_tensorrt_path
@@ -227,7 +257,7 @@ install_hasp_rule
 install_exec_links
 install_tmux
 install_switch_model_service
+set_robot_id
 echo "==================== 初始化完成 ===================="
 echo "请重新打开终端以使环境变量生效。"
-
 

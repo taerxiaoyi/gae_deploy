@@ -10,6 +10,7 @@
 #include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapUEHandData.h"
+#include "tasks/utils/mocap/MocapUECMDData.h"
 
 class MocapMsgSubscriber {
 public:
@@ -23,9 +24,14 @@ public:
     MocapUEHandData_Msg subscribeHand() const;
     bool handReady() const { return has_hand_msg_.load(std::memory_order_acquire); }
 
+    // cmd subscribe
+    MocapUECMDData_Msg subscribeCmd() const;
+    bool cmdReady() const { return has_cmd_msg_.load(std::memory_order_acquire); }
+
 private:
     static void onDataAvailable(dds_entity_t reader, void* arg);
     static void onHandAvailable(dds_entity_t reader, void* arg);
+    static void onCmdAvailable(dds_entity_t reader, void* arg);
 
 private:
     float fps_;
@@ -52,5 +58,11 @@ private:
     std::mutex hand_init_mutex_;
     std::condition_variable hand_init_cv_;
     bool first_hand_received_{false};
+
+    // cmd
+    dds_entity_t cmd_topic_{0};
+    dds_entity_t cmd_reader_{0};
+    MocapUECMDData_Msg last_cmd_msg_{};
+    std::atomic<bool> has_cmd_msg_{false};
 };
 

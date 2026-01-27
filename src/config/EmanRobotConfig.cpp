@@ -74,6 +74,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     control_decimation  = root_["control_decimation"].as<int>();
     print_interval      = root_["print_interval"].as<int>();
     policy_dt           = simulation_dt * control_decimation;
+    robot_id            = root_["robot_id"].as<int>();
     domain_id           = root_["domain_id"].as<int>();
     mocap_domain_id     = root_["mocap_domain_id"].as<int>();
     hands_type          = root_["hands_type"].as<std::string>();
@@ -103,6 +104,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mujoco_lowstate_topic           = root_["mujoco_lowstate_topic"].as<std::string>();
     mocap_ue5_topic                 = root_["mocap_ue5_topic"].as<std::string>();
     mocap_ue5_hands_topic           = root_["mocap_ue5_hands_topic"].as<std::string>();
+    mocap_ue5_cmd_topic             = root_["mocap_ue5_cmd_topic"].as<std::string>();
     mujoco_keypoints_topic          = root_["mujoco_keypoints_topic"].as<std::string>();
 #if USE_WEBCTRL
     mocap_ue5_web_topic             = root_["mocap_ue5_web_topic"].as<std::string>();

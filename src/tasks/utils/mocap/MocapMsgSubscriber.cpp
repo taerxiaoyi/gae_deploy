@@ -3,39 +3,36 @@
 MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg)
     : fps_(fps), length_(length), cfg_(cfg)
 {
+    // create participant
     participant_ = dds_create_participant(cfg_->mocap_domain_id, nullptr, nullptr);
     if (participant_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_create_dds_participant");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS participant");
     }
 
+    // Mocap Data topic
     topic_ = dds_create_topic(participant_, &WR_GAE_MocapUE_Msg_desc, cfg->mocap_ue5_topic.c_str(), nullptr, nullptr);
     if (topic_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_create_dds_topic");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS topic");
     }
 
-    // ---------------- Reader QoS（low latency） ----------------
+    // Mocap Data Reader QoS
     dds_qos_t* qos = dds_create_qos();
     dds_qset_reliability(qos, DDS_RELIABILITY_BEST_EFFORT, 0);
     dds_qset_history(qos, DDS_HISTORY_KEEP_LAST, 1);
     dds_qset_resource_limits(qos, 1, 1, 1);
-
-    // ---------------- Listener ----------------
     dds_listener_t* listener = dds_create_listener(this);
     dds_lset_data_available(listener, &MocapMsgSubscriber::onDataAvailable);
-
     reader_ = dds_create_reader(participant_, topic_, qos, listener);
-
     dds_delete_qos(qos);
     dds_delete_listener(listener);
-
     if (reader_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_create_dds_reader");
         throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS reader");
     }
 
-    // HAND TOPIC + READER 
+    // hand topic
     hand_topic_ = dds_create_topic(participant_, &MocapUEHandData_Msg_desc, cfg_->mocap_ue5_hands_topic.c_str(), nullptr, nullptr);
     if (hand_topic_ < 0) {
         FRC_ERROR("[MocapMsgSubscriber.Const] failed_create_dds_hand_topic");
@@ -46,12 +43,9 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     dds_qset_reliability(hqos, DDS_RELIABILITY_BEST_EFFORT, 0);
     dds_qset_history(hqos, DDS_HISTORY_KEEP_LAST, 1);
     dds_qset_resource_limits(hqos, 1, 1, 1);
-    
     dds_listener_t* hlistener = dds_create_listener(this);
     dds_lset_data_available(hlistener, &MocapMsgSubscriber::onHandAvailable);
-
     hand_reader_ = dds_create_reader(participant_, hand_topic_, hqos, hlistener);
-
     dds_delete_qos(hqos);
     dds_delete_listener(hlistener);
 
@@ -60,10 +54,32 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
         throw std::runtime_error("Failed to create DDS hand reader");
     }
 
+    // CMD Topic
+    cmd_topic_ = dds_create_topic(participant_, &MocapUECMDData_Msg_desc, cfg_->mocap_ue5_cmd_topic.c_str(), nullptr, nullptr);
+    if (cmd_topic_ < 0) {
+        FRC_ERROR("[MocapMsgSubscriber.Const] failed_create_dds_cmd_topic");
+        throw std::runtime_error("Failed to create DDS CMD topic");
+    }
+
+    dds_qos_t* cmdqos = dds_create_qos();
+    dds_qset_reliability(cmdqos, DDS_RELIABILITY_BEST_EFFORT, 0);
+    dds_qset_history(cmdqos, DDS_HISTORY_KEEP_LAST, 1);
+    dds_qset_resource_limits(cmdqos, 1, 1, 1);
+    dds_listener_t* cmdlistener = dds_create_listener(this);
+    dds_lset_data_available(cmdlistener, &MocapMsgSubscriber::onCmdAvailable);
+    cmd_reader_ = dds_create_reader(participant_, cmd_topic_, cmdqos, cmdlistener);
+    dds_delete_qos(cmdqos);
+    dds_delete_listener(cmdlistener);
+
+    if (cmd_reader_ < 0) {
+        FRC_ERROR("[MocapMsgSubscriber.Const] failed_create_dds_cmd_reader");
+        throw std::runtime_error("Failed to create DDS CMD reader");
+    }
+
+    // Init wait
     FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_publisher");
     const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
     if (hand_cfg.hands_num > 0) FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_hands_publisher");
-
     {
 #if USE_WEBCTRL
         if(cfg_->enable_webctrl){
@@ -76,14 +92,12 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     }
 
     // === Only wait for hands dim > 0
-    if (hand_cfg.hands_num > 0)
-    {
+    if (hand_cfg.hands_num > 0) {
         std::unique_lock<std::mutex> lk2(hand_init_mutex_);
         hand_init_cv_.wait(lk2, [&]() { return first_hand_received_; });
 
         // hand id and dof check
-        if (last_hand_msg_.handid != hand_cfg.hand_id || last_hand_msg_.dof != hand_cfg.hands_num)
-        {
+        if (last_hand_msg_.handid != hand_cfg.hand_id || last_hand_msg_.dof != hand_cfg.hands_num) {
             DBG_INFO("[MocapMsgSubscriber.Const] hand info mismatch: Expected hand id "
               << hand_cfg.hand_id
               << " but received "
@@ -143,6 +157,21 @@ void MocapMsgSubscriber::onHandAvailable(dds_entity_t reader, void* arg)
     }
 }
 
+void MocapMsgSubscriber::onCmdAvailable(dds_entity_t reader, void* arg)
+{
+    auto* self = static_cast<MocapMsgSubscriber*>(arg);
+
+    MocapUECMDData_Msg sample;
+    void* samples[1] = { &sample };
+    dds_sample_info_t info;
+
+    int ret = dds_take(reader, samples, &info, 1, 1);
+    if (ret > 0 && info.valid_data) {
+        self->last_cmd_msg_ = sample;
+        self->has_cmd_msg_.store(true, std::memory_order_release);
+    }
+}
+
 WR_GAE_MocapUE_Msg MocapMsgSubscriber::subscribe() const
 {
     if(ready()){
@@ -163,12 +192,26 @@ MocapUEHandData_Msg MocapMsgSubscriber::subscribeHand() const
     }
 }
 
+MocapUECMDData_Msg MocapMsgSubscriber::subscribeCmd() const
+{
+    if (cmdReady()) {
+        return last_cmd_msg_;
+    } else {
+        MocapUECMDData_Msg empty{};
+        return empty;
+    }
+}
+
 MocapMsgSubscriber::~MocapMsgSubscriber()
 {
     if (reader_ > 0) dds_delete(reader_);
     if (hand_reader_ > 0) dds_delete(hand_reader_);
+    if (cmd_reader_ > 0) dds_delete(cmd_reader_);
+
     if (topic_ > 0) dds_delete(topic_);
     if (hand_topic_ > 0) dds_delete(hand_topic_);
+    if (cmd_topic_ > 0) dds_delete(cmd_topic_);
+
     if (participant_ > 0) dds_delete(participant_);
 }
 

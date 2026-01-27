@@ -102,6 +102,32 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
     }
 }
 
+void MocapTask::resolveMocaUECMD() {
+    static bool last_pressed = false;
+    auto msg = mocap_receiver_->subscribeCmd();
+    if(cfg_->robot_id < 1) return;
+    int idx = cfg_->robot_id - 1;
+    if (idx < 0) {
+        FRC_ERROR("[MocapTask.resolveMocaUECMD] invalid robot_id = " <<cfg_->robot_id);
+        std::exit(EXIT_FAILURE);
+    }
+
+    int key = msg.xkey[idx]; 
+    bool pressed = (key != 0);
+
+    if (pressed && !last_pressed) {
+        FRC_HIGHLIGHT("[MocapTask.resolveMocaUECMD] predefine:gamepad_x_press");
+        flags_.setZero();
+    }
+
+    if (!pressed && last_pressed) {
+        FRC_HIGHLIGHT("[MocapTask.resolveMocaUECMD] predefine:gamepad_x_release");
+        flags_.setOnes();
+    }
+
+    last_pressed = pressed;
+}
+
 #ifdef USE_WEBCTRL
 void MocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
     if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
@@ -116,6 +142,7 @@ void MocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, Cu
 #endif
 
 void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
+    resolveMocaUECMD();
     BaseTask::resolveSelfObservation(raw_obs);
 
     // 1. compute heading

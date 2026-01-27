@@ -51,7 +51,7 @@ public:
     std::string lowcmd_topic, lowstate_topic;
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
-    std::string mocap_ue5_topic, mocap_ue5_hands_topic, mujoco_keypoints_topic, body_pose_topic;
+    std::string mocap_ue5_topic, mocap_ue5_hands_topic, mocap_ue5_cmd_topic, mujoco_keypoints_topic, body_pose_topic;
 #if USE_WEBCTRL
     std::string mocap_ue5_web_topic, web_cmds_topic, web_cmds_response_topic;
     std::string spec_cmds_topic, spec_cmds_response_topic;
@@ -62,7 +62,7 @@ public:
     std::string gamepad_type;
     std::vector<std::string> actor_joint_names, env_joint_names;
     std::vector<int> actor2env, env2actor;
-    int domain_id, mocap_domain_id;
+    int robot_id, domain_id, mocap_domain_id;
 
     // hands related
     std::unordered_map<std::string, HandConfig> hand_map;
