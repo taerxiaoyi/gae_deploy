@@ -1,5 +1,4 @@
 #include "utility/real/body_pose.h"
-#include "tasks/utils/mocap/BodyPoseMsg.h"
 
 BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     :cfg_(cfg)
@@ -11,6 +10,16 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     }
     data_ = mj_makeData(model_); 
     last_time_ = std::chrono::steady_clock::now();
+
+    is_logfile = false;
+    if (is_logfile == true){
+        std::time_t t = std::time(nullptr);
+        std::tm tm{};
+        localtime_r(&t, &tm);
+        std::ostringstream oss;
+        oss << std::put_time(&tm, "%Y-%m-%d_%H-%M-%S");
+        bodylog_filename_ = "bodylog_data_" + oss.str() + ".log";
+    }
 
     DBG_INFO("[BodyPose.Const] Bodypose Publisher Starting ...");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
@@ -32,6 +41,11 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
 }
 
 BodyPose::~BodyPose() {
+    if (is_logfile == true){
+        writeJsonToFile(bodylog_filename_);
+    }
+    clear();
+
     // 1. 停止订阅，防止回调触发已销毁对象
     if (lowstate_subscriber_) {
         lowstate_subscriber_.reset();  // 调用 unique_ptr 析构，停止内部线程
@@ -54,73 +68,173 @@ BodyPose::~BodyPose() {
 }
 
 void BodyPose::LowStateHgHandler(const void *message) {
-  const LowState_& msg = *(const LowState_ *)message;
+    const LowState_& msg = *(const LowState_ *)message;
 
-  // CRC verify
-  if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
-    FRC_ERROR("[BodyPose.LowStateHgHandler] predefine:lowstate_crc_error");
-    std::exit(1);
-    return;
-  }
-  
-  low_state_ = msg;
-  publisherPose();
+    // CRC verify
+    if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
+        FRC_ERROR("[BodyPose.LowStateHgHandler] predefine:lowstate_crc_error");
+        std::exit(1);
+        return;
+    }
+    
+    low_state_ = msg;
+    publisherPose();
 }
 
 void BodyPose::publisherPose() {
-  LowState_ state = low_state_;
-    try{
-      // 2. 设置mjData
-      // 设置机器人的世界坐标
-      for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; }
-      // 设置 IMU 的四元数 (qpos[3:7])
-      for (int i = 3; i < 7; i++) { data_->qpos[i] = state.imu_state().quaternion()[i-3]; }
-      // 假设机器人有 N 个自由度, 29
-      for (int i = 7; i < model_->nq; i++) { data_->qpos[i] = state.motor_state()[i-7].q();  }
-      // FRC_INFO("model_->nq: " << model_->nq);  //36
+    LowState_ state = low_state_;
+        try{
+        // 2. 设置mjData
+        // 设置机器人的世界坐标
+        for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; }
+        // 设置 IMU 的四元数 (qpos[3:7])
+        for (int i = 3; i < 7; i++) { data_->qpos[i] = state.imu_state().quaternion()[i-3]; }
+        // 假设机器人有 N 个自由度, 29
+        for (int i = 7; i < model_->nq; i++) { data_->qpos[i] = state.motor_state()[i-7].q();  }
+        // FRC_INFO("model_->nq: " << model_->nq);  //36
 
-      // 3. 前向运动学
-      // mj_forward(model_, data_);
-      // 4. 正向运动学，专注：仅计算正向运动学
-      mj_kinematics(model_, data_);
+        // 设置关节速度 qvel
+        for (int i = 6; i < model_->nv; i++) {
+            data_->qvel[i] = state.motor_state()[i-6].dq(); 
+            // std::cout << "data_->qvel[" << i << "]: " << data_->qvel[i] << std::endl;
+        }
+        // FRC_INFO("model_->nv: " << model_->nv);  //29
 
-      WR_GAE_BodyPose_Msg bodypose_msg_;
-      // 5.输出imu的值
-      bodypose_msg_.wxyz[0] = state.imu_state().quaternion()[0];
-      bodypose_msg_.wxyz[1] = state.imu_state().quaternion()[1];
-      bodypose_msg_.wxyz[2] = state.imu_state().quaternion()[2];
-      bodypose_msg_.wxyz[3] = state.imu_state().quaternion()[3];
+        // 设置关节加速度 qacc
+        for (int i = 6; i < model_->nv; i++) {
+            data_->qacc[i] = state.motor_state()[i-6].ddq();
+            // std::cout << "data_->qacc[" << i << "]: " << data_->qacc[i] << std::endl;
+        }   
 
-      // 5.输出关节角度q的值
-      for (int i = 0; i < 29; i++) {bodypose_msg_.q[i] = state.motor_state()[i].q(); }
+        // 3. 前向运动学
+        // mj_forward(model_, data_);
+        // 4. 正向运动学，专注：仅计算正向运动学
+        mj_kinematics(model_, data_);
+        
+        if (is_logfile == true){
+            appendData(
+                data_->qpos, model_->nq,
+                data_->qvel, model_->nv,
+                data_->qacc,
+                data_->xpos, model_->nbody,
+                data_->xquat,
+                state.imu_state().quaternion()
+            );
+        }
 
-      // 6. 输出关节坐标xyz的值
-      std::vector<float>  bodypose_;
-      for (int i = 1; i < model_->nbody; i++) {
-          const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-          mjtNum* pos = data_->xpos + 3*i;
-          bodypose_.push_back(static_cast<float>(pos[0] - (data_->xpos + 3)[0]));
-          bodypose_.push_back(static_cast<float>(pos[1] - (data_->xpos + 3)[1]));
-          bodypose_.push_back(static_cast<float>(pos[2] - (data_->xpos + 3)[2]));
-      }
-      // FRC_INFO("model_->nbody: " << model_->nbody);  // 30
+        WR_GAE_BodyPose_Msg bodypose_msg_;
+        // 5.输出imu的值
+        bodypose_msg_.wxyz[0] = state.imu_state().quaternion()[0];
+        bodypose_msg_.wxyz[1] = state.imu_state().quaternion()[1];
+        bodypose_msg_.wxyz[2] = state.imu_state().quaternion()[2];
+        bodypose_msg_.wxyz[3] = state.imu_state().quaternion()[3];
+        //   std::cout << "IMU wxyz: " 
+        //             << bodypoints_msg_.wxyz[0] << " "
+        //             << bodypoints_msg_.wxyz[1] << " "
+        //             << bodypoints_msg_.wxyz[2] << " "
+        //             << bodypoints_msg_.wxyz[3] << std::endl;
 
-      // 按映射关系把 mocap 的 15 点赋值到 g1_stickman 的对应索引位置
-      std::vector<int> mapping = {0, 2, 4, 6, 5, 8, 10, 12, 11, 17, 19, 22, 24, 26, 29};
-      for (int i = 0; i < mapping.size(); ++i) { 
-        bodypose_msg_.xyz[3*i] =  bodypose_[3*mapping[i]];
-        bodypose_msg_.xyz[3*i+1] =  bodypose_[3*mapping[i] + 1];
-        bodypose_msg_.xyz[3*i+2] =  bodypose_[3*mapping[i] + 2];
-      }
-      bodypose_msg_.timestamp = static_cast<int64_t>(state.tick());
-      bodypose_msg_.fps = target_fps_;
-      
-      // 7. 发布bodypoints_msg_
-      bodypose_publisher_->Write(bodypose_msg_);
+        // 5.输出关节角度q的值
+        for (int i = 0; i < 29; i++) {bodypose_msg_.q[i] = state.motor_state()[i].q(); }
+
+        // 6. 输出关节坐标xyz的值
+        std::vector<float>  bodypose_;
+        for (int i = 1; i < model_->nbody; i++) {
+            const char* name = mj_id2name(model_, mjOBJ_BODY, i);
+            mjtNum* pos = data_->xpos + 3*i;
+            bodypose_.push_back(static_cast<float>(pos[0] - (data_->xpos + 3)[0]));
+            bodypose_.push_back(static_cast<float>(pos[1] - (data_->xpos + 3)[1]));
+            bodypose_.push_back(static_cast<float>(pos[2] - (data_->xpos + 3)[2]));
+        }
+        // FRC_INFO("model_->nbody: " << model_->nbody);  // 30
+
+        // 按映射关系把 mocap 的 15 点赋值到 g1_stickman 的对应索引位置
+        std::vector<int> mapping = {0, 2, 4, 6, 5, 8, 10, 12, 11, 17, 19, 22, 24, 26, 29};
+        for (int i = 0; i < mapping.size(); ++i) { 
+            bodypose_msg_.xyz[3*i] =  bodypose_[3*mapping[i]];
+            bodypose_msg_.xyz[3*i+1] =  bodypose_[3*mapping[i] + 1];
+            bodypose_msg_.xyz[3*i+2] =  bodypose_[3*mapping[i] + 2];
+        }
+        bodypose_msg_.timestamp = static_cast<int64_t>(state.tick());
+        bodypose_msg_.fps = target_fps_;
+        
+        // 7. 发布bodypoints_msg_
+        bodypose_publisher_->Write(bodypose_msg_);
+        }
+        catch(const std::exception& e)
+        {
+        FRC_ERROR("[BodyPose.publisherPose] " << e.what());
+        return;
+        }
+}
+
+void BodyPose::appendData(
+    const mjtNum* qpos, int nq,
+    const mjtNum* qvel, int nv,
+    const mjtNum* qacc,
+    const mjtNum* xpos, int nbody,
+    const mjtNum* xquat,
+    const std::array<float, 4>& quaternion_)
+{
+    qpos_log_.emplace_back(qpos, qpos + nq);
+    qvel_log_.emplace_back(qvel, qvel + nv);
+    qacc_log_.emplace_back(qacc, qacc + nv);
+
+    xpos_log_.emplace_back(xpos, xpos + nbody * 3);
+    xquat_log_.emplace_back(xquat, xquat + nbody * 4);
+
+    quaternion_log_.emplace_back(
+        quaternion_.begin(),
+        quaternion_.end()
+    );
+}
+
+void BodyPose::writeJsonToFile(const std::string& filename) const
+{
+    std::ofstream ofs(filename);
+    if (!ofs.is_open()) {
+        std::cerr << "Failed to open file: " << filename << "\n";
+        return;
     }
-    catch(const std::exception& e)
+
+    auto write2D = [&](const std::string& name,
+                       const auto& data,
+                       bool last)
     {
-      FRC_ERROR("[BodyPose.publisherPose] " << e.what());
-      return;
-    }
+        ofs << "\"" << name << "\":[\n";
+        for (size_t i = 0; i < data.size(); ++i) {
+            ofs << "  [";
+            for (size_t j = 0; j < data[i].size(); ++j) {
+                ofs << data[i][j];
+                if (j + 1 < data[i].size()) ofs << ",";
+            }
+            ofs << "]";
+            if (i + 1 < data.size()) ofs << ",";
+            ofs << "\n";
+        }
+        ofs << "]";
+        if (!last) ofs << ",";
+        ofs << "\n";
+    };
+
+    ofs << "{\n";
+
+    write2D("qpos", qpos_log_, false);
+    // write2D("qvel", qvel_log_, false);
+    // write2D("qacc", qacc_log_, false);
+    write2D("xpos", xpos_log_, false);
+    // write2D("xquat", xquat_log_, false);
+    // write2D("quaternion", quaternion_log_, true);
+
+    ofs << "}\n";
+}
+
+void BodyPose::clear()
+{
+    qpos_log_.clear();
+    qvel_log_.clear();
+    qacc_log_.clear();
+    xpos_log_.clear();
+    xquat_log_.clear();
+    quaternion_log_.clear();
 }

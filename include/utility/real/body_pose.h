@@ -1,4 +1,10 @@
 #pragma once
+#include <fstream>
+#include <vector>
+#include <iostream>
+#include <array>
+#include <string>
+
 #include <mujoco/mujoco.h>
 #include "config/BaseRobotConfig.h"
 #include "utility/real/unitree_tools.h"
@@ -9,13 +15,24 @@ namespace custom = alan::robot::channel;
 
 class BodyPose {
  public:
-  BodyPose(std::shared_ptr<const BaseRobotConfig> cfg);
-  ~BodyPose();
-  void LowStateHgHandler(const void *message);
-  void publisherPose();
+    BodyPose(std::shared_ptr<const BaseRobotConfig> cfg);
+    ~BodyPose();
+    void LowStateHgHandler(const void *message);
+    void publisherPose();
+
+    void appendData(
+        const mjtNum* qpos, int nq,
+        const mjtNum* qvel, int nv,
+        const mjtNum* qacc,
+        const mjtNum* xpos, int nbody,
+        const mjtNum* xquat,
+        const std::array<float, 4>& quaternion_);
+
+    void writeJsonToFile(const std::string& filename) const;
+
+    void clear();  // 可选：reset 时清空
 
  private:  
-
     std::shared_ptr<const BaseRobotConfig> cfg_;
     
     // BodyPositions variable
@@ -25,6 +42,15 @@ class BodyPose {
     const double target_fps_ = 30.0; // 每秒30帧
     std::chrono::steady_clock::time_point last_time_;
     std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>> bodypose_publisher_;
+
+    bool is_logfile;
+    std::string bodylog_filename_;
+    std::vector<std::vector<mjtNum>> qpos_log_;
+    std::vector<std::vector<mjtNum>> qvel_log_;
+    std::vector<std::vector<mjtNum>> qacc_log_;
+    std::vector<std::vector<mjtNum>> xpos_log_;
+    std::vector<std::vector<mjtNum>> xquat_log_;
+    std::vector<std::vector<float>>  quaternion_log_;
 
     // LowState variable
     LowState_ low_state_;
