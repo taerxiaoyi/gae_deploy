@@ -122,7 +122,7 @@ void MocapMsgSubscriber::onDataAvailable(dds_entity_t reader, void* arg)
 
     int ret = dds_take(reader, samples, &info, 1, 1);
     if (ret > 0 && info.valid_data) {
-        self->last_msg_ = sample;
+        if(!self->isForzen()) self->last_msg_ = sample;
         self->has_msg_.store(true, std::memory_order_release);
 
         if (!self->first_msg_received_) {
@@ -169,6 +169,12 @@ void MocapMsgSubscriber::onCmdAvailable(dds_entity_t reader, void* arg)
     if (ret > 0 && info.valid_data) {
         self->last_cmd_msg_ = sample;
         self->has_cmd_msg_.store(true, std::memory_order_release);
+
+        int idx = self->cfg_->robot_id - 1;
+        if(idx >= 0) {
+            bool freeze = (sample.staticmodel[idx] == 1 && sample.xkey[idx] == 1);
+            self->setFreezeMocap(freeze);
+        }     
     }
 }
 

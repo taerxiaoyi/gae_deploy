@@ -19,6 +19,8 @@ typedef struct MocapUECMDData_Msg
 {
   float yawoffset[10];
   int32_t xkey[10];
+  int32_t button;
+  int32_t staticmodel[10];
 } MocapUECMDData_Msg;
 
 extern const dds_topic_descriptor_t MocapUECMDData_Msg_desc;

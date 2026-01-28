@@ -50,6 +50,11 @@ struct CommonGamepad {
     CommonButton cmd_reset_btn;
     CommonButton cycle_task_btn;
 
+    // Custom dds btn
+    CommonButton mocap_cmd_emergency_btn;
+    CommonButton mocap_cmd_moveto_default_pos_btn;
+    CommonButton mocap_cmd_start_policy_btn;
+
     // filter update 
     inline void updateFilter() {
         auto filt = [&](float prev, float raw) {

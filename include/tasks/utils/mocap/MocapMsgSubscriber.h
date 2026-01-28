@@ -28,6 +28,15 @@ public:
     MocapUECMDData_Msg subscribeCmd() const;
     bool cmdReady() const { return has_cmd_msg_.load(std::memory_order_acquire); }
 
+    // freeze
+    void setFreezeMocap(bool enable){
+        freeze_mocap_.store(enable, std::memory_order_release);
+    }
+
+    bool isForzen() const {
+        return freeze_mocap_.load(std::memory_order_acquire);
+    }
+
 private:
     static void onDataAvailable(dds_entity_t reader, void* arg);
     static void onHandAvailable(dds_entity_t reader, void* arg);
@@ -64,5 +73,8 @@ private:
     dds_entity_t cmd_reader_{0};
     MocapUECMDData_Msg last_cmd_msg_{};
     std::atomic<bool> has_cmd_msg_{false};
+
+    // if static mode
+    std::atomic<bool> freeze_mocap_{false};
 };
 

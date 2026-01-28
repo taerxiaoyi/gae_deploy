@@ -105,12 +105,8 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
 void MocapTask::resolveMocaUECMD() {
     static bool last_pressed = false;
     auto msg = mocap_receiver_->subscribeCmd();
-    if(cfg_->robot_id < 1) return;
     int idx = cfg_->robot_id - 1;
-    if (idx < 0) {
-        FRC_ERROR("[MocapTask.resolveMocaUECMD] invalid robot_id = " <<cfg_->robot_id);
-        std::exit(EXIT_FAILURE);
-    }
+    if (idx < 0) return;
 
     int key = msg.xkey[idx]; 
     bool pressed = (key != 0);

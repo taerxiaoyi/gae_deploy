@@ -72,7 +72,7 @@ public:
     bool enable_log;
     std::string log_name;
 
-    bool enable_sim2real_keyboard_control;
+    bool enable_mocap_cmd_control, enable_sim2real_keyboard_control;
 
 protected:
     YAML::Node root_;

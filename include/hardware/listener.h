@@ -13,13 +13,13 @@
 #include "hardware/gampad/parse_logitech.h"
 #include "hardware/gampad/parse_unitree.h"
 #include "config/BaseRobotConfig.h"
-
+#include "tasks/utils/mocap/MocapUECMDData.h"
 #ifdef USE_WEBCTRL
 #include "client/msg/WebCmdsMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
+#endif
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
-#endif
 
 class Listener {
 public:
@@ -78,55 +78,24 @@ public:
     }
 
     if (gamepad_.emergency_btn.pressed) {
-        gamepad_.forceZero();
+      gamepad_.forceZero();
     } else {
-        gamepad_.updateFilter();  
+      gamepad_.updateFilter();  
     }
 
     if(gamepad_callback_) gamepad_callback_(gamepad_);
   }
 
-  void printGamepadStatus() {
-    FRC_INFO("========== Gamepad ==========");
-
-    FRC_INFO("Axis  lx:" << gamepad_.lx
-            << " ly:" << gamepad_.ly
-            << " rx:" << gamepad_.rx
-            << " ry:" << gamepad_.ry
-            << " lt:" << gamepad_.lt
-            << " rt:" << gamepad_.rt);
-
-    FRC_INFO("Buttons A:" << gamepad_.A.pressed
-            << " B:" << gamepad_.B.pressed
-            << " X:" << gamepad_.X.pressed
-            << " Y:" << gamepad_.Y.pressed);
-
-    FRC_INFO("L1:" << gamepad_.L1.pressed
-            << " R1:" << gamepad_.R1.pressed
-            << " L2btn:" << gamepad_.L2btn.pressed
-            << " R2btn:" << gamepad_.R2btn.pressed);
-
-    FRC_INFO("start:" << gamepad_.start.pressed
-            << " select:" << gamepad_.select.pressed
-            << " up:" << gamepad_.up.pressed
-            << " down:" << gamepad_.down.pressed
-            << " left:" << gamepad_.left.pressed
-            << " right:" << gamepad_.right.pressed);
-
-    FRC_INFO("emergency_btn:" << gamepad_.emergency_btn.pressed
-            << " moveto_default_pos_btn:" << gamepad_.moveto_default_pos_btn.pressed
-            << " start_policy_btn:" << gamepad_.start_policy_btn.pressed
-            << " hold_position_mode_btn:" << gamepad_.hold_position_mode_btn.pressed
-            << " cmd_reset_btn:" << gamepad_.cmd_reset_btn.pressed);
-
-    FRC_INFO("==========================================");
-  }
+  void printGamepadStatus();
 
   CommonGamepad gamepad_;
 
 private:
   void listenKeyboard();  // keyboard listening loop
+  void MocapUECommandHandler(const MocapUECMDData_Msg& msg);
 
+private:
+  std::shared_ptr<const BaseRobotConfig> cfg_; 
   std::atomic<bool> isRunning_{false};
   std::atomic<char> keyboard_input_ = {'\0'};
   std::thread keyboard_thread_;
@@ -140,6 +109,10 @@ private:
   std::unique_ptr<custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>> web_command_subscriber_;
   std::unique_ptr<custom::ChannelSubscriber<WR_GAE_SpecCmds_Msg>> spec_cmds_subscriber_;
 #endif
+
+  // mocap CMD control
+  std::unique_ptr<custom::ChannelSubscriber<MocapUECMDData_Msg>> mocap_ue_cmd_subscriber_; 
+  MocapUECMDData_Msg mocap_ue_cmd_msg_{};
 };
 
 

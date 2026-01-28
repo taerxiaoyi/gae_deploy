@@ -1,11 +1,10 @@
-module MocapUECMDData
+﻿module MocapUECMDData
 {
 struct Msg
 {
 	float yawoffset[10];
-	float xkey[10];
+	int32 xkey[10];
+	string button;
+	int32 staticmodel[10];
 };
 };
-
-
-

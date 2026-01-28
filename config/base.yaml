@@ -106,6 +106,7 @@ robot_id: 0
 hands_type: box
 enable_log: false
 enable_sim2real_keyboard_control: false
+enable_mocap_cmd_control: false
 
 # web ctrl (client) 
 mocap_ue5_web_topic: WR/MocapUE
