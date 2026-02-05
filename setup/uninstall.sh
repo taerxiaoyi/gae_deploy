@@ -1,100 +1,58 @@
 #!/bin/bash
-# ===============================================================
-#  卸载部署脚本 (for Jetson / policy_deploy)
-#  功能：
-#    1. 删除 TensorRT 环境变量配置
-#    2. 移除 HASP 规则文件
-#    3. 删除 test_connection 和 run_westlake 的系统链接
-# ===============================================================
 
 set -e
 
-# === 1. 删除 TensorRT 环境变量 ===
-remove_tensorrt_path() {
-  local CURRENT_SHELL
-  CURRENT_SHELL=$(basename "$SHELL")
-  # 根据当前 shell 选择 RC 文件
-  local SHELL_RC
-  case "$CURRENT_SHELL" in
-    zsh)
-      SHELL_RC="$HOME/.zshrc"
-      ;;
-    bash)
-      SHELL_RC="$HOME/.bashrc"
-      ;;
-    *)
-      # 其他 shell 默认写入 bashrc
-      SHELL_RC="$HOME/.bashrc"
-      ;;
-  esac
-  echo "[INFO] 当前 shell: $CURRENT_SHELL → 使用配置文件: $SHELL_RC"
+# get the source dir
+source "$(dirname "$0")/utility/path.sh"; 
+SCRIPT_DIR="$(resolve_script_dir)"; BUILD_PATH="${SCRIPT_DIR}/bin"; UTILITY_DIR="${SCRIPT_DIR}/utility"
+source "${UTILITY_DIR}/log.sh" 
+source "${UTILITY_DIR}/lang.sh"; 
+source "${UTILITY_DIR}/runtime_conf.sh"; 
+load_runtime_conf "$SCRIPT_DIR"
+load_lang "$SCRIPT_DIR" "$LANG_TYPE"
 
-  echo "[INFO] 检查 $SHELL_RC 中的 TensorRT 设置..."
-  if grep -q "# Added by westlake policy deploy init_setup.sh" "$SHELL_RC"; then
-    echo "[INFO] 检测到自动添加的 TensorRT 配置，正在删除..."
-    # 精确删除两行：注释行 和 export 行
-    sed -i '/# Added by westlake policy deploy init_setup.sh/{N;/export TENSORRT_DIR=\/usr\/src\/tensorrt/d;}' "$SHELL_RC"
-    echo "[OK] 已删除 TensorRT 路径配置"
-  else
-    echo "[SKIP] 未发现自动添加的 TensorRT 配置"
-  fi
-}
-
-# === 2. 删除 HASP udev 规则 ===
+# === remove HASP udev  ===
 remove_hasp_rule() {
   local RULE_PATH="/etc/udev/rules.d/80-hasp.rules"
   if [ -f "$RULE_PATH" ]; then
-    echo "[INFO] Removing HASP rule..."
+    info "$(translation REMOVEING_HASP_RULE)"
     sudo rm -f "$RULE_PATH"
     sudo udevadm control --reload-rules && sudo udevadm trigger
-    echo "[OK] HASP rule 已删除"
-  else
-    echo "[SKIP] 未检测到 HASP 规则文件 ($RULE_PATH)"
+    ok "$(translation REMOVE_HASP_RULE)"
   fi
 }
 
-# === 3. 删除系统可执行链接 ===
+# === delete executable file ===
 remove_exec_links() {
   local BIN_DIR="/usr/local/bin"
   for exe in test_connection* run_westlake*; do
     local link_name="${exe%.*}"
     local target="$BIN_DIR/$link_name"
     if [ -L "$target" ]; then
-      echo "[INFO] Removing link $target ..."
+      info "$(translation REMOVEING_LINK) $target ..."
       sudo rm -f "$target"
-      echo "[OK] 已删除链接 $target"
+      ok "$(translation REMOVE_LINK) $target"
     fi
   done
 }
 
-# === 4. 停止并删除 switch_model systemd 服务 ===
+# === stop and delete switch_model systemd service ===
 remove_switch_model_service() {
   local SERVICE_NAME="switch_model"
   local SERVICE_FILE="/etc/systemd/system/$SERVICE_NAME.service"
 
   if [ -f "$SERVICE_FILE" ]; then
-    echo "[INFO] 停止 $SERVICE_NAME 服务..."
+    info "$(translation STOP_SERVICE) $SERVICE_NAME"
     sudo systemctl stop "$SERVICE_NAME" || true
-
-    echo "[INFO] 禁用开机启动..."
     sudo systemctl disable "$SERVICE_NAME" || true
-
-    echo "[INFO] 删除 systemd 服务文件..."
     sudo rm -f "$SERVICE_FILE"
-
-    echo "[INFO] 重新加载 systemd 配置..."
     sudo systemctl daemon-reload
-
-    echo "[OK] $SERVICE_NAME 服务已卸载"
-  else
-    echo "[SKIP] 未检测到 $SERVICE_NAME 服务文件 ($SERVICE_FILE)"
+    ok "$SERVICE_NAME $(translation UNINSTALL_SERVICE)"
   fi
 }
 
-# === 主逻辑 ===
-echo "==================== 卸载开始 ===================="
-remove_tensorrt_path
+info "==================== $(translation UNINSTALL_START) ===================="
 remove_hasp_rule
 remove_exec_links
 remove_switch_model_service
-echo "==================== 卸载完成 ===================="
+ok "==================== $(translation UNINSTALL_END) ===================="

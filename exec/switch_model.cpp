@@ -59,9 +59,7 @@ std::string exec_cmd(const std::string &cmd) {
 bool update_cyclone_interface() {
     // ---------- 1. Auto detect Wi-Fi interface ----------
     auto get_eth_iface = []() -> std::string {
-        std::string iface = exec_cmd(
-            "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
-            // "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':wifi:connected' | cut -d: -f1");
+        std::string iface = exec_cmd("nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
         iface.erase(std::remove(iface.begin(), iface.end(), '\n'), iface.end());
         return iface;
     };
@@ -90,7 +88,7 @@ bool update_cyclone_interface() {
     }
 
     fs::path script_dir = exec_path.parent_path();
-    std::string cyclone_file = (script_dir / "../etc/cyclonedds.xml").string();
+    std::string cyclone_file = (script_dir / "../etc/cyclonedds_webctrl.xml").string();
 
     // ---------- 3. Open and update CycloneDDS XML ----------
     std::ifstream in(cyclone_file);
@@ -253,7 +251,7 @@ void StartProcess() {
     fs::path exec_path = fs::canonical("/proc/self/exe");
     fs::path script_dir = exec_path.parent_path();
     std::string build_path = script_dir.string();
-    std::string cyclone_file = (script_dir / "../etc/cyclonedds.xml").string();
+    std::string cyclone_file = (script_dir / "../etc/cyclonedds_webctrl.xml").string();
 
     // ======== 从命令行参数读取 ========
     std::string mode        = g_result["mode"].as<std::string>();

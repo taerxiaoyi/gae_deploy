@@ -26,7 +26,7 @@ num_actions: 29
 # custom
 robot_name: unitree_g1
 log_name: g1_stable_mocap
-enable_mocap_cmd_control: true
+enable_mocap_cmd_control: false
 xml_variants:
     box: resources/robots/g1/scene_29dof.xml
     dex3: resources/robots/g1/scene_29dof_dex3.xml

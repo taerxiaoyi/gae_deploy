@@ -91,7 +91,7 @@ ok "Compress complete! ${PKG_PATH}"
 # === Step 5: Version Record ===
 cat > "${OUTPUT_DIR}/version_info.txt" <<EOF
 Build Time:   ${DATE_TAG}
-Architecture: ${ARCH}
+System Arch:  ${ARCH}
 Ubuntu:       ${UBUNTU_VER}
 CUDA:         ${CUDA_VER}
 TensorRT:     ${TRT_VER}
@@ -101,5 +101,6 @@ Company:      $(grep "^Company:" install/version_info.txt | cut -d':' -f2 | xarg
 Version:      $(grep "^Version:" install/version_info.txt | cut -d':' -f2 | xargs)
 EOF
 
+cp ${OUTPUT_DIR}/version_info.txt install/version_info.txt
 ok "Generate Version file: ${OUTPUT_DIR}/version_info.txt"
 
