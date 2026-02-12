@@ -116,7 +116,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/bin/bash -lc 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH && exec $RUN_MODEL_PATH -c ${TASK_NAME} --mode sim2real --net eth0 -d cuda --engine tensorrt --hands_type box --topic_name ${TOPIC_TYPE} --lang ${LANG_TYPE} --webctrl'
+ExecStart=/bin/bash -lc 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH && exec $RUN_MODEL_PATH -c ${TASK_NAME} --mode sim2real --net eth0 -d cuda --engine tensorrt --hands_type box --topic_name ${TOPIC_TYPE} --lang en --webctrl'
 Restart=always
 RestartSec=2
 WorkingDirectory=$SCRIPT_DIR
