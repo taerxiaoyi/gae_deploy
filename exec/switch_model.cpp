@@ -404,35 +404,30 @@ int main(int argc, char** argv) {
     );
     fault_code_publisher_->InitChannel();
     
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     inference_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_Inference_Msg>>(
         cfg->inference_topic, 
         &WR_GAE_Inference_Msg_desc
     );
     inference_publisher_->InitChannel();
     
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     model_response_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>>(
         cfg->model_switch_response_topic, 
         &WR_GAE_ModelSwitch_Msg_desc
     );
     model_response_publisher_->InitChannel();
     
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     web_cmds_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>>(
         cfg->web_cmds_response_topic, 
         &WR_GAE_WebCmds_Msg_desc
     );
     web_cmds_publisher_->InitChannel();
     
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     spec_cmds_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_SpecCmds_Msg>>(
         cfg->spec_cmds_response_topic, 
         &WR_GAE_SpecCmds_Msg_desc
     );
     spec_cmds_publisher_->InitChannel();
 
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     model_switch_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
         cfg->model_switch_topic, 
         &WR_GAE_ModelSwitch_Msg_desc,
