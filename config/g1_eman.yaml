@@ -50,11 +50,12 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        policy_path: "resources/policies/g1/0125_m/teleopTask.pt"
-        engine_path: "resources/policies/g1/0125_m/teleopTask.engine"
+        override_yaml_path: "resources/policies/g1/0224_tst/teleopTask.yaml"
+        policy_path: "resources/policies/g1/0224_tst/teleopTask.pt"
+        engine_path: "resources/policies/g1/0224_tst/teleopTask.engine"
         num_actions: 29
         num_output_additional: 90
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/g1/0125_m/teleopTask.json"
+        json_path: "resources/policies/g1/0224_tst/teleopTask.json"

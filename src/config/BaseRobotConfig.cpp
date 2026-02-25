@@ -16,7 +16,7 @@ BaseRobotConfig::BaseRobotConfig(const std::string& yaml_path) {
     root_ = mergeNode(parent, child);
 }
 
-YAML::Node BaseRobotConfig::mergeNode(const YAML::Node& parent, const YAML::Node& child) {
+YAML::Node BaseRobotConfig::mergeNode(const YAML::Node& parent, const YAML::Node& child) const {
     if (!parent) return child;
     if (!child) return parent;
 
@@ -75,7 +75,34 @@ YAML::Node BaseRobotConfig::getTaskNode(const std::string& task_name) const {
         FRC_ERROR("[BaseRobotConfig.getTaskNode] task '" << task_name  << "' not found in yaml");
         throw std::runtime_error("task '" + task_name + "' not found in yaml");
     }
-    return root_["tasks"][task_name];
+
+    YAML::Node task_node = root_["tasks"][task_name];
+
+    if (!task_node) {
+        FRC_ERROR("[BaseRobotConfig.getTaskNode] task '" << task_name << "' not found in yaml");
+        throw std::runtime_error("task '" + task_name + "' not found in yaml");
+    }
+
+    // ===== optional merge =====
+    if (task_node["override_yaml_path"]) {
+        std::string raw_path = task_node["override_yaml_path"].as<std::string>();
+        std::string external_path = getPath(raw_path);
+
+        if (std::filesystem::exists(external_path) && std::filesystem::is_regular_file(external_path)) {
+            try {
+                YAML::Node external_cfg = YAML::LoadFile(external_path);
+                task_node.remove("override_yaml_path");
+                task_node = mergeNode(task_node, external_cfg);
+                DBG_INFO("[BaseRobotConfig.getTaskNode] merged optional config: " << external_path);
+            } catch (const std::exception& e) {
+                FRC_WARN("[BaseRobotConfig.getTaskNode] failed to parse yaml: " << external_path << " | " << e.what());
+            }
+        } else {
+            FRC_WARN("[BaseRobotConfig.getTaskNode] optional override_yaml_path not found: " << external_path << " (skip merge)");
+        }
+    }
+
+    return task_node;
 }
 
 std::string BaseRobotConfig::getXMLPath(const std::string& hands_type) const {
@@ -117,3 +144,6 @@ HandConfig BaseRobotConfig::getHandsConfig(const std::string& hands_type) const 
     }
     return it->second;
 }
+
+
+

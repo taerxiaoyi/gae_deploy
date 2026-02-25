@@ -37,7 +37,7 @@ public:
     std::string getXMLPath(const std::string& hands_type) const;
     void checkHandTypeValidity(const std::string& hands_type) const;
     HandConfig getHandsConfig(const std::string& hands_type) const;
-    YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child);
+    YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child) const;
 
     int num_actions, control_decimation, print_interval;
     float simulation_dt, policy_dt;
