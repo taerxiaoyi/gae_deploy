@@ -29,8 +29,15 @@ struct TRTDestroyer {
 class Logger : public ILogger {
 public:
     void log(Severity severity, const char* msg) noexcept override {
-        if (severity <= Severity::kWARNING)
+        if (severity == Severity::kWARNING)
+            FRC_WARN("[TensorRT8InferenceEngine.log] " << msg);
+        else if (severity <= Severity::kERROR)
+            FRC_ERROR("[TensorRT8InferenceEngine.log] " << msg);
+        else
+        {
             FRC_INFO("[TensorRT8InferenceEngine.log] " << msg);
+        }
+        
     }
 };
 
