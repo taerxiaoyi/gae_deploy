@@ -176,6 +176,10 @@ if(USE_BODYPOSE)
     add_compile_definitions(USE_BODYPOSE)
 endif()
 
+add_library(common_obj OBJECT ${SRC_FILES})
+target_include_directories(common_obj PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(common_obj PUBLIC ${COMMON_LIBS})
+
 ##################### Add executable files #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/policy)
 include(ExecutableHelpers)
