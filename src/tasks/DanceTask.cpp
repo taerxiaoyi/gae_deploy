@@ -52,7 +52,7 @@ void DanceTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     auto anchor_ori = computeMotionAnchorOriB(raw_obs); 
 
     Eigen::Vector3f root_ang_vel_b = raw_obs.root_ang_vel * dance_cfg_->self_obs_scale.at("root_ang_vel_b");
-    Eigen::VectorXf joint_pos      = (raw_obs.joint_pos - cfg_->default_angles) * dance_cfg_->self_obs_scale.at("joint_pos");
+    Eigen::VectorXf joint_pos      = (raw_obs.joint_pos - dance_cfg_->default_angles) * dance_cfg_->self_obs_scale.at("joint_pos");
     Eigen::VectorXf joint_vel      = raw_obs.joint_vel * dance_cfg_->self_obs_scale.at("joint_vel");
     Eigen::VectorXf last_action    = actionPrev * dance_cfg_->self_obs_scale.at("action");
     
@@ -139,15 +139,15 @@ Eigen::VectorXf DanceTask::computeBaseAngVel(const CustomTypes::RobotData& raw_o
 }
 
 Eigen::VectorXf DanceTask::computeJointPosRel(const CustomTypes::RobotData& raw_obs) {
-    if (raw_obs.joint_pos.size() != 29 || cfg_->default_angles.size() != 29) {
+    if (raw_obs.joint_pos.size() != 29 || dance_cfg_->default_angles.size() != 29) {
         FRC_ERROR("[DanceTask.computeJointPosRel] Size mismatch!  raw_obs=" << raw_obs.joint_pos.size() 
-                  << ", default=" << cfg_->default_angles.size());
+                  << ", default=" << dance_cfg_->default_angles.size());
         std::exit(1);
     }
     
     Eigen::VectorXf result(29);
     for (int i = 0; i < 29; ++i) {
-        result[i] = raw_obs.joint_pos[i] - cfg_->default_angles[i];
+        result[i] = raw_obs.joint_pos[i] - dance_cfg_->default_angles[i];
     }
     
     static bool first_call = true;
@@ -156,7 +156,7 @@ Eigen::VectorXf DanceTask::computeJointPosRel(const CustomTypes::RobotData& raw_
         FRC_INFO("\n[DanceTask.computeJointPosRel] First call debug:");
         for (int i = 0; i < std::min(5, 29); ++i) {
             FRC_INFO("  Joint[" << i << "]: raw=" << raw_obs.joint_pos[i] 
-                     << ", default=" << cfg_->default_angles[i] 
+                     << ", default=" << dance_cfg_->default_angles[i] 
                      << ", diff=" << result[i]);
         }
     }

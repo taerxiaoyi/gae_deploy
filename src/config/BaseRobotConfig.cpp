@@ -95,7 +95,8 @@ YAML::Node BaseRobotConfig::getTaskNode(const std::string& task_name) const {
                 task_node = mergeNode(task_node, external_cfg);
                 DBG_INFO("[BaseRobotConfig.getTaskNode] merged optional config: " << external_path);
             } catch (const std::exception& e) {
-                FRC_WARN("[BaseRobotConfig.getTaskNode] failed to parse yaml: " << external_path << " | " << e.what());
+                FRC_ERROR("[BaseRobotConfig.getTaskNode] failed to parse yaml: " << external_path << " | " << e.what());
+                throw std::runtime_error("failed to parse yaml: '" + external_path + " | "+ e.what());
             }
         } else {
             FRC_WARN("[BaseRobotConfig.getTaskNode] optional override_yaml_path not found: " << external_path << " (skip merge)");
