@@ -27,6 +27,14 @@ struct HandConfig {
     std::unordered_map<std::string, Eigen::VectorXi> joint_split_index;
 };
 
+struct BodyParts {
+    int left_leg_size;
+    int right_leg_size;
+    int torso_size;
+    int left_arm_size;
+    int right_arm_size;
+};
+
 class BaseRobotConfig {
 public:
     BaseRobotConfig(const std::string& yaml_path);
@@ -40,6 +48,8 @@ public:
     YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child) const;
 
     int num_actions, control_decimation, print_interval;
+    float root_height;
+    BodyParts body_parts;
     float simulation_dt, policy_dt;
 
     Eigen::VectorXf kP, kD;

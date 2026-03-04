@@ -101,7 +101,7 @@ void Sim2MujocoEnv::computeAndApplyActuation(){
 bool Sim2MujocoEnv::moveToDefaultPos() {
   FRC_INFO("[Sim2MujocoEnv.moveToDefaultPos] Moving to default position ...");
 
-  Eigen::Vector3f start_root_xyz(0.0f, 0.0f, 0.8f);
+  Eigen::Vector3f start_root_xyz(0.0f, 0.0f, cfg_->root_height);
   Eigen::Vector4f start_root_rot(1.0f, 0.0f, 0.0f, 0.0f);
   Eigen::VectorXf target_joint_pos = cfg_->default_angles;
 

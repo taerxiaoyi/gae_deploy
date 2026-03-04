@@ -5,7 +5,7 @@ inline std::string get_optional_string(const YAML::Node& node, const std::string
     return (node[key] && node[key].IsScalar()) ? node[key].as<std::string>() : default_val;
 }
 
-inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
+inline HandConfig loadHandConfigFromNode(const YAML::Node& node, const BodyParts body_parts_) {
     HandConfig config;
     config.hand_id  = node["id"].as<int>();
 
@@ -29,33 +29,42 @@ inline HandConfig loadHandConfigFromNode(const YAML::Node& node) {
     config.left_hand_num_dof  = config.kp_left.size();
     config.right_hand_num_dof = config.kp_right.size();
 
-    int size = 6 + 6 + 3 + 7 + config.left_hand_num_dof  + 7 + config.right_hand_num_dof;
+    int left_leg_size = body_parts_.left_leg_size;
+    int right_leg_size = body_parts_.right_leg_size;
+    int torso_size = body_parts_.torso_size;
+    int left_arm_size = body_parts_.left_arm_size;
+    int right_arm_size = body_parts_.right_arm_size;
+
+    int leg_size = left_leg_size + right_leg_size;
+    int leg_torso_size = leg_size + torso_size;
+    int robot_dof = leg_torso_size + left_arm_size + right_arm_size;
+    int size = leg_torso_size + left_arm_size + config.left_hand_num_dof  + right_arm_size + config.right_hand_num_dof;
     config.joint_concat_index.resize(size);
-    
+
     int idx = 0;
-    for (int i = 0; i < 6; ++i) config.joint_concat_index(idx++) = i;   // [0,6)
-    for (int i = 6; i < 12; ++i) config.joint_concat_index(idx++) = i;  // [6,12)
-    for (int i = 12; i < 15; ++i) config.joint_concat_index(idx++) = i; // [12,15)
-    for (int i = 15; i < 22; ++i) config.joint_concat_index(idx++) = i; // [15,22)
-    for (int i = 29; i < 29 + config.left_hand_num_dof ; ++i) config.joint_concat_index(idx++) = i;   // [29,29+L)
-    for (int i = 22; i < 29; ++i) config.joint_concat_index(idx++) = i;   // [22,29)
-    for (int i = 29 + config.left_hand_num_dof ; i < 29 + config.left_hand_num_dof  + config.right_hand_num_dof; ++i)   // [29+L,29+L+R)
+    for (int i = 0; i < left_leg_size; ++i) config.joint_concat_index(idx++) = i;   // [0,6)
+    for (int i = left_leg_size; i < leg_size; ++i) config.joint_concat_index(idx++) = i;  // [6,12)
+    for (int i = leg_size; i < leg_torso_size; ++i) config.joint_concat_index(idx++) = i; // [12,15)
+    for (int i = leg_torso_size; i < leg_torso_size + left_arm_size; ++i) config.joint_concat_index(idx++) = i; // [15,22)
+    for (int i = robot_dof; i < robot_dof + config.left_hand_num_dof ; ++i) config.joint_concat_index(idx++) = i;   // [29,29+L)
+    for (int i = leg_torso_size + left_arm_size; i < robot_dof; ++i) config.joint_concat_index(idx++) = i;   // [22,29)
+    for (int i = robot_dof + config.left_hand_num_dof ; i < robot_dof + config.left_hand_num_dof  + config.right_hand_num_dof; ++i)   // [29+L,29+L+R)
         config.joint_concat_index(idx++) = i;
-    
+
     // construct skeleton index
     std::vector<int> skeleton_vec;
-    for (int i = 0; i < 6; ++i) skeleton_vec.push_back(i);
-    for (int i = 6; i < 12; ++i) skeleton_vec.push_back(i);
-    for (int i = 12; i < 15; ++i) skeleton_vec.push_back(i);
-    for (int i = 15; i < 22; ++i) skeleton_vec.push_back(i);
-    for (int i = 22 + config.left_hand_num_dof; i < 22 + config.left_hand_num_dof + 7; ++i)
+    for (int i = 0; i < left_leg_size; ++i) skeleton_vec.push_back(i);
+    for (int i = left_leg_size; i < leg_size; ++i) skeleton_vec.push_back(i);
+    for (int i = leg_size; i < leg_torso_size; ++i) skeleton_vec.push_back(i);
+    for (int i = leg_torso_size; i < leg_torso_size + left_arm_size; ++i) skeleton_vec.push_back(i);
+    for (int i = leg_torso_size + left_arm_size + config.left_hand_num_dof; i < leg_torso_size + left_arm_size + config.left_hand_num_dof + right_arm_size; ++i)
         skeleton_vec.push_back(i);
-    
+
     // construct hands index
     std::vector<int> hands_vec;
-    for (int i = 22; i < 22 + config.left_hand_num_dof; ++i)
+    for (int i = leg_torso_size + left_arm_size; i < leg_torso_size + left_arm_size + config.left_hand_num_dof; ++i)
         hands_vec.push_back(i);
-    for (int i = 22 + config.left_hand_num_dof + 7; i < 22 + config.left_hand_num_dof + 7 + config.right_hand_num_dof; ++i)
+    for (int i = leg_torso_size + left_arm_size + config.left_hand_num_dof + right_arm_size; i < leg_torso_size + left_arm_size + config.left_hand_num_dof + right_arm_size + config.right_hand_num_dof; ++i)
         hands_vec.push_back(i);
 
     // convert into Eigen::VectorXi
@@ -69,15 +78,21 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     : BaseRobotConfig(yaml_path)
 {   
     // basic parameters
-    num_actions         = root_["num_actions"].as<int>();
-    simulation_dt       = root_["simulation_dt"].as<float>();
-    control_decimation  = root_["control_decimation"].as<int>();
-    print_interval      = root_["print_interval"].as<int>();
-    policy_dt           = simulation_dt * control_decimation;
-    robot_id            = root_["robot_id"].as<int>();
-    domain_id           = root_["domain_id"].as<int>();
-    mocap_domain_id     = root_["mocap_domain_id"].as<int>();
-    hands_type          = root_["hands_type"].as<std::string>();
+    body_parts.left_leg_size    = root_["body_parts"]["left_leg_size"].as<int>();
+    body_parts.right_leg_size   = root_["body_parts"]["right_leg_size"].as<int>();
+    body_parts.torso_size       = root_["body_parts"]["torso_size"].as<int>();
+    body_parts.left_arm_size    = root_["body_parts"]["left_arm_size"].as<int>();
+    body_parts.right_arm_size   = root_["body_parts"]["right_arm_size"].as<int>();
+    root_height                 = root_["root_height"].as<float>();
+    num_actions                 = root_["num_actions"].as<int>();
+    simulation_dt               = root_["simulation_dt"].as<float>();
+    control_decimation          = root_["control_decimation"].as<int>();
+    print_interval              = root_["print_interval"].as<int>();
+    policy_dt                   = simulation_dt * control_decimation;
+    robot_id                    = root_["robot_id"].as<int>();
+    domain_id                   = root_["domain_id"].as<int>();
+    mocap_domain_id             = root_["mocap_domain_id"].as<int>();
+    hands_type                  = root_["hands_type"].as<std::string>();
     
     // kp kd
     const auto& kps = root_["kps"].as<std::vector<float>>();
@@ -149,7 +164,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     for (const auto& it : hands_node) {
         const std::string name = it.first.as<std::string>();
         const auto& node       = it.second;
-        hand_map[name]         = loadHandConfigFromNode(node);
+        hand_map[name]         = loadHandConfigFromNode(node, body_parts);
     }
 
     // task registers
