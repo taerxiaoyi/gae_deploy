@@ -17,6 +17,14 @@ crouch_joint_pos: [
     0, 0, 0, -0.7, 0, 0, 0
 ]
 
+root_height: 0.8
+body_parts_dof:
+    left_leg_dof: 6
+    right_leg_dof: 6
+    torso_dof: 3
+    left_arm_dof: 7
+    right_arm_dof: 7
+
 hands: 
     box: 
         id: 0

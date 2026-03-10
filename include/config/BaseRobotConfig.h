@@ -27,14 +27,6 @@ struct HandConfig {
     std::unordered_map<std::string, Eigen::VectorXi> joint_split_index;
 };
 
-struct BodyParts {
-    int left_leg_size;
-    int right_leg_size;
-    int torso_size;
-    int left_arm_size;
-    int right_arm_size;
-};
-
 class BaseRobotConfig {
 public:
     BaseRobotConfig(const std::string& yaml_path);
@@ -46,14 +38,11 @@ public:
     void checkHandTypeValidity(const std::string& hands_type) const;
     HandConfig getHandsConfig(const std::string& hands_type) const;
     YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child) const;
+    YAML::Node getBodyPartsDofNode() const;
 
     int num_actions, control_decimation, print_interval;
-    float root_height;
-    BodyParts body_parts;
-    float simulation_dt, policy_dt;
-
-    Eigen::VectorXf kP, kD;
-    Eigen::VectorXf default_angles, crouch_angles;
+    float simulation_dt, policy_dt, root_height;
+    Eigen::VectorXf kP, kD, default_angles, crouch_angles;
     std::string robot_name, hands_type;
 
     // eman
@@ -82,6 +71,7 @@ public:
     bool enable_log;
     std::string log_name;
 
+    // control related
     bool enable_mocap_cmd_control, enable_sim2real_keyboard_control;
 
 protected:

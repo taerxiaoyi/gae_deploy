@@ -21,13 +21,6 @@ default_joint_pos: [
     0.3, 0.22, 0, 0.97, 0, 0, 0,
     0.3, -0.22, 0, 0.97, 0, 0, 0
 ]
-root_height: 0.8
-body_parts:
-    left_leg_size: 6
-    right_leg_size: 6
-    torso_size: 3
-    left_arm_size: 7
-    right_arm_size: 7
 num_actions: 29
 
 # custom

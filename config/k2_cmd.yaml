@@ -21,22 +21,43 @@ default_joint_pos: [
         0.35, 0.18, 0.0, -1.95, 0.0, 0.0, 0.0,
         0.35, -0.18, 0.0, -1.95, 0.0, 0.0, 0.0
 ]
+
+actor_joint_names: [
+    'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint',
+    'left_hip_yaw_joint', 'right_hip_yaw_joint', 'waist_yaw_joint',
+    'left_hip_pitch_joint', 'right_hip_pitch_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint',
+    'left_knee_pitch_joint', 'right_knee_pitch_joint', 'left_shoulder_roll_joint', 'right_shoulder_roll_joint',
+    'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint',
+    'left_ankle_roll_joint', 'right_ankle_roll_joint', 'left_elbow_pitch_joint', 'right_elbow_pitch_joint',
+    'left_elbow_yaw_joint', 'right_elbow_yaw_joint',
+    'left_wrist_pitch_joint', 'right_wrist_pitch_joint',
+    'left_wrist_yaw_joint', 'right_wrist_yaw_joint'
+]
+
+env_joint_names: [
+    'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_hip_pitch_joint', 'left_knee_pitch_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
+    'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_hip_pitch_joint', 'right_knee_pitch_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
+    'waist_roll_joint', 'waist_yaw_joint',
+    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_pitch_joint', 'left_elbow_yaw_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint',
+    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
+]
+
 root_height: 1.2
-body_parts:
-    left_leg_size: 6
-    right_leg_size: 6
-    torso_size: 2
-    left_arm_size: 7
-    right_arm_size: 7
+body_parts_dof:
+    left_leg_dof: 6
+    right_leg_dof: 6
+    torso_dof: 2
+    left_arm_dof: 7
+    right_arm_dof: 7
 num_actions: 28
 
 # custom
 robot_name: kepler_k2
-log_name: k2_eman
+log_name: k2_cmd
 enable_sim2real_keyboard_control: true
 xml_variants:
-    box: resources/robots/kepler/scene_28dof.xml
-    dex3: resources/robots/kepler/
+    box: resources/robots/k2/scene_28dof.xml
+    dex3: resources/robots/k2/scene_28dof.xml
 gamepad_type: unitree
 task_registers:
     - task: CmdTask
@@ -58,8 +79,8 @@ tasks:
             action: 0.25
 
     CmdTaskCfg:
-        policy_path: "resources/policies/k2/0228_k2_cmd/cmdTask.pt"
-        engine_path: "resources/policies/k2/0228_k2_cmd/cmdTask.engine"
+        policy_path: "resources/policies/k2/cmd/cmdTask.pt"
+        engine_path: "resources/policies/k2/cmd/cmdTask.engine"
         num_obs: 93
         num_actions: 28
         num_output_additional: 0
@@ -71,23 +92,3 @@ tasks:
         min_cmd: [-0.8, -0.5, -1.57]
         obs_scale_cmd: [2.0, 2.0, 0.25]
 
-# k2
-actor_joint_names: [
-    'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint',
-    'left_hip_yaw_joint', 'right_hip_yaw_joint', 'waist_yaw_joint',
-    'left_hip_pitch_joint', 'right_hip_pitch_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint',
-    'left_knee_pitch_joint', 'right_knee_pitch_joint', 'left_shoulder_roll_joint', 'right_shoulder_roll_joint',
-    'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint',
-    'left_ankle_roll_joint', 'right_ankle_roll_joint', 'left_elbow_pitch_joint', 'right_elbow_pitch_joint',
-    'left_elbow_yaw_joint', 'right_elbow_yaw_joint',
-    'left_wrist_pitch_joint', 'right_wrist_pitch_joint',
-    'left_wrist_yaw_joint', 'right_wrist_yaw_joint'
-]
-
-env_joint_names: [
-    'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_hip_pitch_joint', 'left_knee_pitch_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
-    'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_hip_pitch_joint', 'right_knee_pitch_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
-    'waist_roll_joint', 'waist_yaw_joint',
-    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_pitch_joint', 'left_elbow_yaw_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint',
-    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
-]

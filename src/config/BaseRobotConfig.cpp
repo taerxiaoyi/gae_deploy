@@ -146,5 +146,12 @@ HandConfig BaseRobotConfig::getHandsConfig(const std::string& hands_type) const 
     return it->second;
 }
 
+YAML::Node BaseRobotConfig::getBodyPartsDofNode() const {
+    if (!root_["body_parts_dof"]) {
+        FRC_ERROR("[BaseRobotConfig.getBodyPartsDofNode] no 'body_parts_dof' section in yaml" );
+        throw std::runtime_error("no 'body_parts_dof' section in yaml");
+    }
+    return root_["body_parts_dof"];
+}
 
 

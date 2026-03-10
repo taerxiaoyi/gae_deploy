@@ -19,6 +19,11 @@ void BaseMujoco::loadXMLFile(std::string xml_path){
   std::ostringstream oss;
   for (int i = 0; i < mj_model_->nq; ++i) oss << mj_data_->qpos[i] << " ";
   FRC_INFO("[BaseMujoco.loadXMLFile] Initial qpos from XML: " <<oss.str());
+
+  DBG_INFO("[BaseMujoco.loadXMLFile] Total nq = " << mj_model_->nq);
+  DBG_INFO("[BaseMujoco.loadXMLFile] Total nv = " << mj_model_->nv);
+  DBG_INFO("[BaseMujoco.loadXMLFile] Total njnt = " << mj_model_->njnt);
+  DBG_INFO("[BaseMujoco.loadXMLFile] Total actuator = " << mj_model_->nu);
 }
 
 void BaseMujoco::setSimulationTimestep(double sim_dt) {

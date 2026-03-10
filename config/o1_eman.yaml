@@ -21,13 +21,6 @@ default_joint_pos: [
     0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0
 ]
-root_height: 0.8
-body_parts:
-    left_leg_size: 6
-    right_leg_size: 6
-    torso_size: 3
-    left_arm_size: 7
-    right_arm_size: 7
 num_actions: 29
 
 # custom
@@ -57,11 +50,12 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        policy_path: "resources/policies/o1/0127-o1/teleopTask.pt"
-        engine_path: "resources/policies/o1/0127-o1/teleopTask.engine"
+        override_yaml_path: "resources/policies/o1/0303_o1/teleopTask.yaml"
+        policy_path: "resources/policies/o1/0303_o1/teleopTask.pt"
+        engine_path: "resources/policies/o1/0303_o1/teleopTask.engine"
         num_actions: 29
         num_output_additional: 90
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/o1/0127-o1/teleopTask.json"
+        json_path: "resources/policies/o1/0303_o1/teleopTask.json"
