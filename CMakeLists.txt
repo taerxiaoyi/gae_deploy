@@ -153,7 +153,6 @@ endif()
 
 if (USE_OPENVINO)
     add_compile_definitions(USE_OPENVINO)
-    find_package(OpenVINO REQUIRED)
     list(APPEND COMMON_LIBS openvino::runtime)
 endif()
 
