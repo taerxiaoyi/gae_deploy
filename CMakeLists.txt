@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.2.1)
+project(policy_deploy VERSION 1.3)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -17,6 +17,7 @@ include(BuildOptions)
 ##################### Load CMake modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/modules)
 include(DetectTorch)
+include(DetectOpenVINO)
 include(DetectGLFW)
 include(DetectTensorRT)
 include(DetectUnitreeSDK)
@@ -53,6 +54,14 @@ if (NOT USE_UNITREE_SDK)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/real/.*")
 endif()
 
+if (NOT USE_TORCH)
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/libtorch/.*")
+endif()
+
+if (NOT USE_OPENVINO)
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/openvino/.*")
+endif()
+
 if (NOT USE_TENSORRT)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/tensorrt/.*")
 else()
@@ -67,10 +76,6 @@ endif()
 
 if (NOT USE_GLFW)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/simulator/.*")
-endif()
-
-if (NOT USE_TORCH)
-    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/libtorch/.*")
 endif()
 
 if (NOT USE_MUJOCO OR NOT USE_BODYPOSE)
@@ -144,6 +149,12 @@ if (NOT USE_TORCH)
     include_directories(${CUDA_INCLUDE_DIRS})
     link_directories(${CUDA_LIB_DIR})
     color_message(STATUS cyan "[INFO] Enabled with CUDA from: ${CUDA_LIB_DIR}")
+endif()
+
+if (USE_OPENVINO)
+    add_compile_definitions(USE_OPENVINO)
+    find_package(OpenVINO REQUIRED)
+    list(APPEND COMMON_LIBS openvino::runtime)
 endif()
 
 if (USE_TENSORRT)

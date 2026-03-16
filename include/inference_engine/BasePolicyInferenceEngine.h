@@ -26,5 +26,5 @@ protected:
     
     std::shared_ptr<const BaseRobotConfig> cfg_; 
     std::shared_ptr<const BaseTaskCfg> task_cfg_;
-    std::string policy_path_, engine_path_, precision_str_;
+    std::string policy_path_, openvino_path_, engine_path_, precision_str_;
 };

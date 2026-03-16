@@ -13,6 +13,7 @@ BasePolicyInferenceEngine::BasePolicyInferenceEngine(std::shared_ptr<const BaseR
   hiddenDim(task_cfg->getNumHidden()),
   outputAdditionalDim(task_cfg->getNumOutputAdditional()),
   policy_path_(task_cfg->getPolicyPath()),
+  openvino_path_(task_cfg->getOpenVINOPath()),
   engine_path_(task_cfg->getEnginePath()),
   precision_str_(precision)
 {

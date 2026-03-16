@@ -8,6 +8,9 @@
 #ifdef USE_TORCH
 #include <torch/torch.h>
 #endif
+#ifdef USE_OPENVINO
+#include <openvino/openvino.hpp>
+#endif
 #ifdef USE_MUJOCO
 #include <mujoco/mujoco.h>
 #endif
@@ -32,6 +35,9 @@ namespace tools {
     torch::Device getDefaultDevice(const std::string& device); 
     torch::Dtype parseDtype(const std::string& precision);
 #endif
+#ifdef USE_OPENVINO
+    std::vector<std::string> getOpenVINODevices();
+#endif
     Eigen::Vector3f get_gravity_orientation(const Eigen::Vector4f& q);
     Eigen::Vector3f quat_rotate_inverse_on_gravity(const Eigen::Vector4f& q);
     float getHeadingFromQuat(const Eigen::Vector4f& quat);
@@ -54,6 +60,7 @@ namespace tools {
     void printCurrentVersion();
     void addCommonRobotOptions(cxxopts::Options& options);
     bool handleCommonCliFlow(const cxxopts::ParseResult& result, cxxopts::Options& options);
+
 }
 
 

@@ -67,8 +67,9 @@ public:
         }
 
         // common cfg for all task
-        policy_path_ = getPath(task_node_["policy_path"].as<std::string>());
-        engine_path_ = getPath(task_node_["engine_path"].as<std::string>());
+        policy_path_   = getPath(task_node_["policy_path"].as<std::string>());
+        openvino_path_ = getPath(task_node_["openvino_path"].as<std::string>());
+        engine_path_   = getPath(task_node_["engine_path"].as<std::string>());
         if (task_node_["num_obs"]) num_obs_ = task_node_["num_obs"].as<int>();
         if (task_node_["num_actions"]) num_actions_ = task_node_["num_actions"].as<int>();
         if (task_node_["num_output_additional"]) num_output_additional_ = task_node_["num_output_additional"].as<int>();
@@ -117,6 +118,7 @@ public:
 
     virtual ~BaseTaskCfg() = default;
     virtual std::string getPolicyPath() const { return policy_path_; }
+    virtual std::string getOpenVINOPath() const { return openvino_path_; }
     virtual std::string getEnginePath() const { return engine_path_; }
     virtual int getNumActions() const { return num_actions_; }
     virtual int getNumObs() const { return num_obs_; }
@@ -127,7 +129,7 @@ public:
     float action_clip_;
     Eigen::VectorXf action_scale_;
     YAML::Node base_task_node_, task_node_;
-    std::string policy_path_, engine_path_;
+    std::string policy_path_, openvino_path_, engine_path_;
     int num_obs_, num_actions_, num_output_additional_, num_hidden_;
     Eigen::VectorXf kP_, kD_, hands_kP_, hands_kD_;
     Eigen::VectorXf default_angles;

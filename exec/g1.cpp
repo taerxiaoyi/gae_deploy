@@ -139,8 +139,8 @@ int main(int argc, char** argv) {
     options.add_options("program")
       ("m,mode", "Mode: sim2mujoco or sim2real", cxxopts::value<std::string>())
       ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
-      ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cpu"))
-      ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("libtorch"))
+      ("d,device", "Device to use: cpu | cuda | gpu | npu", cxxopts::value<std::string>()->default_value("cpu"))
+      ("engine", "Inference engine type: libtorch | tensorrt | openvino", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
 #if USE_WEBCTRL
       ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"))
@@ -190,7 +190,6 @@ int main(int argc, char** argv) {
     valid_modes.push_back("sim2mujoco");
 #endif
     if(!cli::validate_option("mode", opts.mode, valid_modes)) return -1;
-    if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     valid_modes.clear();
 #ifdef USE_TORCH
     valid_modes.push_back("libtorch");
@@ -198,7 +197,20 @@ int main(int argc, char** argv) {
 #ifdef USE_TENSORRT
     valid_modes.push_back("tensorrt");
 #endif
+#ifdef USE_OPENVINO
+    valid_modes.push_back("openvino");
+#endif
     if(!cli::validate_option("engine", opts.inference_engine_type, valid_modes)) return -1;
+    // device validation depends on inference engine
+#ifdef USE_OPENVINO
+if (opts.inference_engine_type == "openvino") {
+    auto valid_openvino_devices = tools::getOpenVINODevices();
+    if(!cli::validate_option("device", opts.device, valid_openvino_devices)) return -1;
+}
+#endif
+    if (opts.inference_engine_type == "libtorch") {
+      if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
+    }
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
     if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "revo2"})) return -1;
     if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;

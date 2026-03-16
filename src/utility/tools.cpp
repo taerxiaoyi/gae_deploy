@@ -60,6 +60,24 @@ namespace tools {
     }
 #endif
 
+#ifdef USE_OPENVINO
+    std::vector<std::string> getOpenVINODevices() {
+        std::vector<std::string> devices_lower;
+        try {       
+            ov::Core core;
+            auto devices = core.get_available_devices();
+
+            for (auto& d : devices){
+                std::string dev = d;
+                std::transform(dev.begin(), dev.end(), dev.begin(), ::tolower);
+                devices_lower.push_back(dev);
+            }
+        } catch (const std::exception& e) {
+            FRC_ERROR("[getOpenVINODevices] Failed to get OpenVINO devices: " << e.what());
+        }
+        return devices_lower;
+    }
+#endif  
 
     Eigen::Vector3f get_gravity_orientation(const Eigen::Vector4f& q) {
         float qw = q[0], qx = q[1], qy = q[2], qz = q[3];
