@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.3)
+project(policy_deploy VERSION 1.3.0)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -114,7 +114,7 @@ if (USE_TORCH)
     list(APPEND COMMON_LIBS ${TORCH_LIBRARIES})
 endif()
 
-if (NOT USE_TORCH)
+if (NOT USE_TORCH AND USE_TENSORRT)
     # --- Detect CUDA root path ---
     set(CUDA_ROOT_CANDIDATES
         /usr/local/cuda
