@@ -67,13 +67,34 @@ public:
         }
 
         // common cfg for all task
-        policy_path_   = getPath(task_node_["policy_path"].as<std::string>());
-        openvino_path_ = getPath(task_node_["openvino_path"].as<std::string>());
-        engine_path_   = getPath(task_node_["engine_path"].as<std::string>());
+        policy_path_   = task_node_["policy_path"]   ? getPath(task_node_["policy_path"].as<std::string>())   : "";
+        openvino_path_ = task_node_["openvino_path"] ? getPath(task_node_["openvino_path"].as<std::string>()) : "";
+        engine_path_   = task_node_["engine_path"]   ? getPath(task_node_["engine_path"].as<std::string>())   : "";
         if (task_node_["num_obs"]) num_obs_ = task_node_["num_obs"].as<int>();
         if (task_node_["num_actions"]) num_actions_ = task_node_["num_actions"].as<int>();
         if (task_node_["num_output_additional"]) num_output_additional_ = task_node_["num_output_additional"].as<int>();
         if (task_node_["num_hidden"]) num_hidden_ = task_node_["num_hidden"].as<int>();
+
+        if (!task_node_["num_obs"]) {
+            FRC_ERROR("[BaseTaskCfg.Const] num_obs is required in YAML config");
+            throw std::runtime_error("num_obs is required");
+        }
+        if (!task_node_["num_actions"]) {
+            FRC_ERROR("[BaseTaskCfg.Const] num_actions is required in YAML config");
+            throw std::runtime_error("num_actions is required");
+        }
+        if (!task_node_["num_output_additional"]) {
+            FRC_ERROR("[BaseTaskCfg.Const] num_output_additional is required in YAML config");
+            throw std::runtime_error("num_output_additional is required");
+        }
+        if (!task_node_["num_hidden"]) {
+            FRC_ERROR("[BaseTaskCfg.Const] num_hidden is required in YAML config");
+            throw std::runtime_error("num_hidden is required");
+        }
+        num_obs_               = task_node_["num_obs"].as<int>();
+        num_actions_           = task_node_["num_actions"].as<int>();
+        num_output_additional_ = task_node_["num_output_additional"].as<int>();
+        num_hidden_            = task_node_["num_hidden"].as<int>();
 
         // overide kp, kd and default angles
         if(task_node_["kps"]){

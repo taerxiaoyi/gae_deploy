@@ -10,6 +10,10 @@ public:
     TeleopTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
     :BaseTaskCfg(cfg, "TeleopTaskCfg")
     {
+        if(!task_node_["self_obs_scale_heading"]) {
+            FRC_ERROR("[TeleopTaskCfg.Const] self_obs_scale_heading is required in YAML config");
+            throw std::runtime_error("self_obs_scale_heading is required in YAML config");
+        }
         self_obs_scale_heading_ = task_node_["self_obs_scale_heading"].as<float>();
         motion_json_file_       = getPath(task_node_["motion_json_file"].as<std::string>());
         num_motions_            = task_node_["num_obs"].as<int>();

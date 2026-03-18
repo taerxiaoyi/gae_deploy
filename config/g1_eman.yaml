@@ -53,8 +53,10 @@ tasks:
         override_yaml_path: "resources/policies/g1/0310_g1/teleopTask.yaml"
         policy_path: "resources/policies/g1/0310_g1/teleopTask.pt"
         engine_path: "resources/policies/g1/0310_g1/teleopTask.engine"
+        num_obs: 0 # num_obs define by json file
         num_actions: 29
         num_output_additional: 90
+        num_hidden: 0 # num_hidden define by json file
 
         # custom task cfg
         self_obs_scale_heading: 0.5

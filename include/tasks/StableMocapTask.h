@@ -11,7 +11,15 @@ public:
     StableMocapTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
     :BaseTaskCfg(cfg, "StableMocapTaskCfg")
     {
+        if(!task_node_["self_obs_scale_heading"]) {
+            FRC_ERROR("[StableMocapTaskCfg.Const] self_obs_scale_heading is required in YAML config");
+            throw std::runtime_error("self_obs_scale_heading is required in YAML config");
+        }
         self_obs_scale_heading_ = task_node_["self_obs_scale_heading"].as<float>();
+        if(!task_node_["json_path"]) {
+            FRC_ERROR("[StableMocapTaskCfg.Const] json_path is required in YAML config");
+            throw std::runtime_error("json_path is required in YAML config");
+        }
         json_path_ = getPath(task_node_["json_path"].as<std::string>());
         load_from_json(json_path_);
     }

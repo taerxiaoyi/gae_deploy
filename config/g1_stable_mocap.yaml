@@ -54,10 +54,10 @@ tasks:
         policy_path: "resources/policies/g1/ct3m_0929_best/teleopTask.pt"
         openvino_path: "resources/policies/g1/ct3m_0929_best/teleopTask.xml"
         engine_path: "resources/policies/g1/ct3m_0929_best/teleopTask.engine"
-        # num_obs define by json file
+        num_obs: 0 # num_obs define by json file
         num_actions: 29
         num_output_additional: 90
-         # num_hidden define by json file
+        num_hidden: 0 # num_hidden define by json file
 
         # custom task cfg
         self_obs_scale_heading: 0.5
