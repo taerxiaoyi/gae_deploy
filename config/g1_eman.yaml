@@ -29,6 +29,7 @@ log_name: g1_eman
 xml_variants:
     box: resources/robots/g1/scene_29dof.xml
     dex3: resources/robots/g1/scene_29dof_dex3.xml
+    inspire_dfx: resources/robots/g1_inspire_hand/scene_29dof_inspire_hand.xml
 gamepad_type: unitree
 task_registers:
     - task: MocapTask
@@ -50,9 +51,10 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        override_yaml_path: "resources/policies/g1/0310_g1/teleopTask.yaml"
-        policy_path: "resources/policies/g1/0310_g1/teleopTask.pt"
-        engine_path: "resources/policies/g1/0310_g1/teleopTask.engine"
+        override_yaml_path: "resources/policies/g1/0325n_g1/teleopTask.yaml"
+        openvino_path: "resources/policies/g1/0325n_g1/teleopTask.xml"
+        policy_path: "resources/policies/g1/0325n_g1/teleopTask.pt"
+        engine_path: "resources/policies/g1/0325n_g1/teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 29
         num_output_additional: 90
@@ -60,4 +62,4 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/g1/0310_g1/teleopTask.json"
+        json_path: "resources/policies/g1/0325n_g1/teleopTask.json"

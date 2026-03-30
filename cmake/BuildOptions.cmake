@@ -17,6 +17,10 @@ set(USE_MUJOCO OFF)
 set(USE_BODYPOSE OFF)
 set(USE_WEBCTRL OFF)
 
+# test case related
+set(USE_HANDTEST OFF)
+set(USE_LOWSTATETEST OFF)
+
 # ENCRYPTION switch
 option(ENCRYPTION "Enable Encryption build mode" OFF)
 if(ENCRYPTION)
@@ -70,6 +74,24 @@ if(OPENVINO)
     set(USE_OPENVINO ON)
 else()
     color_message(STATUS yellow "[INFO] OPENVINO build mode disabled (enable with -DOPENVINO=ON)")
+endif()
+
+# HANDTEST switch
+option(HANDTEST "Enable HANDTEST case mode" OFF)
+if(HANDTEST)
+    color_message(STATUS cyan "[INFO] HANDTEST case build mode enabled")
+    set(USE_HANDTEST ON)
+else()
+    color_message(STATUS yellow "[INFO] HANDTEST case build mode disabled (enable with -DHANDTEST=ON)")
+endif()
+
+# LOWSTATETEST switch
+option(LOWSTATETEST "Enable LOWSTATETEST case build mode" OFF)
+if(LOWSTATETEST)
+    color_message(STATUS cyan "[INFO] LOWSTATETEST case build mode enabled")
+    set(USE_LOWSTATETEST ON)
+else()
+    color_message(STATUS yellow "[INFO] LOWSTATETEST case build mode disabled (enable with -DLOWSTATETEST=ON)")
 endif()
 
 ##################### Auto Scan Func #####################

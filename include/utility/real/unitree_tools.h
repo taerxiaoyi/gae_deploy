@@ -17,8 +17,13 @@
 #include <unitree/idl/hg/HandCmd_.hpp>
 #include <unitree/idl/hg/HandState_.hpp>
 
+// inspire hands
+#include <unitree/idl/go2/MotorCmds_.hpp>
+#include <unitree/idl/go2/MotorStates_.hpp>
+
 using namespace unitree::robot;
 using namespace unitree_hg::msg::dds_;
+using namespace unitree_go::msg::dds_;
 
 #define MOTOR_MAX 7
 #define SENSOR_MAX 9

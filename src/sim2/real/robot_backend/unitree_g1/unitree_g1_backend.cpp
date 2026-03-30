@@ -42,10 +42,8 @@ void UnitreeG1Backend::initRobotIO(){
     FRC_ERROR("[UnitreeG1Backend.initRobotIO] Invalid msg_type" << cfg_->msg_type);
     throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
   }
-
-  if(cfg_->hands_type == "dex3"){
-    initDex3Hands();
-  }
+  
+  initHands();
 }
 
 void UnitreeG1Backend::initHgChannels(){
@@ -66,6 +64,11 @@ void UnitreeG1Backend::initHgChannels(){
   );
 }
 
+void UnitreeG1Backend::initHands() {
+  if (cfg_->hands_type == "dex3") initDex3Hands();
+  if (cfg_->hands_type == "inspire_dfx") initSpireHands();
+}
+
 void UnitreeG1Backend::initDex3Hands(){
   const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.left_cmd_topic);
@@ -81,6 +84,14 @@ void UnitreeG1Backend::initDex3Hands(){
   rightHand_state_.motor_state().resize(MOTOR_MAX);
   rightHand_state_.press_sensor_state().resize(SENSOR_MAX);
   rightHand_cmd_.motor_cmd().resize(MOTOR_MAX);
+}
+
+void UnitreeG1Backend::initSpireHands(){
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+  inspireHandcmd_publisher_ = std::make_unique<ChannelPublisher<MotorCmds_>>(hand_cfg.left_cmd_topic);
+  inspireHandcmd_publisher_->InitChannel();
+
+  inspireHand_cmd_.cmds().resize(hand_cfg.hands_num);
 }
 
 void UnitreeG1Backend::LowStateHgHandler(const void *message) {
@@ -138,8 +149,7 @@ void UnitreeG1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
   sendCmd(low_cmd_);
-
-  if (cfg_->hands_type == "dex3") sendHandCmd(action.hands);
+  sendHandCmd(action.hands);
 }
 
 void UnitreeG1Backend::sendCmd(LowCmd_& cmd) {
@@ -161,6 +171,11 @@ void UnitreeG1Backend::sendCmd(LowCmd_& cmd) {
 }
 
 void UnitreeG1Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) {
+  if (cfg_->hands_type == "dex3") sendDex3HandCmd(hands);
+  if (cfg_->hands_type == "inspire_dfx") sendInspireHandCmd(hands);
+}
+
+void UnitreeG1Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& hands) {
   const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   Eigen::VectorXf lefthand_pos  = hands.joint_pos.segment(0, hand_cfg.left_hand_num_dof);
   Eigen::VectorXf righthand_pos = hands.joint_pos.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
@@ -200,6 +215,18 @@ void UnitreeG1Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) 
 
   leftHandcmd_publisher_->Write(leftHand_cmd_);
   rightHandcmd_publisher_->Write(rightHand_cmd_);
+}
+
+void UnitreeG1Backend::sendInspireHandCmd(const CustomTypes::RobotBackendHands& hands) {
+  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+  Eigen::VectorXf lefthand_pos  = hands.joint_pos.segment(0, hand_cfg.left_hand_num_dof);
+  Eigen::VectorXf righthand_pos = hands.joint_pos.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+  
+  for (int i = 0; i < hand_cfg.hands_num / 2; ++i) {
+    inspireHand_cmd_.cmds()[i].q()   = tools::clip(righthand_pos[i], inspire_minLimits_right[i], inspire_maxLimits_right[i]);
+    inspireHand_cmd_.cmds()[i + hand_cfg.left_hand_num_dof].q() = tools::clip(lefthand_pos[i], inspire_minLimits_left[i], inspire_maxLimits_left[i]);
+  }
+  inspireHandcmd_publisher_->Write(inspireHand_cmd_);
 }
 
 // for check real robot status
@@ -278,16 +305,21 @@ void UnitreeG1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
 // hands related
 void UnitreeG1Backend::initHandsChannel(){
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
-  if(cfg_->hands_type == "dex3"){
-    initDex3Hands();
-    initHandStateChannels();
-  }
+
+  initHands();
+  initHandStateChannels();
 }
 
 void UnitreeG1Backend::initHandStateChannels(){
   raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
   raw_hands_state_buffer_.SetData(raw_hand_state_);
-  
+
+  if (cfg_->hands_type == "dex3") initDex3HandStateChannels();
+  if (cfg_->hands_type == "inspire_dfx") initInspireHandStateChannels();
+}
+
+void initInspireHandStateChannels();
+void UnitreeG1Backend::initDex3HandStateChannels(){
   leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(cfg_->getHandsConfig(cfg_->hands_type).left_state_topic);
   leftHandstate_subscriber_->InitChannel(
     [this](const void *message) {
@@ -299,6 +331,15 @@ void UnitreeG1Backend::initHandStateChannels(){
   rightHandstate_subscriber_->InitChannel(
     [this](const void *message) {
       this->rightHandStateHandler(message);
+    }, 1
+  );
+}
+
+void UnitreeG1Backend::initInspireHandStateChannels(){
+  inspireHandstate_subscriber_ = std::make_unique<ChannelSubscriber<MotorStates_>>(cfg_->getHandsConfig(cfg_->hands_type).left_state_topic);
+  inspireHandstate_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->inspireHandStateHandler(message);
     }, 1
   );
 }
@@ -319,41 +360,60 @@ void UnitreeG1Backend::rightHandStateHandler(const void *message) {
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
 
+void UnitreeG1Backend::inspireHandStateHandler(const void *message) {
+  const MotorStates_& msg = *(const MotorStates_ *)message;
+  int hands_num = cfg_->getHandsConfig(cfg_->hands_type).hands_num;
+  for (int i = 0; i < hands_num; ++i) {
+    int mapped_i = (i < hands_num / 2) ? (i + hands_num / 2) : (i - hands_num / 2); // swap left and right hand
+    raw_hand_state_.hand_pos[i] = msg.states()[mapped_i].q();
+  }
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
 void UnitreeG1Backend::getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
-  min_left  = minLimits_left;
-  max_left  = maxLimits_left;
-  min_right = minLimits_right;
-  max_right = maxLimits_right;
+  if (cfg_->hands_type == "dex3"){
+    min_left  = minLimits_left;
+    max_left  = maxLimits_left;
+    min_right = minLimits_right;
+    max_right = maxLimits_right;
+  }else if (cfg_->hands_type == "inspire_dfx") {
+    min_left  = inspire_minLimits_left;
+    max_left  = inspire_maxLimits_left;
+    min_right = inspire_minLimits_right;
+    max_right = inspire_maxLimits_right;
+  }
 }
 
 void UnitreeG1Backend::stopHandsMotors(){
-  for (int i = 0; i < MOTOR_MAX; ++i) {
-    // Left hand
-    {
-      RIS_Mode ris_mode(i, 0x01, 0x01);
-      uint8_t motor_mode = ris_mode.modeToUint8();
-      leftHand_cmd_.motor_cmd()[i].mode(motor_mode);
-      leftHand_cmd_.motor_cmd()[i].q(0);
-      leftHand_cmd_.motor_cmd()[i].dq(0);
-      leftHand_cmd_.motor_cmd()[i].kp(0);
-      leftHand_cmd_.motor_cmd()[i].kd(0);
-      leftHand_cmd_.motor_cmd()[i].tau(0);
+  if (cfg_->hands_type == "dex3"){
+    for (int i = 0; i < MOTOR_MAX; ++i) {
+      // Left hand
+      {
+        RIS_Mode ris_mode(i, 0x01, 0x01);
+        uint8_t motor_mode = ris_mode.modeToUint8();
+        leftHand_cmd_.motor_cmd()[i].mode(motor_mode);
+        leftHand_cmd_.motor_cmd()[i].q(0);
+        leftHand_cmd_.motor_cmd()[i].dq(0);
+        leftHand_cmd_.motor_cmd()[i].kp(0);
+        leftHand_cmd_.motor_cmd()[i].kd(0);
+        leftHand_cmd_.motor_cmd()[i].tau(0);
+      }
+
+      // Right hand
+      {
+        RIS_Mode ris_mode(i, 0x01, 0x01);
+        uint8_t motor_mode = ris_mode.modeToUint8();
+        rightHand_cmd_.motor_cmd()[i].mode(motor_mode);
+        rightHand_cmd_.motor_cmd()[i].q(0);
+        rightHand_cmd_.motor_cmd()[i].dq(0);
+        rightHand_cmd_.motor_cmd()[i].kp(0);
+        rightHand_cmd_.motor_cmd()[i].kd(0);
+        rightHand_cmd_.motor_cmd()[i].tau(0);
+      }
     }
 
-    // Right hand
-    {
-      RIS_Mode ris_mode(i, 0x01, 0x01);
-      uint8_t motor_mode = ris_mode.modeToUint8();
-      rightHand_cmd_.motor_cmd()[i].mode(motor_mode);
-      rightHand_cmd_.motor_cmd()[i].q(0);
-      rightHand_cmd_.motor_cmd()[i].dq(0);
-      rightHand_cmd_.motor_cmd()[i].kp(0);
-      rightHand_cmd_.motor_cmd()[i].kd(0);
-      rightHand_cmd_.motor_cmd()[i].tau(0);
-    }
+    leftHandcmd_publisher_->Write(leftHand_cmd_);
+    rightHandcmd_publisher_->Write(rightHand_cmd_);
+    usleep(1000000); 
   }
-
-  leftHandcmd_publisher_->Write(leftHand_cmd_);
-  rightHandcmd_publisher_->Write(rightHand_cmd_);
-  usleep(1000000); 
 }
