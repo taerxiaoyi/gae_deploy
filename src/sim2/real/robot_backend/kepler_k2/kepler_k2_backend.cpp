@@ -137,8 +137,6 @@ void KeplerK2Backend::sendAction(const CustomTypes::RobotBackendAction& action) 
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
   sendCmd(low_cmd_);
-
-  if (cfg_->hands_type == "dex3") sendHandCmd(action.hands);
 }
 
 void KeplerK2Backend::sendCmd(LowCmd_& cmd) {

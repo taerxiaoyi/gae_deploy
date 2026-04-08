@@ -14,6 +14,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
         FRC_ERROR("[MocapTask.Const] MocapTask requires MocapTaskCfg");
         throw std::runtime_error("MocapTask requires MocapTaskCfg");
     }
+    DBG_INFO("[MocapTask.Const] MocapTask version: " << mocap_cfg_->version_);
     // 1. get track_keypoints index
     const auto& body_names  = mocap_cfg_->BODY_NAMES;
     const auto& track_names = mocap_cfg_->track_keypoints_names;
@@ -162,6 +163,17 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 }
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
+   if(mocap_cfg_->version_ == 1){
+        resolveTaskObservationV1(raw_obs);
+    } else if(mocap_cfg_->version_ == 2){
+        resolveTaskObservationV2(raw_obs);
+    } else {
+        FRC_ERROR("[MocapTask.resolveTaskObservation] Unsupported MocapTask version: " << mocap_cfg_->version_);
+        throw std::runtime_error("Unsupported MocapTask version: " + std::to_string(mocap_cfg_->version_));
+   }
+}
+
+void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) {
     // 1. Length of self observation 
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93);
 
@@ -219,7 +231,7 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
-            "[MocapTask.resolveTaskObservation] Observation dimension mismatch! "
+            "[MocapTask.resolveTaskObservationV1] Observation dimension mismatch! "
             "Expected=" + std::to_string(expected_len) +
             ", Actual=" + std::to_string(actual_len) +
             " | self_obs=" + std::to_string(self_obs_len) +
@@ -236,11 +248,49 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     observation.tail(mask_.size()) = mask_;
 }
 
+void MocapTask::resolveTaskObservationV2(const CustomTypes::RobotData& raw_obs) {
+    // 1. Length of self observation 
+    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93);
+
+    // 2. Receive mocap message from subscriber
+    auto msg = mocap_receiver_->subscribe();
+
+    // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
+    Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
+    // 4. Map msg.wxyz (length = 15*4) into a 15x4 matrix
+    Eigen::Map<const Eigen::Matrix<float, 15, 4, Eigen::RowMajor>> wxyz(msg.wxyz);
+
+    static const int idx[11] = {0, 2, 3, 6, 7, 9, 10, 11, 12, 13, 14};
+
+    Eigen::Matrix<float, 11, 7, Eigen::RowMajor> keypoints_matrix;
+
+    for (int i = 0; i < 11; ++i) {
+        keypoints_matrix.row(i).head<3>() = xyz.row(idx[i]);
+        keypoints_matrix.row(i).tail<4>() = wxyz.row(idx[i]);
+    }
+
+    Eigen::VectorXf keypoints = Eigen::Map<Eigen::VectorXf>(keypoints_matrix.data(), keypoints_matrix.size());
+
+    // 9. Dimension consistency check 
+    const int expected_len = observation.size();
+    const int actual_len = self_obs_len + keypoints.size();
+
+    if (expected_len != actual_len) {
+        throw std::runtime_error(
+            "[MocapTask.resolveTaskObservationV2] Observation dimension mismatch! "
+            "Expected=" + std::to_string(expected_len) +
+            ", Actual=" + std::to_string(actual_len) +
+            " | self_obs=" + std::to_string(self_obs_len) +
+            ", keypoints=" + std::to_string(keypoints.size()));
+    }
+
+    // 10. Concatenate results into the observation vector 
+    observation.tail(keypoints.size()) = keypoints;
+}
+
 CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData){
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
-    if(handsDim > 0){
-        getHandsAction(robotAction);
-    }
+    // if(handsDim > 0) getHandsAction(robotAction);
     return robotAction;
 }
 
@@ -260,3 +310,4 @@ void MocapTask::reset(bool mocap_quat_init) {
     // BaseTask::reset(mocap_quat_init_);
     flags_.setZero(); // reset flags
 }
+

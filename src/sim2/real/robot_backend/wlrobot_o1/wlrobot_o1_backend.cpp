@@ -110,8 +110,7 @@ void WlrobotO1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
   sendCmd(low_cmd_);
-
-  if (cfg_->hands_type == "wuji") sendHandCmd(action.hands);
+  // if (cfg_->hands_type == "wuji") sendHandCmd(action.hands);
 }
 
 void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {

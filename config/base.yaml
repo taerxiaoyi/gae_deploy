@@ -95,8 +95,6 @@ hands:
     #     right_lowcmd_topic: rt/brainco/right/cmd
     #     right_lowstate_topic: rt/brainco/right/state
     
-
-        
 actor_joint_names: [
     'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 
     'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint', 
@@ -121,6 +119,7 @@ env_joint_names: [
 # custom
 simulation_dt: 0.00125
 control_decimation: 16
+hands_control_hz: 500.0
 print_interval: 300
 domain_id: 0
 mocap_domain_id: 1

@@ -41,7 +41,7 @@ public:
     YAML::Node getBodyPartsDofNode() const;
 
     int num_actions, control_decimation, print_interval;
-    float simulation_dt, policy_dt, root_height;
+    float simulation_dt, policy_dt, root_height, hands_control_hz;
     Eigen::VectorXf kP, kD, default_angles, crouch_angles;
     std::string robot_name, hands_type;
 

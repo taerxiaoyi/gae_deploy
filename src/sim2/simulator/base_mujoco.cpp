@@ -16,14 +16,22 @@ void BaseMujoco::loadXMLFile(std::string xml_path){
   FRC_INFO("[BaseMujoco.loadXMLFile] Load xml file: " << xml_path.c_str());
   mj_data_ = mj_makeData(mj_model_);
 
-  std::ostringstream oss;
-  for (int i = 0; i < mj_model_->nq; ++i) oss << mj_data_->qpos[i] << " ";
-  FRC_INFO("[BaseMujoco.loadXMLFile] Initial qpos from XML: " <<oss.str());
+  std::ostringstream qpos_oss;
+  for (int i = 0; i < mj_model_->nq; ++i) {
+    qpos_oss << mj_data_->qpos[i];
+    if (i != mj_model_->nq - 1) qpos_oss << ", ";
+  }
 
-  DBG_INFO("[BaseMujoco.loadXMLFile] Total nq = " << mj_model_->nq);
-  DBG_INFO("[BaseMujoco.loadXMLFile] Total nv = " << mj_model_->nv);
-  DBG_INFO("[BaseMujoco.loadXMLFile] Total njnt = " << mj_model_->njnt);
-  DBG_INFO("[BaseMujoco.loadXMLFile] Total actuator = " << mj_model_->nu);
+  std::ostringstream oss;
+  oss << "[BaseMujoco.loadXMLFile] "
+    << "XML=" << xml_path
+    << " | nq=" << mj_model_->nq
+    << " nv=" << mj_model_->nv
+    << " njnt=" << mj_model_->njnt
+    << " nu=" << mj_model_->nu
+    << " | qpos=[" << qpos_oss.str() << "]";
+
+  DBG_INFO(oss.str());
 }
 
 void BaseMujoco::setSimulationTimestep(double sim_dt) {

@@ -51,19 +51,15 @@ private:
     
     // dex3 hands related
     HandCmd_ leftHand_cmd_;
-    HandState_ leftHand_state_;
     std::unique_ptr<ChannelPublisher<HandCmd_>> leftHandcmd_publisher_;             // publisher
     std::unique_ptr<ChannelSubscriber<HandState_>> leftHandstate_subscriber_;       // subscriber
     
     HandCmd_ rightHand_cmd_;
-    HandState_ rightHand_state_;
     std::unique_ptr<ChannelPublisher<HandCmd_>> rightHandcmd_publisher_;              // publisher
     std::unique_ptr<ChannelSubscriber<HandState_>> rightHandstate_subscriber_;        // subscriber
 
     // inspire hands related
     MotorCmds_ inspireHand_cmd_;
-    MotorStates_ inspireHand_state_;
-
     std::unique_ptr<ChannelPublisher<MotorCmds_>> inspireHandcmd_publisher_;             // publisher
     std::unique_ptr<ChannelSubscriber<MotorStates_>> inspireHandstate_subscriber_;       // subscriber
 

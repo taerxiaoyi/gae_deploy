@@ -97,6 +97,7 @@ public:
     }
 
     void printHandState() {
+        robot_backend_->getRawHandState(robot_backend_raw_hand_state_);
         FRC_INFO("========== Hand State ==========");
         std::ostringstream oss;
         oss << "Hand Pos: ";
@@ -117,46 +118,40 @@ public:
         FRC_INFO("[HandManipulation.gripHand] gripHand...");
     }
 
-    void rotateMotors()
-    {   
-        static int count = 1;
-        static int dir = 1;
+    void rotateMotors(){
+        static auto start_time = std::chrono::steady_clock::now();
+
+        auto now = std::chrono::steady_clock::now();
+        float t = std::chrono::duration<float>(now - start_time).count();
+
+        float freq = 0.5f;
+        float omega = 2.0f * M_PI * freq;
 
         const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
         int L = hand_cfg.left_hand_num_dof;
         int R = hand_cfg.right_hand_num_dof;
 
-        // left and right limits
-        const float* Lmin = this->Lmin;
-        const float* Lmax = this->Lmax;
-        const float* Rmin = this->Rmin;
-        const float* Rmax = this->Rmax;
-
-        // left hand
+        // left
         for (int i = 0; i < L; i++) {
             float range = Lmax[i] - Lmin[i];
             float mid   = (Lmax[i] + Lmin[i]) * 0.5f;
             float amp   = range * 0.5f;
-            float q     = mid + amp * sin(count / 20000.0 * M_PI);
-            robot_backend_hands_.joint_pos[i] = q;
+
+            robot_backend_hands_.joint_pos[i] = mid + amp * sin(omega * t);
         }
 
-        // right hand
+        // right
         for (int i = 0; i < R; i++) {
             float range = Rmax[i] - Rmin[i];
             float mid   = (Rmax[i] + Rmin[i]) * 0.5f;
             float amp   = range * 0.5f;
-            float q     = mid + amp * sin(count / 20000.0 * M_PI);
-            robot_backend_hands_.joint_pos[L + i] = q;
+
+            robot_backend_hands_.joint_pos[L + i] = mid + amp * sin(omega * t);
         }
 
-        // update count
-        count += dir;
-        if (count >= 10000)  dir = -1;
-        if (count <= -10000) dir = 1;
         robot_backend_->sendHandCmd(robot_backend_hands_);
-        FRC_INFO("[HandManipulation.rotateMotors] rotateMotors...");
     }
+
 
     void stopMotors() {
         robot_backend_->stopHandsMotors();
@@ -178,7 +173,6 @@ public:
         };
         for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i + 1];
         robot_backend_->sendHandCmd(robot_backend_hands_);
-        FRC_INFO("[HandManipulation.mocapMotors] Exec Mocap commands!");
     }
 
 private:
@@ -244,8 +238,9 @@ int main(int argc, char** argv) {
         HandManipulation manipulate(config);
         std::thread inputThread(userInputThread);
         State lastState = INIT; 
+
+        RateLimiter rate(config->hands_control_hz, "hands control loop");
         while (true) {
-            RateLimiter rate(50.0, "hand manipulation");
             State state;
             {
                 std::lock_guard<std::mutex> lock(stateMutex);
@@ -266,7 +261,8 @@ int main(int argc, char** argv) {
             bool first_mocap_connection = false;
             switch (state) {
                 case INIT:
-                    FRC_INFO("Initializing... Waiting for Commands");
+                    static int init_cnt = 0;
+                    if(++init_cnt % 200 == 0) FRC_INFO("Initializing... Waiting for Commands");
                     break;
                 case ROTATE:
                     manipulate.rotateMotors();
@@ -288,7 +284,6 @@ int main(int argc, char** argv) {
                     inputThread.join();  
                     break;
             }
-            
             rate.wait();
         }
     } catch (const std::exception& e) {

@@ -77,12 +77,7 @@ void UnitreeG1Backend::initDex3Hands(){
   rightHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.right_cmd_topic);
   rightHandcmd_publisher_->InitChannel();
 
-  leftHand_state_.motor_state().resize(MOTOR_MAX);
-  leftHand_state_.press_sensor_state().resize(SENSOR_MAX);
   leftHand_cmd_.motor_cmd().resize(MOTOR_MAX);
-
-  rightHand_state_.motor_state().resize(MOTOR_MAX);
-  rightHand_state_.press_sensor_state().resize(SENSOR_MAX);
   rightHand_cmd_.motor_cmd().resize(MOTOR_MAX);
 }
 
@@ -149,7 +144,6 @@ void UnitreeG1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
   sendCmd(low_cmd_);
-  sendHandCmd(action.hands);
 }
 
 void UnitreeG1Backend::sendCmd(LowCmd_& cmd) {
@@ -318,7 +312,6 @@ void UnitreeG1Backend::initHandStateChannels(){
   if (cfg_->hands_type == "inspire_dfx") initInspireHandStateChannels();
 }
 
-void initInspireHandStateChannels();
 void UnitreeG1Backend::initDex3HandStateChannels(){
   leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(cfg_->getHandsConfig(cfg_->hands_type).left_state_topic);
   leftHandstate_subscriber_->InitChannel(
@@ -376,7 +369,7 @@ void UnitreeG1Backend::getAllHandLimits(const float*& min_left, const float*& ma
     max_left  = maxLimits_left;
     min_right = minLimits_right;
     max_right = maxLimits_right;
-  }else if (cfg_->hands_type == "inspire_dfx") {
+  } else if (cfg_->hands_type == "inspire_dfx") {
     min_left  = inspire_minLimits_left;
     max_left  = inspire_maxLimits_left;
     min_right = inspire_minLimits_right;

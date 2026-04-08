@@ -67,12 +67,32 @@ public:
         int keypoints = 90;
         int rootwrist = 12;
         int rootankle = 12;
+        
+        // --- version ---
+        if(j.contains("version")) {
+            version_ = j["version"].get<int>();
+            DBG_INFO("[MocapTaskCfg.load_from_json] version found in JSON: " << version_);
+        } else {
+            DBG_INFO("[MocapTaskCfg.load_from_json] version not found in JSON, default to 1");
+            version_ = 1;
+        }
 
         // --- calc ---
-        num_obs_    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + rootankle + mask_shape;
-        num_hidden_ = 21 + 25 * keypoints + 25 * rootwrist + 25 * rootankle +
-                     (self_obs_T - 1) * self_obs_dim +
-                     (task_obs_T - 1) * task_obs_dim;
+        if(version_ == 1){
+            num_obs_    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + rootankle + mask_shape;
+            num_hidden_ = 21 + 25 * keypoints + 25 * rootwrist + 25 * rootankle +
+                        (self_obs_T - 1) * self_obs_dim +
+                        (task_obs_T - 1) * task_obs_dim;
+        } else if(version_ == 2){
+            keypoints   = 11 * 7;
+            num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
+            num_hidden_ = 21 + 25 * keypoints +
+                          self_obs_T * self_obs_dim +
+                          task_obs_T * task_obs_dim;
+        } else {
+            FRC_ERROR("[MocapTaskCfg.load_from_json] Unsupported version: " << version_);
+            throw std::runtime_error("Unsupported version in MocapTaskCfg");
+        }
     }
 
 public:
@@ -81,6 +101,7 @@ public:
     int num_samples             = 1 + 8;                                          // 1 current + 8 next
     float sample_timestep_inv   = 30.0f;
     float self_obs_scale_heading_;
+    int version_                = 1;                                               
 
 private:
     std::string json_path_;
@@ -99,9 +120,10 @@ public:
 #ifdef USE_WEBCTRL    
     void resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) override;
 #endif    
-
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
+    void resolveTaskObservationV1(const CustomTypes::RobotData& robotData);
+    void resolveTaskObservationV2(const CustomTypes::RobotData& robotData);
     void reset(bool mocap_quat_init = true) override;
     CustomTypes::Action getHandsAction(CustomTypes::Action& robotAction);
     void resolveMocaUECMD();
