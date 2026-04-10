@@ -167,12 +167,12 @@ public:
         }
 
         auto msg = mocap_subscriber_->subscribeHand();
-        if (!msg.enable) {
-            FRC_INFO("[HandManipulation.mocapMotors] Skip Mocap commands!");
-            return;
-        };
-        for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i + 1];
+        if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
         robot_backend_->sendHandCmd(robot_backend_hands_);
+        std::ostringstream oss;
+        oss << "Mocap hand pos: ";
+        for (float v : robot_backend_hands_.joint_pos) oss << v << " ";
+        FRC_INFO(oss.str());
     }
 
 private:

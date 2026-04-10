@@ -263,8 +263,7 @@ void Sim2RealEnv::handsControlLoop(){
 
   while (isRunning()) {
     auto msg = mocap_subscriber_->subscribeHand();
-    if (!msg.enable) continue;
-    for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i + 1];
+    if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
     robot_backend_->sendHandCmd(robot_backend_hands_);
     handsControlTimer.wait();
   }
