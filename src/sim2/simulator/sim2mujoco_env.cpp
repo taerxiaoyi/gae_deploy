@@ -63,19 +63,41 @@ bool Sim2MujocoEnv::isRunning() const {
 }
 
 void Sim2MujocoEnv::applyAction(const jointCMD& cmd) {
-  memcpy(pTarget.data(),   cmd.data.position, sizeof(float) * actuatorDim_);
-  memcpy(vTarget.data(),   cmd.data.velocity, sizeof(float) * actuatorDim_);
-  memcpy(fullPGain.data(), cmd.data.kp, sizeof(float) * actuatorDim_);
-  memcpy(fullDGain.data(), cmd.data.kd, sizeof(float) * actuatorDim_);
+  BaseEnv::parseCMDData(cmd, false);
+
+  Eigen::VectorXf hands_copy;
+  {
+    std::lock_guard<std::mutex> lock(hands_mutex_);
+    hands_copy = handsPTarget;
+  }
+  // using new handsPTarget
+  Eigen::VectorXf extended = tools::concatJointAndHand(jointPTarget, hands_copy, jointDim_, handsDim_);
+  pTarget = tools::resolveCompatibilityConcat(extended, joint_concat_index_);
 }
 
 void Sim2MujocoEnv::step() {
   BaseEnv::runControlLoop();
 }
 
+void Sim2MujocoEnv::handsControlLoop(){
+  RateLimiter handsControlTimer(cfg_->hands_control_hz, "hands control loop");
+  DBG_INFO("[Sim2MujocoEnv.handsControlLoop] Hands control loop started with frequency: " << cfg_->hands_control_hz << " Hz");
+  
+  mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(30.0f, 9, cfg_);
+  while (isRunning()) {
+    auto msg = mocap_subscriber_->subscribeHand();
+    if (msg.enable) {
+      std::lock_guard<std::mutex> lock(hands_mutex_);
+      for (int i = 0; i < handsDim_; ++i) handsPTarget[i] = msg.joints[i];
+    }
+    handsControlTimer.wait();
+  }
+}
+
 void Sim2MujocoEnv::run() {
   BaseMujoco::launchViewer();
   step_thread_ = std::thread(&Sim2MujocoEnv::step, this);
+  if(handsDim_ > 0) hands_thread_ = std::thread(&Sim2MujocoEnv::handsControlLoop, this);
   
   RateLimiter renderTimer(1.0 / control_dt_, "mujoco render loop", false);
   while (isRunning()) {
@@ -106,9 +128,8 @@ bool Sim2MujocoEnv::moveToDefaultPos() {
   Eigen::VectorXf target_joint_pos = cfg_->default_angles;
 
   if (handsDim_ > 0) {
-    Eigen::VectorXf hand_vec = Eigen::VectorXf::Zero(handsDim_);
-    Eigen::VectorXf extended(target_joint_pos.size() + hand_vec.size());
-    extended << target_joint_pos, hand_vec;
+    Eigen::VectorXf hand_pos = Eigen::VectorXf::Zero(handsDim_);
+    Eigen::VectorXf extended = tools::concatJointAndHand(target_joint_pos, hand_pos, jointDim_, handsDim_);
     target_joint_pos = extended;
   }
 
@@ -145,8 +166,7 @@ void Sim2MujocoEnv::setHeadless(bool headless) {
 
 void Sim2MujocoEnv::stop() {
   running_ = false;
-  if (step_thread_.joinable()) {
-    step_thread_.join(); 
-  }
+  if (step_thread_.joinable()) step_thread_.join(); 
+  if (hands_thread_.joinable()) hands_thread_.join();
 }
 

@@ -82,18 +82,18 @@ public:
     {   
         robot_backend_raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
         robot_backend_hands_          = CustomTypes::RobotBackendHands(handsDim_);
-        robot_backend_                = RobotBackendRegistry::instance().create(robotName_, cfg_, "eth0", hands_type_);
+        robot_backend_                = RobotBackendRegistry::instance().create(cfg_, "eth0");
         robot_backend_->initHandsChannel();
         robot_backend_->getAllHandLimits(Lmin, Lmax, Rmin, Rmax);
         initHandPD();
     }
 
     void initHandPD(){
-        const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-        robot_backend_hands_.kp.segment(0, hand_cfg.left_hand_num_dof) = hand_cfg.kp_left;
-        robot_backend_hands_.kp.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof) = hand_cfg.kp_right;
-        robot_backend_hands_.kd.segment(0, hand_cfg.left_hand_num_dof) = hand_cfg.kd_left;
-        robot_backend_hands_.kd.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof) = hand_cfg.kd_right;
+        BaseEnvAttribute::initAttribute();
+        robot_backend_hands_.kp.segment(0, left_hand_num_dof_) = leftHandPGain;
+        robot_backend_hands_.kp.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandPGain;
+        robot_backend_hands_.kd.segment(0, left_hand_num_dof_) = leftHandDGain;
+        robot_backend_hands_.kd.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandDGain;
     }
 
     void printHandState() {
@@ -107,12 +107,11 @@ public:
     }
 
     void gripHand(){
-        const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-        for (int i = 0; i < hand_cfg.left_hand_num_dof; i++){
+        for (int i = 0; i < left_hand_num_dof_; i++){
             robot_backend_hands_.joint_pos[i] = (Lmin[i] + Lmax[i]) / 2.0f;
         }
-        for (int i = 0; i < hand_cfg.right_hand_num_dof; i++){
-            robot_backend_hands_.joint_pos[hand_cfg.left_hand_num_dof + i] = (Rmin[i] + Rmax[i]) / 2.0f;
+        for (int i = 0; i < right_hand_num_dof_; i++){
+            robot_backend_hands_.joint_pos[left_hand_num_dof_ + i] = (Rmin[i] + Rmax[i]) / 2.0f;
         }
         robot_backend_->sendHandCmd(robot_backend_hands_);
         FRC_INFO("[HandManipulation.gripHand] gripHand...");
@@ -127,9 +126,8 @@ public:
         float freq = 0.5f;
         float omega = 2.0f * M_PI * freq;
 
-        const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-        int L = hand_cfg.left_hand_num_dof;
-        int R = hand_cfg.right_hand_num_dof;
+        int L = left_hand_num_dof_;
+        int R = right_hand_num_dof_;
 
         // left
         for (int i = 0; i < L; i++) {

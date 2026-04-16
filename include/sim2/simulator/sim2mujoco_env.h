@@ -22,7 +22,9 @@ public:
   
   bool isRunning() const override; 
   void applyAction(const jointCMD& cmd) override;  
-
+  void handsControlLoop();
+  
 private:
   std::thread step_thread_;
+  std::mutex hands_mutex_;
 };

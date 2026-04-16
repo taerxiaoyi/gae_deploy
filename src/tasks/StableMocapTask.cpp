@@ -148,21 +148,16 @@ void StableMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_o
     int shift_len = flags_.size() + 1; // N flags + 1 heading
 
     // 2. shift existing observation backwards by shift_len
-    for (int i = observation.size() - 1; i >= shift_len; --i) {
-        observation(i) = observation(i - shift_len);
-    }
+    for (int i = observation.size() - 1; i >= shift_len; --i) observation(i) = observation(i - shift_len);
 
     // 3. insert flags
-    for (int j = 0; j < flags_.size(); ++j) {
-        observation(j) = flags_(j);
-    }
+    for (int i = 0; i < flags_.size(); ++i) observation(i) = flags_(i);
 
     // 4. insert heading after flags
     observation(flags_.size()) = scaled_heading;
 
     // 5. append root_rot
     observation.segment(flags_.size() + 1 + 93, raw_obs.root_rot.size()) = raw_obs.root_rot;
-
 }
 
 void StableMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {

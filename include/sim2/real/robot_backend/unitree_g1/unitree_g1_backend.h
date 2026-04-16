@@ -10,12 +10,10 @@ public:
                      const std::string& hands_type);
     void initChannel() override;
     void shutdownMotionService();
-    void initRobotIO();
-    void initHgChannels();
+    void initHgChannels() override;
     void initHgLowstateChannels() override; // robot sync
-    void initHands();
-    void initDex3Hands();
-    void initSpireHands();
+    void initDex3HandsCMDChannel() override;
+    void initSpireHandsCMDChannel() override;
     void LowStateHgHandler(const void *message);
 
     void sendCmd(LowCmd_& cmd);
@@ -31,13 +29,11 @@ public:
 
     // hands related
     void initHandsChannel() override;
-    void initHandStateChannels();
-    void initDex3HandStateChannels();
-    void initInspireHandStateChannels();
-    void leftHandStateHandler(const void *message);
-    void rightHandStateHandler(const void *message);
+    void initDex3HandStateChannel() override;
+    void initInspireHandStateChannel() override;
+    void dex3LeftHandStateHandler(const void *message);
+    void dex3RightHandStateHandler(const void *message);
     void inspireHandStateHandler(const void *message);
-    void getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const override;
     void stopHandsMotors() override;
     
 private:

@@ -35,12 +35,8 @@ void BaseMujoco::loadXMLFile(std::string xml_path){
 }
 
 void BaseMujoco::setSimulationTimestep(double sim_dt) {
-  if (sim_dt <= 0.0) {
-    throw std::invalid_argument("[BaseMujoco.setSimulationTimestep] sim_dt must be > 0");
-  }
-  if (mj_model_) {
-    mj_model_->opt.timestep = sim_dt;
-  }
+  if (sim_dt <= 0.0) throw std::invalid_argument("[BaseMujoco.setSimulationTimestep] sim_dt must be > 0");
+  if (mj_model_)  mj_model_->opt.timestep = sim_dt;
   FRC_INFO("[BaseMujoco.setSimulationTimestep] Simulation timestep set to " << sim_dt << " s");
 }
 
@@ -119,15 +115,11 @@ void BaseMujoco::setZeroGravity() {
 }
 
 void BaseMujoco::disableConstraints(){
-  if(mj_model_){
-    mj_model_->opt.disableflags |= mjDSBL_CONSTRAINT;
-  }
+  if(mj_model_) mj_model_->opt.disableflags |= mjDSBL_CONSTRAINT;
 }
 
 void BaseMujoco::disableContacts(){
-  if(mj_model_){
-    mj_model_->opt.disableflags |= mjDSBL_CONTACT;
-  }
+  if(mj_model_) mj_model_->opt.disableflags |= mjDSBL_CONTACT;
 }
 
 void BaseMujoco::renderFrame(){

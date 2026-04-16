@@ -51,10 +51,10 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        override_yaml_path: "resources/policies/g1/0408_g12/teleopTask.yaml"
-        openvino_path: "resources/policies/g1/0408_g12/teleopTask.xml"
-        policy_path: "resources/policies/g1/0408_g12/teleopTask.pt"
-        engine_path: "resources/policies/g1/0408_g12/teleopTask.engine"
+        override_yaml_path: "resources/policies/g1/0310_g1n/teleopTask.yaml"
+        openvino_path: "resources/policies/g1/0310_g1n/teleopTask.xml"
+        policy_path: "resources/policies/g1/0310_g1n/teleopTask.pt"
+        engine_path: "resources/policies/g1/0310_g1n/teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 29
         num_output_additional: 90
@@ -62,4 +62,4 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/g1/0408_g12/teleopTask.json"
+        json_path: "resources/policies/g1/0310_g1n/teleopTask.json"

@@ -15,7 +15,6 @@ public:
           BaseEnvAttribute(cfg)
     {
         initWorld();
-        initState();
         initPublisher();
     }
 
@@ -23,20 +22,13 @@ public:
         BaseMujoco::loadXMLFile(cfg_->getXMLPath(hands_type_));
         BaseMujoco::setSimulationTimestep(simulation_dt_);
         
-        BaseEnvAttribute::computeModelDimensions();
-        BaseEnvAttribute::loadHandsConfig();
-        BaseEnvAttribute::printConfingInfo();
-    }
-
-    void initState() {
-        BaseEnvAttribute::setZeroState();
-        BaseEnvAttribute::setPDGain();
+        BaseEnvAttribute::initAttribute();
     }
 
     void initPublisher() {
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(robotName_, cfg_, "eth0", hands_type_);
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, "eth0");
         robot_backend_->initSimulateChannel();
     }
 

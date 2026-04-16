@@ -19,27 +19,19 @@ public:
           net_interface_(net)
     {   
         initWorld();
-        initState();
         robot_backend_->waitForLowState();
     }
 
     void initWorld() {
-        const std::string& xml_path = cfg_->getXMLPath(cfg_->hands_type);
-        BaseEnvAttribute::computeModelDimensions();
-        BaseEnvAttribute::loadHandsConfig();
-        BaseEnvAttribute::printConfingInfo();
-
+        const std::string& xml_path = cfg_->getXMLPath(hands_type_);
+        BaseEnvAttribute::initAttribute();
+        
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(robotName_, cfg_, net_interface_, hands_type_);
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, net_interface_);
         robot_backend_->initHgLowstateChannels();
     }
     
-    void initState() {
-        BaseEnvAttribute::setZeroState();
-        BaseEnvAttribute::setPDGain();
-    }
-
     void computeAndApplyActuation() {
         if(!robot_backend_->getRawState(robot_backend_raw_state_)) return;
 
@@ -63,9 +55,8 @@ public:
         Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, handsJointVel, jointDim_, handsDim_);
 
         if (handsDim_ > 0) { // reorder hands position
-            const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-            gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, hand_cfg.joint_concat_index);
-            gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, hand_cfg.joint_concat_index);
+            gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, joint_concat_index_);
+            gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, joint_concat_index_);
         } else {
             gc_.tail(actuatorDim_) = full_position;
             gv_.tail(actuatorDim_) = full_velocity;

@@ -17,7 +17,7 @@ void Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
   robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-  robot_backend_           = RobotBackendRegistry::instance().create(robotName_, cfg_, net_interface_, hands_type_);
+  robot_backend_           = RobotBackendRegistry::instance().create(cfg_, net_interface_);
   robot_backend_->initChannel();
 }
 
@@ -43,9 +43,8 @@ void Sim2RealEnv::updateRobotState() {
   Eigen::VectorXf full_velocity = tools::concatJointAndHand(robot_backend_raw_state_.joint_vel, hands_vel, jointDim_, handsDim_);
 
   if (handsDim_ > 0) { // reorder hands position
-    const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-    gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, hand_cfg.joint_concat_index);
-    gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, hand_cfg.joint_concat_index);
+    gc_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_position, joint_concat_index_);
+    gv_.tail(actuatorDim_) = tools::resolveCompatibilityConcat(full_velocity, joint_concat_index_);
   } else {
     gc_.tail(actuatorDim_) = full_position;
     gv_.tail(actuatorDim_) = full_velocity;
@@ -90,6 +89,7 @@ bool Sim2RealEnv::zeroTorqueState() {
     if(!isRunning()) return false;
 
     robot_backend_->sendAction(robot_backend_action_);
+    robot_backend_->sendHandCmd(robot_backend_action_.hands);
     zeroTorqueStateTimer.wait();
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
@@ -124,6 +124,7 @@ bool Sim2RealEnv::moveToDefaultPos() {
       robot_backend_action_.hands.torque.setZero();
     }
     robot_backend_->sendAction(robot_backend_action_);
+    robot_backend_->sendHandCmd(robot_backend_action_.hands);
     moveToDefaultPosTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
@@ -156,6 +157,7 @@ bool Sim2RealEnv::defaultPosState() {
       robot_backend_action_.hands.kd = handsDGain;
     }
     robot_backend_->sendAction(robot_backend_action_);
+    robot_backend_->sendHandCmd(robot_backend_action_.hands);
     BaseEnv::warmUpOnce();
     defaultPosStateTimer.wait();
   }
@@ -194,19 +196,7 @@ bool Sim2RealEnv::isRunning() const {
 
 void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   updateRobotState();
-  // resolveCompatibilitySplit
-  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-  Eigen::VectorXf position_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.position, actuatorDim_);
-  auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(position_vec, hand_cfg.joint_split_index);
-
-  Eigen::VectorXf vel_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.velocity, actuatorDim_);
-  auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(vel_vec, hand_cfg.joint_split_index);
-
-  Eigen::VectorXf kp_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.kp, actuatorDim_);
-  auto [joint_kp, hands_joint_kp] = tools::resolveCompatibilitySplit(kp_vec, hand_cfg.joint_split_index);
-
-  Eigen::VectorXf kd_vec = Eigen::Map<const Eigen::VectorXf>(cmd.data.kd, actuatorDim_);
-  auto [joint_kd, hands_joint_kd] = tools::resolveCompatibilitySplit(kd_vec, hand_cfg.joint_split_index);
+  BaseEnv::parseCMDData(cmd, false);
 
   // blend variable
   static bool in_blending = true;
@@ -216,10 +206,10 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
     double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - blend_start).count();
     double alpha = std::min(1.0, elapsed / blend_duration);
 
-    robot_backend_action_.joint_pos = (1.0 - alpha) * cfg_->default_angles + alpha * joint_pos;
-    robot_backend_action_.joint_vel = alpha * joint_vel;
-    robot_backend_action_.kp        = joint_kp;
-    robot_backend_action_.kd        = joint_kd;
+    robot_backend_action_.joint_pos = (1.0 - alpha) * cfg_->default_angles + alpha * jointPTarget;
+    robot_backend_action_.joint_vel = alpha * jointVTarget;
+    robot_backend_action_.kp        = jointPGain;
+    robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
 
     if (alpha >= 1.0) {
@@ -227,23 +217,15 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
       DBG_INFO("[Sim2RealEnv.applyAction] Blending finished, policy fully in control.");
     }
   } else { // blend end
-    robot_backend_action_.joint_pos = joint_pos;
-    robot_backend_action_.joint_vel = joint_vel;
-    robot_backend_action_.kp        = joint_kp;
-    robot_backend_action_.kd        = joint_kd;
+    robot_backend_action_.joint_pos = jointPTarget;
+    robot_backend_action_.joint_vel = jointVTarget;
+    robot_backend_action_.kp        = jointPGain;
+    robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
-  }
-
-  if (handsDim_ > 0) {
-    robot_backend_action_.hands.joint_pos = hands_joint_pos;
-    robot_backend_action_.hands.joint_vel = hands_joint_vel;
-    robot_backend_action_.hands.kp        = hands_joint_kp;
-    robot_backend_action_.hands.kd        = hands_joint_kd;
-    robot_backend_action_.hands.torque.setZero();
   }
   robot_backend_->sendAction(robot_backend_action_);
 
-  // get keypoints
+  // publish keypoints
   Eigen::VectorXf visualization = state_machine_->getTaskVisualization();
   robot_backend_->publishKeypoints(visualization);
 }
@@ -253,11 +235,10 @@ void Sim2RealEnv::handsControlLoop(){
   DBG_INFO("[Sim2RealEnv.handsControlLoop] Hands control loop started with frequency: " << cfg_->hands_control_hz << " Hz");
   
   robot_backend_hands_ = CustomTypes::RobotBackendHands(handsDim_);
-  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-  robot_backend_hands_.kp.segment(0, hand_cfg.left_hand_num_dof) = hand_cfg.kp_left;
-  robot_backend_hands_.kp.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof) = hand_cfg.kp_right;
-  robot_backend_hands_.kd.segment(0, hand_cfg.left_hand_num_dof) = hand_cfg.kd_left;
-  robot_backend_hands_.kd.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof) = hand_cfg.kd_right;
+  robot_backend_hands_.kp.segment(0, left_hand_num_dof_) = leftHandPGain;
+  robot_backend_hands_.kp.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandPGain;
+  robot_backend_hands_.kd.segment(0, left_hand_num_dof_) = leftHandDGain;
+  robot_backend_hands_.kd.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandDGain;
 
   mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(30.0f, 9, cfg_);
 
@@ -313,6 +294,7 @@ void Sim2RealEnv::moveToCrouch() {
       robot_backend_action_.hands.torque.setZero();
     }
     robot_backend_->sendAction(robot_backend_action_);
+    robot_backend_->sendHandCmd(robot_backend_action_.hands);
     moveToCrouchTimer.wait();
   }
   // TODO

@@ -16,7 +16,7 @@ public:
         listener_->setGamepadType(cfg_->gamepad_type);
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(robotName_, cfg_, "eth0", hands_type_);
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, "eth0");
         robot_backend_->initHgLowstateChannels();
         robot_backend_->setUserInputPtr(listener_);
         robot_backend_->waitForLowState();
@@ -73,7 +73,6 @@ public:
     }
 
 private:
-    
     bool running_ = true;
     std::shared_ptr<Listener> listener_ = nullptr;
     std::unique_ptr<BaseRobotBackend> robot_backend_;

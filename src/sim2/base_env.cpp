@@ -8,19 +8,11 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
      jointCMDBufferPtr_(state_machine->getJointCMDBufferPtr()),
      robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
 {
-
+    
 }
 
 void BaseEnv::initWorld() {
-    BaseEnvAttribute::computeModelDimensions();
-    BaseEnvAttribute::loadHandsConfig();
-    BaseEnvAttribute::printConfingInfo();
-    initState();
-}
-
-void BaseEnv::initState() {
-    BaseEnvAttribute::setZeroState();
-    BaseEnvAttribute::setPDGain();
+    BaseEnvAttribute::initAttribute();
 }
 
 void BaseEnv::warmUpOnce() {
@@ -74,5 +66,26 @@ void BaseEnv::runControlLoop() {
             applyAction(cmd);  // 委托子类执行
         }
         controlTimer.wait();
+    }
+}
+
+void BaseEnv::parseCMDData(const jointCMD& cmd, bool getHandsData){
+    memcpy(pTarget.data(),   cmd.data.position, sizeof(float) * actuatorDim_);
+    memcpy(vTarget.data(),   cmd.data.velocity, sizeof(float) * actuatorDim_);
+    memcpy(fullPGain.data(), cmd.data.kp, sizeof(float) * actuatorDim_);
+    memcpy(fullDGain.data(), cmd.data.kd, sizeof(float) * actuatorDim_);
+
+    // resolveCompatibilitySplit
+    if (getHandsData){
+        std::tie(jointPTarget, handsPTarget)    = tools::resolveCompatibilitySplit(pTarget, joint_split_index_);
+        std::tie(jointVTarget, handsVTarget)    = tools::resolveCompatibilitySplit(vTarget, joint_split_index_);
+        std::tie(jointPGain, handsPGain)        = tools::resolveCompatibilitySplit(fullPGain, joint_split_index_);
+        std::tie(jointDGain, handsDGain)        = tools::resolveCompatibilitySplit(fullDGain, joint_split_index_);
+    } else {
+        Eigen::VectorXf tmpHandsPTarget, tmpHandsVTarget, tmpHandsPGain, tmpHandsDGain;
+        std::tie(jointPTarget, tmpHandsPTarget)    = tools::resolveCompatibilitySplit(pTarget, joint_split_index_);
+        std::tie(jointVTarget, tmpHandsVTarget)    = tools::resolveCompatibilitySplit(vTarget, joint_split_index_);
+        std::tie(jointPGain, tmpHandsPGain)        = tools::resolveCompatibilitySplit(fullPGain, joint_split_index_);
+        std::tie(jointDGain, tmpHandsDGain)        = tools::resolveCompatibilitySplit(fullDGain, joint_split_index_);
     }
 }

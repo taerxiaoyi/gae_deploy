@@ -10,10 +10,9 @@ public:
                      const std::string& hands_type);
     void initChannel() override;
     void shutdownMotionService();
-    void initRobotIO();
-    void initHgChannels();
+    void initHgChannels() override;
     void initHgLowstateChannels() override;
-    void initWujiHands();
+    void initWujiHandsCMDChannel() override;
     void LowStateHgHandler(const void *message);
 
     void sendCmd(LowCmd_& cmd);
@@ -27,10 +26,9 @@ public:
     
     // hands related
     void initHandsChannel() override;
-    void initHandStateChannels();
-    void leftHandStateHandler(const void *message);
-    void rightHandStateHandler(const void *message);
-    void getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const override;
+    void initWujiStateChannel() override;
+    void wujiLeftHandStateHandler(const void *message);
+    void wujiRightHandStateHandler(const void *message);
     
 private:
     uint8_t mode_machine_;

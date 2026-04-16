@@ -8,6 +8,7 @@
 #include "state_machine/StateMachine.h"
 #include "types/system_defined.h"
 #include "sim2/base_env_attribute.h"
+#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 
 class BaseEnv : public BaseEnvAttribute{
 public:
@@ -16,7 +17,6 @@ public:
          
   virtual ~BaseEnv() = default;
   virtual void initWorld();
-  void initState();
   virtual void stop() { running_ = false;}  
   virtual void setHeadless(bool) {}
   virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}
@@ -27,6 +27,7 @@ public:
   virtual bool defaultPosState() { return true; }
 
   virtual void applyAction(const jointCMD& cmd) = 0;  // 子类实现控制信号的应用（sim/real）
+  void parseCMDData(const jointCMD& cmd, bool getHandsData = false);
   virtual bool isRunning() const { return running_; } 
   void warmUpOnce(); 
   void runControlLoop(); // 公共控制主循环（供子类调用）
@@ -47,4 +48,8 @@ protected:
   int run_count = 0;
   double run_sum_us = 0;
   double run_sum_sq_us = 0;
+
+  // hands logic
+  std::thread hands_thread_;
+  std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
 };

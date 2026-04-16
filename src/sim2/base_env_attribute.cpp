@@ -10,7 +10,16 @@ BaseEnvAttribute::BaseEnvAttribute(std::shared_ptr<const BaseRobotConfig> cfg)
       control_dt_(cfg->getPolicyDt()),
       simulation_dt_(cfg->simulation_dt)
 {
-    
+  loadHandsConfig();
+}
+
+void BaseEnvAttribute::initAttribute(){
+  computeModelDimensions();
+
+  // init state
+  setZeroState();
+  setPDGain();
+  printConfingInfo();
 }
 
 void BaseEnvAttribute::computeModelDimensions(){
@@ -20,7 +29,8 @@ void BaseEnvAttribute::computeModelDimensions(){
 }
 
 void BaseEnvAttribute::loadHandsConfig(){
-  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+  hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+
   left_hand_num_dof_   = hand_cfg.left_hand_num_dof;
   right_hand_num_dof_  = hand_cfg.right_hand_num_dof;
   joint_concat_index_  = hand_cfg.joint_concat_index;
@@ -38,17 +48,18 @@ void BaseEnvAttribute::printConfingInfo(){
 
 void BaseEnvAttribute::setZeroState(){
   gc_.setZero(gcDim_); gv_.setZero(gvDim_);    
-  pTarget.setZero(actuatorDim_); vTarget.setZero(actuatorDim_);  
+  pTarget.setZero(actuatorDim_); vTarget.setZero(actuatorDim_); 
+  fullPGain.setZero(actuatorDim_); fullDGain.setZero(actuatorDim_);
+  jointPTarget.setZero(jointDim_); jointVTarget.setZero(jointDim_);
   jointPGain.setZero(jointDim_); jointDGain.setZero(jointDim_); 
+  handsPTarget.setZero(handsDim_); handsVTarget.setZero(handsDim_);
+  handsPGain.setZero(handsDim_); handsDGain.setZero(handsDim_);
   leftHandPGain.setZero(left_hand_num_dof_); leftHandDGain.setZero(left_hand_num_dof_);
   rightHandPGain.setZero(right_hand_num_dof_); rightHandDGain.setZero(right_hand_num_dof_);
-  handsPGain.setZero(handsDim_); handsDGain.setZero(handsDim_);
-  fullPGain.setZero(actuatorDim_); fullDGain.setZero(actuatorDim_);
   tauCmd.setZero(actuatorDim_); 
 }
 
 void BaseEnvAttribute::setPDGain(){
-  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
   // PGain
   jointPGain      = cfg_->kP;
   leftHandPGain   = hand_cfg.kp_left;

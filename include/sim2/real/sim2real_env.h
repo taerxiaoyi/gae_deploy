@@ -1,7 +1,6 @@
 // ===== include/sim2/real/g1_sim2real_env.h =====
 #pragma once
 #include "sim2/base_env.h"
-#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 #ifdef USE_WEBCTRL
 #include "client/msg/WebCmdsMsg.h"
@@ -24,16 +23,13 @@ public:
   bool moveToDefaultPos() override;
   bool defaultPosState() override;
   void run() override;
-  void handsControlLoop();
   void moveToCrouch();
 
   bool isRunning() const override; 
   void applyAction(const jointCMD& cmd) override;  
-
+  void handsControlLoop();
+  
 private:
-  std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
-  bool mocap_inited_ = false;  
-  std::thread hands_thread_;
   std::string net_interface_;
   mutable bool is_crouch = false;
   std::unique_ptr<BaseRobotBackend> robot_backend_;

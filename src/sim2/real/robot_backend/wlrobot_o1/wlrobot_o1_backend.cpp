@@ -4,39 +4,23 @@
 WlrobotO1Backend::WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
                                    const std::string& net_interface,
                                    const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface)
-{
+    : BaseRobotBackend(cfg, net_interface) {
 
 }
 
-void WlrobotO1Backend::initChannel()
-{
+void WlrobotO1Backend::initChannel() {
   BaseRobotBackend::initChannel();
-  DBG_INFO("[WlrobotO1Backend.initChannel] net_interface: " << net_interface_);
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
   shutdownMotionService();
-  initRobotIO();
+  BaseRobotBackend::initRobotIO();
   wlrobot_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);  
 }
 
-void WlrobotO1Backend::shutdownMotionService(){
+void WlrobotO1Backend::shutdownMotionService() {
  
 }
 
-void WlrobotO1Backend::initRobotIO(){
-  if(cfg_->msg_type == "hg"){
-    initHgChannels();
-  } else {
-    FRC_ERROR("[WlrobotO1Backend.initChannel] Invalid msg_type" << cfg_->msg_type);
-    throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
-  }
-
-  if(cfg_->hands_type == "wuji"){
-    initWujiHands();
-  }
-}
-
-void WlrobotO1Backend::initHgChannels(){
+void WlrobotO1Backend::initHgChannels() {
   mode_pr_ = Mode::PR;
   mode_machine_ = 0;
 
@@ -53,8 +37,7 @@ void WlrobotO1Backend::initHgChannels(){
   );
 }
 
-void WlrobotO1Backend::initWujiHands(){
-  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
+void WlrobotO1Backend::initWujiHandsCMDChannel() {
   leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.left_cmd_topic);
   leftHandcmd_publisher_->InitChannel();
 
@@ -75,9 +58,7 @@ void WlrobotO1Backend::LowStateHgHandler(const void *message) {
   }
   
   // update gamepad
-  if (listenerPtr_) {
-    listenerPtr_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
-  }
+  if (listenerPtr_) listenerPtr_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
   
   CustomTypes::RobotBackendRawState raw_state;
   raw_state =  CustomTypes::RobotBackendRawState(jointDim_);
@@ -110,7 +91,7 @@ void WlrobotO1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
   sendCmd(low_cmd_);
-  // if (cfg_->hands_type == "wuji") sendHandCmd(action.hands);
+  // if (hands_type_ == "wuji") sendHandCmd(action.hands);
 }
 
 void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
@@ -131,27 +112,19 @@ void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
 }
 
 void WlrobotO1Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) {
-  const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-  Eigen::VectorXf lefthand_pos  = hands.joint_pos.segment(0, hand_cfg.left_hand_num_dof);
-  Eigen::VectorXf righthand_pos = hands.joint_pos.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
-  Eigen::VectorXf lefthand_vel  = hands.joint_vel.segment(0, hand_cfg.left_hand_num_dof);
-  Eigen::VectorXf righthand_vel = hands.joint_vel.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
+  BaseRobotBackend::parseHandsCMD(hands);
 
-  Eigen::VectorXf leftHandPGain  = hands.kp.segment(0, hand_cfg.left_hand_num_dof);
-  Eigen::VectorXf rightHandPGain = hands.kp.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
-  Eigen::VectorXf leftHandDGain  = hands.kd.segment(0, hand_cfg.left_hand_num_dof);
-  Eigen::VectorXf rightHandDGain = hands.kd.segment(hand_cfg.left_hand_num_dof, hand_cfg.right_hand_num_dof);
-
-  for (int i = 0; i < MOTOR_MAX; ++i) {
-    leftHand_cmd_.q().at(i)  = tools::clip(lefthand_pos[i], minLimits_left[i], maxLimits_left[i]);
-    rightHand_cmd_.q().at(i) = tools::clip(righthand_pos[i], minLimits_right[i], maxLimits_right[i]);
+  for (int i = 0; i < handsDim_ / 2; ++i) {
+    leftHand_cmd_.q().at(i)  = tools::clip(left_hand_pos_[i], minLimits_left[i], maxLimits_left[i]);
+    rightHand_cmd_.q().at(i) = tools::clip(right_hand_pos_[i], minLimits_right[i], maxLimits_right[i]);
   }
+  
   leftHandcmd_publisher_->Write(leftHand_cmd_);
   rightHandcmd_publisher_->Write(rightHand_cmd_);
 }
 
 // for check real robot status
-void WlrobotO1Backend::initHgLowstateChannels(){
+void WlrobotO1Backend::initHgLowstateChannels() {
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
   // create subscriber
   lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
@@ -163,7 +136,7 @@ void WlrobotO1Backend::initHgLowstateChannels(){
 }
 
 // for simulate robot
-void WlrobotO1Backend::initSimulateChannel(){
+void WlrobotO1Backend::initSimulateChannel() {
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
   raw_action_buffer_.SetData(CustomTypes::RobotBackendAction(jointDim_, handsDim_));
   lowstate_publisher_ = std::make_unique<ChannelPublisher<LowState_>>(cfg_->lowstate_topic);
@@ -217,52 +190,41 @@ void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
 }
 
 // hands related
-void WlrobotO1Backend::initHandsChannel(){
+void WlrobotO1Backend::initHandsChannel() {
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
-  if(cfg_->hands_type == "wuji"){
-    initHandStateChannels();
-    initWujiHands();
-  }
+
+  initHandsCMDChannel();
+  initHandStateChannel();
 }
 
-void WlrobotO1Backend::initHandStateChannels(){
-  raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
-  raw_hands_state_buffer_.SetData(raw_hand_state_);
-  
-  leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(cfg_->getHandsConfig(cfg_->hands_type).left_state_topic);
+void WlrobotO1Backend::initWujiStateChannel() {
+  leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg.left_state_topic);
   leftHandstate_subscriber_->InitChannel(
     [this](const void *message) {
-      this->leftHandStateHandler(message);
+      this->wujiLeftHandStateHandler(message);
     }, 1
   );
   
-  rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(cfg_->getHandsConfig(cfg_->hands_type).right_state_topic);
+  rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg.right_state_topic);
   rightHandstate_subscriber_->InitChannel(
     [this](const void *message) {
-      this->rightHandStateHandler(message);
+      this->wujiRightHandStateHandler(message);
     }, 1
   );
 }
 
-void WlrobotO1Backend::leftHandStateHandler(const void *message) {
+void WlrobotO1Backend::wujiLeftHandStateHandler(const void *message) {
   const HandState_& msg = *(const HandState_ *)message;
-  for (int i = 0; i < cfg_->getHandsConfig(cfg_->hands_type).left_hand_num_dof; ++i) {
+  for (int i = 0; i < left_hand_num_dof_; ++i) {
     raw_hand_state_.hand_pos[i] = msg.q().at(i);
   }
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
 
-void WlrobotO1Backend::rightHandStateHandler(const void *message) {
+void WlrobotO1Backend::wujiRightHandStateHandler(const void *message) {
   const HandState_& msg = *(const HandState_ *)message;
-  for (int i = 0; i < cfg_->getHandsConfig(cfg_->hands_type).right_hand_num_dof; ++i) {
-    raw_hand_state_.hand_pos[i + cfg_->getHandsConfig(cfg_->hands_type).left_hand_num_dof] = msg.q().at(i);
+  for (int i = 0; i < right_hand_num_dof_; ++i) {
+    raw_hand_state_.hand_pos[i + left_hand_num_dof_] = msg.q().at(i);
   }
   raw_hands_state_buffer_.SetData(raw_hand_state_);
-}
-
-void WlrobotO1Backend::getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
-  min_left  = minLimits_left;
-  max_left  = maxLimits_left;
-  min_right = minLimits_right;
-  max_right = maxLimits_right;
 }

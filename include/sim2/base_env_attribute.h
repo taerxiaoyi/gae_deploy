@@ -7,10 +7,10 @@
 class BaseEnvAttribute{
 public:
   BaseEnvAttribute(std::shared_ptr<const BaseRobotConfig> cfg);
+  void initAttribute();
   void computeModelDimensions();
   void loadHandsConfig();
   void printConfingInfo();
-
   void setZeroState();
   void setPDGain();
 
@@ -22,16 +22,18 @@ protected:
   
   Eigen::VectorXf gc_, gv_, joint_torques_;
   Eigen::VectorXf pTarget, vTarget;
+  Eigen::VectorXf fullPGain, fullDGain;
+  Eigen::VectorXf jointPTarget, jointVTarget;
   Eigen::VectorXf jointPGain, jointDGain;
+  Eigen::VectorXf handsPTarget, handsVTarget;
+  Eigen::VectorXf handsPGain, handsDGain;
   Eigen::VectorXf leftHandPGain, leftHandDGain;
   Eigen::VectorXf rightHandPGain, rightHandDGain;
-  Eigen::VectorXf handsPGain, handsDGain;
-  Eigen::VectorXf fullPGain, fullDGain;
   Eigen::VectorXf tauCmd;
 
   // hands related
-  int left_hand_num_dof_;
-  int right_hand_num_dof_;
+  HandConfig hand_cfg;
+  int left_hand_num_dof_, right_hand_num_dof_;
   Eigen::VectorXi joint_concat_index_;
   std::unordered_map<std::string, Eigen::VectorXi> joint_split_index_;
 };

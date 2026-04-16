@@ -17,26 +17,18 @@ public:
           BaseEnvAttribute(cfg)
     {
         initWorld();
-        initState();
         initPublisher();
     }
 
     void initWorld() {
-        const std::string& xml_path =  cfg_->getXMLPath(cfg_->hands_type);
-        BaseEnvAttribute::computeModelDimensions();
-        BaseEnvAttribute::loadHandsConfig();
-        BaseEnvAttribute::printConfingInfo();
-    }
-
-    void initState() {
-        BaseEnvAttribute::setZeroState();
-        BaseEnvAttribute::setPDGain();
+        const std::string& xml_path =  cfg_->getXMLPath(hands_type_);
+        BaseEnvAttribute::initAttribute();
     }
 
     void initPublisher() {
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(robotName_, cfg_, "eth0", hands_type_);
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, "eth0");
         robot_backend_->initSimulateChannel();
     }
 

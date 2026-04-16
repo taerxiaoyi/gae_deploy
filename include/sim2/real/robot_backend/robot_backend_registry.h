@@ -23,11 +23,11 @@ public:
         creators_[name] = fn;
     }
 
-    std::unique_ptr<BaseRobotBackend> create(std::string name,
-                                             std::shared_ptr<const BaseRobotConfig> cfg,
-                                             const std::string& net,
-                                             const std::string& hands)
+    std::unique_ptr<BaseRobotBackend> create(std::shared_ptr<const BaseRobotConfig> cfg,
+                                             const std::string& net)
     {
+        std::string name  = cfg->robot_name;
+        std::string hands = cfg->hands_type;
         normalize(name);
 
         auto it = creators_.find(name);
