@@ -81,7 +81,7 @@ MocapMsgSubscriber::MocapMsgSubscriber(float fps, int length, std::shared_ptr<co
     const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
     if (hand_cfg.hands_num > 0) FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_hands_publisher");
     {
-#if USE_WEBCTRL
+#ifdef USE_WEBCTRL
         if(cfg_->enable_webctrl){
             sleep(1);
             if (first_msg_received_ == false) FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_find_mocap_data");

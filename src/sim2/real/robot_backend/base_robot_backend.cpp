@@ -23,7 +23,7 @@ void BaseRobotBackend::initChannel()
 
 void BaseRobotBackend::waitForLowState() {
   FRC_INFO("[BaseRobotBackend.waitForLowState] predefine:waiting_connect_robot");
-#if USE_WEBCTRL
+#ifdef USE_WEBCTRL
   if(cfg_->enable_webctrl){
     sleep(1);
     if (raw_state_buffer_.GetCopy().tick == 0) {

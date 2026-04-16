@@ -142,7 +142,7 @@ int main(int argc, char** argv) {
       ("d,device", "Device to use: cpu | cuda | gpu | npu", cxxopts::value<std::string>()->default_value("cpu"))
       ("engine", "Inference engine type: libtorch | tensorrt | openvino", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
-#if USE_WEBCTRL
+#ifdef USE_WEBCTRL
       ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"))
 #endif
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
@@ -170,7 +170,7 @@ int main(int argc, char** argv) {
     opts.lang                   = result["lang"].as<std::string>();
     opts.enable_log             = result["log"].as<bool>();
     opts.log_name               = result["log_name"].as<std::string>();
-#if USE_WEBCTRL
+#ifdef USE_WEBCTRL
     opts.enable_webctrl         = result["webctrl"].as<bool>();
 #endif
 
@@ -246,7 +246,7 @@ if (opts.inference_engine_type == "openvino") {
     if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
-#if USE_WEBCTRL
+#ifdef USE_WEBCTRL
     if (opts.enable_webctrl){
       config->mocap_ue5_topic = config->mocap_ue5_web_topic;
       config->enable_webctrl = true;
