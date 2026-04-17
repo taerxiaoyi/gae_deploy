@@ -89,7 +89,7 @@ bool Sim2RealEnv::zeroTorqueState() {
     if(!isRunning()) return false;
 
     robot_backend_->sendAction(robot_backend_action_);
-    robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
     zeroTorqueStateTimer.wait();
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
@@ -124,7 +124,7 @@ bool Sim2RealEnv::moveToDefaultPos() {
       robot_backend_action_.hands.torque.setZero();
     }
     robot_backend_->sendAction(robot_backend_action_);
-    robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
     moveToDefaultPosTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
@@ -157,7 +157,7 @@ bool Sim2RealEnv::defaultPosState() {
       robot_backend_action_.hands.kd = handsDGain;
     }
     robot_backend_->sendAction(robot_backend_action_);
-    robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
     BaseEnv::warmUpOnce();
     defaultPosStateTimer.wait();
   }
@@ -294,7 +294,7 @@ void Sim2RealEnv::moveToCrouch() {
       robot_backend_action_.hands.torque.setZero();
     }
     robot_backend_->sendAction(robot_backend_action_);
-    robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
     moveToCrouchTimer.wait();
   }
   // TODO
