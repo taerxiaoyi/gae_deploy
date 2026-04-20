@@ -178,10 +178,18 @@ bool Sim2RealEnv::isRunning() const {
   }
   
 #ifdef USE_WEBCTRL
-  // emergency stop from webctrl
-  if (listenerPtr_ && ( listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_EStop)){
-    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_EStop) is_crouch = true;
-    FRC_INFO("[Sim2RealEnv.isRunning] predefine:emergency_stop" << run_count << " count");
+  // model stop from webctrl
+  if (listenerPtr_ && ( listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Stop || listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch)){
+    if (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM)
+      FRC_INFO("[Sim2RealEnv.isRunning] predefine:kill_model" << run_count << " count");
+    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Stop){
+      is_zero = true;
+      FRC_INFO("[Sim2RealEnv.isRunning] predefine:zero_stop" << run_count << " count");
+    }
+    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch){
+      is_crouch = true;
+      FRC_INFO("[Sim2RealEnv.isRunning] predefine:crouch_stop" << run_count << " count");
+    }
     return false;
   }
 #endif
@@ -256,6 +264,7 @@ void Sim2RealEnv::run() {
 
   BaseEnv::runControlLoop();
   if (is_crouch == true) moveToCrouch();
+  if (is_zero == true) moveToZero();
 }
 
 void Sim2RealEnv::setUserInputPtr(std::shared_ptr<Listener> listener){
@@ -299,6 +308,36 @@ void Sim2RealEnv::moveToCrouch() {
   }
   // TODO
   FRC_INFO("[Sim2RealEnv.moveToCrouch] Reached crouch position.");
+}
+
+void Sim2RealEnv::moveToZero() {
+  FRC_INFO("[Sim2RealEnv.moveToZero] predefine:moving_zero_position");
+  Timer moveToZeroTimer(control_dt_);
+
+  updateRobotState();
+  const float total_time = 3.0f;
+  int num_step = static_cast<int>(total_time / control_dt_);
+  Eigen::VectorXf init_dof_pos = robot_backend_raw_state_.joint_pos;
+
+  for (int i = 0; i < num_step; ++i) {
+    float alpha = static_cast<float>(i + 1) / num_step;
+    robot_backend_action_.joint_pos = init_dof_pos;
+    robot_backend_action_.joint_vel.setZero();
+    robot_backend_action_.kp            = jointPGain * (1.0f - alpha);
+    robot_backend_action_.kd            = jointDGain * (1.0f - alpha);
+    robot_backend_action_.torque.setZero();
+
+    if (handsDim_ > 0) {
+      robot_backend_action_.hands.joint_pos.setZero();
+      robot_backend_action_.hands.joint_vel.setZero();
+      robot_backend_action_.hands.kp = handsPGain;
+      robot_backend_action_.hands.kd = handsDGain;
+      robot_backend_action_.hands.torque.setZero();
+    }
+    robot_backend_->sendAction(robot_backend_action_);
+    moveToZeroTimer.wait();
+  }
+  FRC_INFO("[Sim2RealEnv.moveToZero] Reached zero position.");
 }
 
 void Sim2RealEnv::stop() {
