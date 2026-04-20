@@ -1,0 +1,93 @@
+include: config/base.yaml
+
+kps: [
+    178.2, 177.3, 113.6, 150.6, 55.6, 55.6, 
+    178.2, 177.3, 113.6, 150.6, 55.6, 55.6, 
+    177.3, 275.7, 
+    177.3, 177.3, 277.8, 44.7, 48.8, 25.4, 25.4,
+    177.3, 177.3, 277.8, 44.7, 48.8, 25.4, 25.4,
+    ]
+kds: [
+    7.1, 7.1, 4.5, 6.0, 2.2, 2.2, 
+    7.1, 7.1, 4.5, 6.0, 2.2, 2.2,  
+    7.1, 11.0,
+    7.1, 7.1, 11.1, 1.8, 2.0, 1.0, 1.0,
+    7.1, 7.1, 11.1, 1.8, 2.0, 1.0, 1.0,
+]
+default_joint_pos: [
+        0.0, 0.0, -0.1, 0.3, -0.2, 0.0, 
+        0.0, 0.0, -0.1, 0.3, -0.2, 0.0,
+        0.0, 0.0,  
+        0.35, 0.18, 0.0, -1.95, 0.0, 0.0, 0.0,
+        0.35, -0.18, 0.0, -1.95, 0.0, 0.0, 0.0
+]
+
+actor_joint_names: [
+    'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint',
+    'left_hip_yaw_joint', 'right_hip_yaw_joint', 'waist_yaw_joint',
+    'left_hip_pitch_joint', 'right_hip_pitch_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint',
+    'left_knee_pitch_joint', 'right_knee_pitch_joint', 'left_shoulder_roll_joint', 'right_shoulder_roll_joint',
+    'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint',
+    'left_ankle_roll_joint', 'right_ankle_roll_joint', 'left_elbow_pitch_joint', 'right_elbow_pitch_joint',
+    'left_elbow_yaw_joint', 'right_elbow_yaw_joint',
+    'left_wrist_pitch_joint', 'right_wrist_pitch_joint',
+    'left_wrist_yaw_joint', 'right_wrist_yaw_joint'
+]
+
+env_joint_names: [
+    'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_hip_pitch_joint', 'left_knee_pitch_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
+    'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_hip_pitch_joint', 'right_knee_pitch_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
+    'waist_roll_joint', 'waist_yaw_joint',
+    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_pitch_joint', 'left_elbow_yaw_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint',
+    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
+]
+
+root_height: 1.2
+body_parts_dof:
+    left_leg_dof: 6
+    right_leg_dof: 6
+    torso_dof: 2
+    left_arm_dof: 7
+    right_arm_dof: 7
+num_actions: 28
+
+# custom
+robot_name: kepler_k2
+log_name: k2_eman
+enable_sim2real_keyboard_control: true
+xml_variants:
+    box: resources/robots/k2/scene_28dof.xml
+    dex3: resources/robots/k2/scene_28dof.xml
+gamepad_type: unitree
+task_registers:
+    - task: MocapTask
+      key: '3'
+
+tasks:
+    BaseTaskCfg:
+        action_clip: 20.0
+        action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25
+                       ]
+        self_obs_scale:
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 0.25
+
+    MocapTaskCfg:
+        override_yaml_path: "resources/policies/k2/0413_k2_gae/teleopTask.yaml"
+        policy_path: "resources/policies/k2/0413_k2_gae/teleopTask.pt"
+        engine_path: "resources/policies/k2/0413_k2_gae/teleopTask.engine"
+        num_obs: 0 # num_obs define by json file
+        num_actions: 28
+        num_output_additional: 90
+        num_hidden: 0 # num_hidden define by json file
+
+        # custom task cfg
+        self_obs_scale_heading: 0.5
+        json_path: "resources/policies/k2/0413_k2_gae/teleopTask.json"

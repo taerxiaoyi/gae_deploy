@@ -9,7 +9,6 @@ public:
                      const std::string& net_interface,
                      const std::string& hands_type);
     void initChannel() override;
-    void shutdownMotionService();
     void initHgChannels() override;
     void initHgLowstateChannels() override; // robot sync
     void initDex3HandsCMDChannel() override;
@@ -17,6 +16,7 @@ public:
 
     void sendCmd(LowCmd_& cmd);
     void sendHandCmd(const CustomTypes::RobotBackendHands& hands) override;
+    void sendDex3HandCmd(const CustomTypes::RobotBackendHands& hands);
     void sendAction(const CustomTypes::RobotBackendAction& action) override;
     
     // for simulate robot

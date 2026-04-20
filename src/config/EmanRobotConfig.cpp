@@ -134,6 +134,14 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     body_pose_topic                 = root_["body_pose_topic"].as<std::string>();
     actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();
     env_joint_names                 = root_["env_joint_names"].as<std::vector<std::string>>();
+    body_names                      = root_["robot"][robot_name]["body_names"].as<std::vector<std::string>>();
+    track_keypoints_names           = root_["robot"][robot_name]["track_keypoints_names"].as<std::vector<std::string>>();
+    left_wrist_names                = root_["robot"][robot_name]["left_wrist_names"].as<std::vector<std::string>>();
+    right_wrist_names               = root_["robot"][robot_name]["right_wrist_names"].as<std::vector<std::string>>();
+    const auto& dst_vec             = root_["robot"][robot_name]["dst_idx"].as<std::vector<int>>();
+    const auto& src_vec             = root_["robot"][robot_name]["src_idx"].as<std::vector<int>>();
+    dst_idx                         = Eigen::Map<const Eigen::VectorXi>(dst_vec.data(), dst_vec.size());
+    src_idx                         = Eigen::Map<const Eigen::VectorXi>(src_vec.data(), src_vec.size());
 
     // construct actor2env map
     actor2env.resize(env_joint_names.size());

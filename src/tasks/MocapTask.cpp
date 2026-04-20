@@ -45,11 +45,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     // 4. used for MocapTask with hands
     // initialize left_wrist_ids_
     std::vector<int> temp_left;
-    for (const auto& name : std::vector<std::string>{
-        "left_wrist_roll_link",
-        "left_wrist_pitch_link",
-        "left_wrist_yaw_link"
-    }) {
+    for (const auto& name : mocap_cfg_->left_wrist_names_) {
         auto it = std::find(body_names.begin(), body_names.end(), name);
         if (it != body_names.end()) {
             temp_left.push_back(static_cast<int>(std::distance(body_names.begin(), it)) - 1);
@@ -61,11 +57,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 
     // initialize right_wrist_ids_
     std::vector<int> temp_right;
-    for (const auto& name : std::vector<std::string>{
-        "right_wrist_roll_link",
-        "right_wrist_pitch_link",
-        "right_wrist_yaw_link"
-    }) {
+    for (const auto& name : mocap_cfg_->right_wrist_names_) {
         auto it = std::find(body_names.begin(), body_names.end(), name);
         if (it != body_names.end()) {
             temp_right.push_back(static_cast<int>(std::distance(body_names.begin(), it)) - 1);
@@ -171,7 +163,7 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 
 void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) {
     // 1. Length of self observation 
-    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93);
+    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + 3 + (mocap_cfg_->body_size - 1) * 3);
 
     // 2. Receive mocap message from subscriber
     auto msg = mocap_receiver_->subscribe();
@@ -181,14 +173,11 @@ void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) 
 
     // 4. Create stickman matrix (30x3), initialized with zeros
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> g1_stickman =
-        Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>::Zero(30, 3);
+        Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>::Zero(mocap_cfg_->body_size, 3);
 
     // 5. Copy selected rows from xyz into g1_stickman
-    std::vector<int> dst_idx = {0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29};
-    std::vector<int> src_idx = {0, 2, 3, 6, 7, 9, 10, 11, 12, 13, 14};
-
-    for (size_t i = 0; i < dst_idx.size(); ++i) {
-        g1_stickman.row(dst_idx[i]) = xyz.row(src_idx[i]);
+    for (size_t i = 0; i < mocap_cfg_->dst_idx.size(); ++i) {
+        g1_stickman.row(mocap_cfg_->dst_idx[i]) = xyz.row(mocap_cfg_->src_idx[i]);
     }
     
     // 6. Flatten g1_stickman (30x3 -> 90) into a vector

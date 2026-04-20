@@ -95,6 +95,121 @@ hands:
     #     right_lowcmd_topic: rt/brainco/right/cmd
     #     right_lowstate_topic: rt/brainco/right/state
     
+robot: 
+    unitree_g1: 
+        body_names: [
+            "pelvis",
+            "left_hip_pitch_link","right_hip_pitch_link","waist_yaw_link",
+            "left_hip_roll_link", "right_hip_roll_link", "waist_roll_link",
+            "left_hip_yaw_link", "right_hip_yaw_link", "torso_link",
+            "left_knee_link", "right_knee_link", "left_shoulder_pitch_link", "right_shoulder_pitch_link",
+            "left_ankle_pitch_link", "right_ankle_pitch_link", "left_shoulder_roll_link", "right_shoulder_roll_link",
+            "left_ankle_roll_link", "right_ankle_roll_link", "left_shoulder_yaw_link", "right_shoulder_yaw_link",
+            "left_elbow_link", "right_elbow_link",
+            "left_wrist_roll_link", "right_wrist_roll_link",
+            "left_wrist_pitch_link", "right_wrist_pitch_link",
+            "left_wrist_yaw_link", "right_wrist_yaw_link"
+        ]
+        track_keypoints_names: [
+            "pelvis",
+            "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
+            "left_shoulder_roll_link", "left_elbow_link","left_wrist_yaw_link", "right_shoulder_roll_link", "right_elbow_link","right_wrist_yaw_link",
+        ]
+        left_wrist_names: [
+            "left_wrist_roll_link",
+            "left_wrist_pitch_link",
+            "left_wrist_yaw_link"
+        ]
+        right_wrist_names: [
+            "right_wrist_roll_link",
+            "right_wrist_pitch_link",
+            "right_wrist_yaw_link"
+        ]
+        dst_idx: [0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29]
+        src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+        
+
+    wlrobot_o1: 
+        body_names: [
+            "pelvis",
+            "left_hip_pitch_link","right_hip_pitch_link","waist_yaw_link",
+            "left_hip_roll_link", "right_hip_roll_link", "waist_roll_link",
+            "left_hip_yaw_link", "right_hip_yaw_link", "torso_link",
+            "left_knee_link", "right_knee_link", "left_shoulder_pitch_link", "right_shoulder_pitch_link",
+            "left_ankle_pitch_link", "right_ankle_pitch_link", "left_shoulder_roll_link", "right_shoulder_roll_link",
+            "left_ankle_roll_link", "right_ankle_roll_link", "left_shoulder_yaw_link", "right_shoulder_yaw_link",
+            "left_elbow_link", "right_elbow_link",
+            "left_wrist_roll_link", "right_wrist_roll_link",
+            "left_wrist_pitch_link", "right_wrist_pitch_link",
+            "left_wrist_yaw_link", "right_wrist_yaw_link"
+        ]
+        track_keypoints_names: [
+            "pelvis",
+            "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
+            "left_shoulder_roll_link", "left_elbow_link","left_wrist_yaw_link", "right_shoulder_roll_link", "right_elbow_link","right_wrist_yaw_link",
+        ]
+        left_wrist_names: [
+            "left_wrist_roll_link",
+            "left_wrist_pitch_link",
+            "left_wrist_yaw_link"
+        ]
+        right_wrist_names: [
+            "right_wrist_roll_link",
+            "right_wrist_pitch_link",
+            "right_wrist_yaw_link"
+        ]
+        dst_idx: [0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29]
+        src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+
+    kepler_k2: 
+        body_names: [
+            "pelvis",
+            "left_hip_pitch_link","right_hip_pitch_link","waist_roll_link",
+            "left_hip_roll_link", "right_hip_roll_link", "waist_yaw_link",
+            "left_hip_yaw_link", "right_hip_yaw_link", "left_shoulder_pitch_link", "right_shoulder_pitch_link",
+            "left_knee_link", "right_knee_link", "left_shoulder_roll_link", "right_shoulder_roll_link",
+            "left_ankle_pitch_link", "right_ankle_pitch_link", "left_shoulder_yaw_link", "right_shoulder_yaw_link",
+            "left_ankle_roll_link", "right_ankle_roll_link", "left_elbow_link", "right_elbow_link",
+            "left_wrist_roll_link", "right_wrist_roll_link",
+            "left_wrist_pitch_link", "right_wrist_pitch_link",
+            "left_wrist_yaw_link", "right_wrist_yaw_link"
+        ]
+        track_keypoints_names: [
+            "pelvis",
+            "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
+            "left_shoulder_roll_link", "left_elbow_link","left_wrist_yaw_link", "right_shoulder_roll_link", "right_elbow_link","right_wrist_yaw_link",
+        ]
+        left_wrist_names: [
+            "left_wrist_pitch_link",
+            "left_wrist_yaw_link"
+        ]
+        right_wrist_names: [
+            "right_wrist_pitch_link",
+            "right_wrist_yaw_link"
+        ]
+        dst_idx: [0, 4, 6, 10, 12, 16, 18, 21, 23, 25, 28]
+        src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+
+    engine_pm01: 
+        body_names: [
+            "pelvis",
+            "left_hip_pitch_link","right_hip_pitch_link", "waist_yaw_link",
+            "left_hip_roll_link", "right_hip_roll_link", "left_shoulder_pitch_link", "right_shoulder_pitch_link",
+            "left_hip_yaw_link", "right_hip_yaw_link", "left_shoulder_roll_link", "right_shoulder_roll_link",
+            "left_knee_link", "right_knee_link", "left_shoulder_yaw_link", "right_shoulder_yaw_link",
+            "left_ankle_pitch_link", "right_ankle_pitch_link", "left_elbow_pitch_link", "right_elbow_pitch_link",
+            "left_ankle_roll_link", "right_ankle_roll_link", "left_elbow_yaw_link", "right_elbow_yaw_link"
+        ]
+        track_keypoints_names: [
+            "pelvis",
+            "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
+            "left_shoulder_roll_link", "left_elbow_pitch_link","left_elbow_yaw_link", "right_shoulder_roll_link", "right_elbow_pitch_link","right_elbow_yaw_link",
+        ]
+        left_wrist_names:   []
+        right_wrist_names:  []
+        dst_idx: [0, 4, 6, 10, 12, 15, 17, 18, 20, 22, 23]
+        src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+  
 actor_joint_names: [
     'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 
     'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint', 

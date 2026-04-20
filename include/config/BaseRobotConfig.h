@@ -60,6 +60,9 @@ public:
 #endif
     std::string gamepad_type;
     std::vector<std::string> actor_joint_names, env_joint_names;
+    std::vector<std::string> body_names, track_keypoints_names;
+    std::vector<std::string> left_wrist_names, right_wrist_names;
+    Eigen::VectorXi dst_idx, src_idx;
     std::vector<int> actor2env, env2actor;
     int robot_id, domain_id, mocap_domain_id;
 

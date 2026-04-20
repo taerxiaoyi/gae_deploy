@@ -13,25 +13,8 @@ void KeplerK2Backend::initChannel()
 {
   BaseRobotBackend::initChannel();
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
-  shutdownMotionService();
   BaseRobotBackend::initRobotIO();
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
-}
-
-void KeplerK2Backend::shutdownMotionService(){
-  // try to shutdown motion control-related service
-  msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
-  msc_->SetTimeout(5.0f);
-  msc_->Init();
-  std::string form, name;
-  while (msc_->CheckMode(form, name), !name.empty()) {
-    FRC_INFO("[KeplerK2Backend.shutdownMotionService] predefine:try_deactivate_motion_service");
-    if (msc_->ReleaseMode())
-      FRC_INFO("[KeplerK2Backend.shutdownMotionService] predefine:release_mode_failed");
-    else
-      FRC_INFO("[KeplerK2Backend.shutdownMotionService] predefine:release_mode_success");
-    sleep(5);
-  }
 }
 
 void KeplerK2Backend::initHgChannels(){
@@ -136,6 +119,10 @@ void KeplerK2Backend::sendCmd(LowCmd_& cmd) {
 }
 
 void KeplerK2Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) {
+  if (hands_type_ == "dex3") sendDex3HandCmd(hands);
+}
+
+void KeplerK2Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& hands) {
   BaseRobotBackend::parseHandsCMD(hands);
 
   for (int i = 0; i < handsDim_ / 2; ++i) {

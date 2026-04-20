@@ -9,7 +9,13 @@ using json = nlohmann::json;
 class MocapTaskCfg : public BaseTaskCfg {
 public:
     MocapTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
-    :BaseTaskCfg(cfg, "MocapTaskCfg")
+    :BaseTaskCfg(cfg, "MocapTaskCfg"),
+     BODY_NAMES(cfg->body_names),
+     track_keypoints_names(cfg->track_keypoints_names),
+     left_wrist_names_(cfg->left_wrist_names),
+     right_wrist_names_(cfg->right_wrist_names),
+     dst_idx(cfg->dst_idx.cast<int>()),
+     src_idx(cfg->src_idx.cast<int>())
     {
         if(!task_node_["self_obs_scale_heading"]) {
             FRC_ERROR("[MocapTaskCfg.Const] self_obs_scale_heading is required in YAML config");
@@ -23,26 +29,6 @@ public:
         json_path_ = getPath(task_node_["json_path"].as<std::string>());
         load_from_json(json_path_);
     }
-
-    std::vector<std::string> track_keypoints_names = {
-        "pelvis",
-        "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
-        "left_shoulder_roll_link", "left_elbow_link","left_wrist_yaw_link", "right_shoulder_roll_link", "right_elbow_link","right_wrist_yaw_link",
-    };
-
-    std::vector<std::string> BODY_NAMES = {
-        "pelvis",
-        "left_hip_pitch_link","right_hip_pitch_link","waist_yaw_link",
-        "left_hip_roll_link", "right_hip_roll_link", "waist_roll_link",
-        "left_hip_yaw_link", "right_hip_yaw_link", "torso_link",
-        "left_knee_link", "right_knee_link", "left_shoulder_pitch_link", "right_shoulder_pitch_link",
-        "left_ankle_pitch_link", "right_ankle_pitch_link", "left_shoulder_roll_link", "right_shoulder_roll_link",
-        "left_ankle_roll_link", "right_ankle_roll_link", "left_shoulder_yaw_link", "right_shoulder_yaw_link",
-        "left_elbow_link", "right_elbow_link",
-        "left_wrist_roll_link", "right_wrist_roll_link",
-        "left_wrist_pitch_link", "right_wrist_pitch_link",
-        "left_wrist_yaw_link", "right_wrist_yaw_link"
-    };
 
     void load_from_json(const std::string& path) {
         std::ifstream f(path);
@@ -63,8 +49,9 @@ public:
         int mask_shape   = j["mask"]["shape"][0];
 
         // --- 固定参数 ---
+        body_size = BODY_NAMES.size();
         int root_rot  = 0;
-        int keypoints = 90;
+        int keypoints = body_size * 3;
         int rootwrist = 12;
         int rootankle = 12;
         
@@ -103,6 +90,10 @@ public:
     float self_obs_scale_heading_;
     int version_                = 1;                                               
 
+    size_t body_size;
+    std::vector<std::string> BODY_NAMES, track_keypoints_names;
+    std::vector<std::string> left_wrist_names_, right_wrist_names_;
+    Eigen::VectorXi dst_idx, src_idx;
 private:
     std::string json_path_;
 };

@@ -79,12 +79,14 @@ tasks:
             action: 0.25
 
     CmdTaskCfg:
-        policy_path: "resources/policies/k2/cmd/cmdTask.pt"
-        engine_path: "resources/policies/k2/cmd/cmdTask.engine"
+        override_yaml_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.yaml"
+        policy_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.pt"
+        engine_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.engine"
         num_obs: 93
         num_actions: 28
         num_output_additional: 0
         num_hidden: 630
+        # num_hidden: 1350
         
         # custom task cfg
         cmd_init: [0.0, 0.0, 0.0]
