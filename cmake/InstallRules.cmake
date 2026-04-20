@@ -3,6 +3,7 @@ install(TARGETS
     g1
     publisher_MocapUEMsg
     subscriber_MocapUEMsg
+    publisher_MocapUEHandMsg
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
@@ -11,6 +12,13 @@ if(USE_WEBCTRL)
         switch_model
         subscriber_client
         publisher_client
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
+
+if(USE_MUJOCO)
+    install(TARGETS
+        simulate_robot_mujoco
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
@@ -66,6 +74,20 @@ if (USE_MUJOCO)
         install(
             DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/g1_description/
             DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/g1_description
+        )
+    endif()
+
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/o1_hand)
+        install(
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/o1_hand/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/o1_hand
+        )
+    endif()
+
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/o1_urdf)
+        install(
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/o1_urdf/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/o1_urdf
         )
     endif()
 endif()
