@@ -10,6 +10,7 @@
 #include <sys/wait.h>
 #include <thread>
 #include <chrono>
+#include <yaml-cpp/yaml.h>
 
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
@@ -22,6 +23,7 @@
 #include "client/msg/ModelSwitchMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
+#include "client/msg/ModelListMsg.h"
 
 #include "custom/robot/channel/channel_publisher.hpp"
 #include "custom/robot/channel/channel_subscriber.hpp"
@@ -32,6 +34,8 @@ cxxopts::ParseResult g_result;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<LogGAE> logGAE = nullptr;
 
+std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>> model_list_subscriber_;
+std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelList_Msg>> model_list_publisher_; 
 std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>> model_switch_subscriber_;
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>> model_response_publisher_; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>> fault_code_publisher_; 
@@ -69,7 +73,7 @@ bool update_cyclone_interface() {
         iface = get_eth_iface();
         if (iface.empty()) {
             FRC_ERROR("[switch_model.update_cyclone_interface] predefine:interface_not_found");
-            if (logGAE) logGAE->publisher("[0x600010] Ethernet interface not found, retrying in 2 seconds...", 3);
+            if (logGAE) logGAE->publisher("[60100010] Ethernet interface not found, retrying in 2 seconds...", 3);
             std::this_thread::sleep_for(std::chrono::seconds(2));
         } else {
             FRC_INFO("[switch_model.update_cyclone_interface] Detected Ethernet interface: " << iface);
@@ -83,18 +87,30 @@ bool update_cyclone_interface() {
         exec_path = fs::canonical("/proc/self/exe");
     } catch (const std::exception &e) {
         FRC_ERROR("[switch_model.update_cyclone_interface] predefine:failed_get_program_path" << e.what());
-        if (logGAE) logGAE->publisher("[0x600100] Failed to get program path: " + std::string(e.what()), 3);
+        if (logGAE) logGAE->publisher("[60100100] Failed to get program path: " + std::string(e.what()), 3);
         return false;
     }
 
     fs::path script_dir = exec_path.parent_path();
-    std::string cyclone_file = (script_dir / "../etc/cyclonedds_webctrl.xml").string();
+    fs::path p1 = (script_dir / "../etc/cyclonedds_webctrl.xml").lexically_normal();
+    fs::path p2 = (script_dir / "../setup/etc/cyclonedds_webctrl.xml").lexically_normal();
+    fs::path cyclone_path;
+    if (fs::exists(p1)) { cyclone_path = p1;
+    } else if (fs::exists(p2)) { cyclone_path = p2;
+    } else {
+        FRC_ERROR("[switch_model.update_cyclone_interface] no valid CycloneDDS config found. tried: "
+                << p1 << " and " << p2);
+        if (logGAE) logGAE->publisher(
+            "[60100101] CycloneDDS config not found: " + p1.string() + " or " + p2.string(), 3);
+        return false;
+    }
+    std::string cyclone_file = cyclone_path.string();
 
     // ---------- 3. Open and update CycloneDDS XML ----------
     std::ifstream in(cyclone_file);
     if (!in.is_open()) {
         FRC_ERROR("[switch_model.update_cyclone_interface] predefine:unable_open_CycloneDDS_file" << cyclone_file);
-        if (logGAE) logGAE->publisher("[0x600101] Unable to open CycloneDDS file: " + std::string(cyclone_file), 3);
+        if (logGAE) logGAE->publisher("[60100101] Unable to open CycloneDDS file: " + std::string(cyclone_file), 3);
         return false;
     }
 
@@ -112,7 +128,7 @@ bool update_cyclone_interface() {
     std::ofstream out(cyclone_file);
     if (!out.is_open()) {
         FRC_ERROR("[switch_model.update_cyclone_interface] predefine:unable_write_CycloneDDS_file" << cyclone_file);
-        if (logGAE) logGAE->publisher("[0x600102] Unable to write CycloneDDS file: " + std::string(cyclone_file), 3);
+        if (logGAE) logGAE->publisher("[60100102] Unable to write CycloneDDS file: " + std::string(cyclone_file), 3);
         return false;
     }
 
@@ -129,7 +145,8 @@ bool update_cyclone_interface() {
 }
 
 void ProcessLogLine(std::string& line) {
-    if (line.find("[0x600032]") != std::string::npos || line.find("[0x600033]") != std::string::npos || line.find("[0x600035]") != std::string::npos) {
+    // ========== 1. 杀死程序指令解析 ==========
+    if (line.find("[60100032]") != std::string::npos || line.find("[60100033]") != std::string::npos || line.find("[60100035]") != std::string::npos) {
         kill(-model_pid, SIGKILL);
         int status;
         waitpid(model_pid, &status, 0);
@@ -139,14 +156,14 @@ void ProcessLogLine(std::string& line) {
         model_pid = -1;
     }
 
-    // ========== 1. 计算日志级别 ==========
+    // ========== 2. 计算日志级别 ==========
     int level = 1;
     if (line.find("[HIGHLIGHT") != std::string::npos) level = 4;
     else if (line.find("[CRITICAL") != std::string::npos) { level = 3;
-        std::regex code_regex(R"(\[(0x600[0-9A-Fa-f]{3})\]\s?)");
+        std::regex code_regex(R"(\[(60100[0-9]{3})\]\s?)");
         std::smatch match;
         if (std::regex_search(line, match, code_regex)) {
-            uint32_t code = std::stoul(match[1].str(), nullptr, 16);
+            uint32_t code = std::stoul(match[1].str(), nullptr, 10);
             WR_GAE_FaultCode_Msg fault_code_msg_ = {};
             fault_code_msg_.warnlevel = const_cast<char*>("FAULT");
             fault_code_msg_.code = code;
@@ -155,10 +172,10 @@ void ProcessLogLine(std::string& line) {
         line = std::regex_replace(line, code_regex, "");
     }
     else if (line.find("[ERROR") != std::string::npos) { level = 3;
-        std::regex code_regex(R"(\[(0x600[0-9A-Fa-f]{3})\]\s?)");
+        std::regex code_regex(R"(\[(60100[0-9]{3})\]\s?)");
         std::smatch match;
         if (std::regex_search(line, match, code_regex)) {
-            uint32_t code = std::stoul(match[1].str(), nullptr, 16);
+            uint32_t code = std::stoul(match[1].str(), nullptr, 10);
             WR_GAE_FaultCode_Msg fault_code_msg_ = {};
             fault_code_msg_.warnlevel = const_cast<char*>("FAULT");
             fault_code_msg_.code = code;
@@ -167,10 +184,10 @@ void ProcessLogLine(std::string& line) {
         line = std::regex_replace(line, code_regex, "");
     }
     else if (line.find("[WARN") != std::string::npos) { level = 2;
-        std::regex code_regex(R"(\[(0x600[0-9A-Fa-f]{3})\]\s?)");
+        std::regex code_regex(R"(\[(60100[0-9]{3})\]\s?)");
         std::smatch match;
         if (std::regex_search(line, match, code_regex)) {
-            uint32_t code = std::stoul(match[1].str(), nullptr, 16);
+            uint32_t code = std::stoul(match[1].str(), nullptr, 10);
             WR_GAE_FaultCode_Msg fault_code_msg_ = {};
             fault_code_msg_.warnlevel = const_cast<char*>("WARNING");
             fault_code_msg_.code = code;
@@ -180,12 +197,12 @@ void ProcessLogLine(std::string& line) {
     }
     else if (line.find("[INFO") != std::string::npos) level = 1;
 
-    // ========== 2. 业务消息解析 ==========
+    // ========== 3. 业务消息解析 ==========
     const auto now_ts = static_cast<int32_t>(std::chrono::system_clock::to_time_t(
             std::chrono::system_clock::now()));
-    if (line.find("[0x610010]") != std::string::npos) {
+    if (line.find("[60110010]") != std::string::npos) {
         WR_GAE_Inference_Msg inference_msg;
-        line.erase(line.find("[0x610010]"), 10);
+        line.erase(line.find("[60110010]"), 10);
         std::regex rgx(
             R"(AVG:\s*([0-9.]+)\s*ms\s*\|\s*STDDEV:\s*([0-9.]+)\s*ms)");
         std::smatch match;
@@ -195,51 +212,57 @@ void ProcessLogLine(std::string& line) {
         }
         inference_msg.timestamp = now_ts;
         inference_publisher_->Write(inference_msg);
-    } else if (line.find("[0x610000]") != std::string::npos) {
+    } else if (line.find("[60110000]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x610000]"), 10);
+        line.erase(line.find("[60110000]"), 10);
         msg.cmds = WR_GAE_WebCmds_READY_POSE;
         msg.timestamp = now_ts;
         web_cmds_publisher_->Write(msg);
-    } else if (line.find("[0x610001]") != std::string::npos) {
+    } else if (line.find("[60110001]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x610001]"), 10);
+        line.erase(line.find("[60110001]"), 10);
         msg.cmds = WR_GAE_WebCmds_FOLLOW_START;
         msg.timestamp = now_ts;
         web_cmds_publisher_->Write(msg);
-    } else if (line.find("[0x610002]") != std::string::npos) {
+    } else if (line.find("[60110002]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x610002]"), 10);
+        line.erase(line.find("[60110002]"), 10);
         msg.cmds = WR_GAE_WebCmds_HOLD_POSITION;
         msg.timestamp = now_ts;
         web_cmds_publisher_->Write(msg);
-    } else if (line.find("[0x610003]") != std::string::npos) {
+    } else if (line.find("[60110003]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x610003]"), 10);
+        line.erase(line.find("[60110003]"), 10);
         msg.cmds = WR_GAE_WebCmds_RELEASE_POSITION;
         msg.timestamp = now_ts;
         web_cmds_publisher_->Write(msg);
-    } else if (line.find("[0x610004]") != std::string::npos) {
+    } else if (line.find("[60110004]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[0x610004]"), 10);
+        line.erase(line.find("[60110004]"), 10);
         msg.cmds = WR_GAE_WebCmds_KILL_PROGRAM;
         msg.timestamp = now_ts;
         web_cmds_publisher_->Write(msg);
-    } else if (line.find("[0x610005]") != std::string::npos) {
+    } else if (line.find("[60110005]") != std::string::npos) {
         WR_GAE_SpecCmds_Msg msg;
-        line.erase(line.find("[0x610005]"), 10);
-        msg.cmds = WR_GAE_SpecCmds_EStop;
+        line.erase(line.find("[60110005]"), 10);
+        msg.cmds = WR_GAE_SpecCmds_Stop;
+        msg.timestamp = now_ts;
+        spec_cmds_publisher_->Write(msg);
+    } else if (line.find("[60110006]") != std::string::npos) {
+        WR_GAE_SpecCmds_Msg msg;
+        line.erase(line.find("[60110006]"), 10);
+        msg.cmds = WR_GAE_SpecCmds_Crouch;
         msg.timestamp = now_ts;
         spec_cmds_publisher_->Write(msg);
     }
 
-    // ========== 3. 日志输出 ==========
+    // ========== 4. 日志输出 ==========
     logGAE->publisher(line, level);
     std::cout << line << std::endl;
     line.clear();
 }
 
-void StartProcess() {
+void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     if (isRunning) return;
 
     if (!update_cyclone_interface()) {
@@ -251,11 +274,23 @@ void StartProcess() {
     fs::path exec_path = fs::canonical("/proc/self/exe");
     fs::path script_dir = exec_path.parent_path();
     std::string build_path = script_dir.string();
-    std::string cyclone_file = (script_dir / "../etc/cyclonedds_webctrl.xml").string();
+    
+    fs::path p1 = (script_dir / "../etc/cyclonedds_webctrl.xml").lexically_normal();
+    fs::path p2 = (script_dir / "../setup/etc/cyclonedds_webctrl.xml").lexically_normal();
+    fs::path cyclone_path;
+    if (fs::exists(p1)) { cyclone_path = p1;
+    } else if (fs::exists(p2)) { cyclone_path = p2;
+    } else {
+        FRC_ERROR("[switch_model.update_cyclone_interface] no valid CycloneDDS config found. tried: " << p1 << " and " << p2);
+        if (logGAE) logGAE->publisher("[60100101] CycloneDDS config not found: " + p1.string() + " or " + p2.string(), 3);
+        return;
+    }
+    std::string cyclone_file = cyclone_path.string();
 
     // ======== 从命令行参数读取 ========
     std::string mode        = g_result["mode"].as<std::string>();
-    std::string config_name = g_result["config"].as<std::string>();
+    std::string config_name = name;
+    // std::string config_name = g_result["config"].as<std::string>();
     std::string device      = g_result["device"].as<std::string>();
     std::string net_iface   = g_result["net"].as<std::string>();
     std::string engine      = g_result["engine"].as<std::string>();
@@ -264,6 +299,11 @@ void StartProcess() {
     std::string topic_name  = g_result["topic_name"].as<std::string>();
     std::string lang        = g_result["lang"].as<std::string>();
     bool enable_webctrl     = g_result["webctrl"].as<bool>();
+
+    // ========设置手的类型=======
+    if (hand == WR_GAE_ModelSwitch_NOFINGER) hands_type = "box";
+    else if (hand == WR_GAE_ModelSwitch_DEX3) hands_type = "dex3";
+    else if (hand == WR_GAE_ModelSwitch_WUJI) hands_type = "wuji";
 
     // ======== 拼接命令 ========
     std::string model_cmd =
@@ -279,13 +319,8 @@ void StartProcess() {
         " --topic_name " + topic_name +
         " --lang " + lang;
 
-    if (g_result.count("version")) {
-        model_cmd += " --version";
-    }
-
-    if (g_result.count("webctrl")) {
-        model_cmd += " --webctrl";
-    }
+    if (g_result.count("version")) model_cmd += " --version";
+    if (g_result.count("webctrl")) model_cmd += " --webctrl";
 
     if (pipe(pipe_fd) < 0) {
         perror("pipe");
@@ -357,41 +392,103 @@ void StopProcess() {
 
 void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
     std::cout << "===============================================" << std::endl;
+    std::cout << "modelid: " << msg.id << std::endl;
+    std::cout << "modelname: " << msg.name << std::endl;
     std::cout << "cmds: " << msg.cmds << std::endl;
+    std::cout << "hand: " << msg.hand << std::endl;
     std::cout << "timestamp: " << msg.timestamp << std::endl;
     std::cout << "===============================================" << std::endl;
-    logGAE->publisher("ModelSwitch signal received.", 1);
+    logGAE->publisher("ModelSwitch signal received. cmds = " + std::to_string(msg.cmds), 1);
 
     WR_GAE_ModelSwitch_Msg model_response_msg_;
+    model_response_msg_.id   = msg.id;
+    model_response_msg_.name = msg.name;
     model_response_msg_.cmds = msg.cmds;
+    model_response_msg_.hand = msg.hand;
     model_response_msg_.timestamp = static_cast<int32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count());
     model_response_publisher_->Write(model_response_msg_); 
 
-    if (msg.cmds == WR_GAE_ModelSwitch_LOAD_MODEL && !isRunning) StartProcess();
+    if (msg.cmds == WR_GAE_ModelSwitch_LOAD_MODEL && !isRunning) StartProcess(model_response_msg_.name, model_response_msg_.hand);
     if (msg.cmds == WR_GAE_ModelSwitch_KILL_MODEL) StopProcess();
 }
+
+void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
+    // 1. 读取 YAML 文件
+    const std::string config_path = getPath("config/model_list.yaml");
+    YAML::Node yaml = YAML::LoadFile(config_path);
+
+    if (!yaml.IsSequence()) {
+        std::cerr << "The YAML file is not in sequence format." << std::endl;
+        return;
+    }
+    uint32_t model_count = yaml.size();
+
+    // 2. 分配 WR_GAE_ModelList_Msg
+    WR_GAE_ModelList_Msg *msg = WR_GAE_ModelList_Msg__alloc();
+    msg->model._length = model_count;
+    msg->model._maximum = model_count;
+    msg->model._release = true;
+    msg->model._buffer = dds_sequence_WR_GAE_ModelList_Model_allocbuf(model_count);
+
+    // 3. 填充 DDS 消息
+    for (uint32_t i = 0; i < model_count; ++i) {
+        const YAML::Node &item = yaml[i];
+        msg->model._buffer[i].id = item["id"].as<int>();
+        msg->model._buffer[i].name = strdup(item["name"].as<std::string>().c_str());
+        msg->model._buffer[i].version = strdup(item["version"].as<std::string>().c_str());
+        msg->model._buffer[i].description = strdup(item["description"].as<std::string>().c_str());
+    }
+
+    // // 4. 测试打印
+    // for (uint32_t i = 0; i < msg->model._length; ++i) {
+    //     std::cout << "Model id: " << msg->model._buffer[i].id
+    //               << ", name: " << msg->model._buffer[i].name
+    //               << ", version " << msg->model._buffer[i].version
+    //               << ", description: " << msg->model._buffer[i].description << std::endl;
+    // }
+
+    // 5. 发送 DDS 消息
+    model_list_publisher_->Write(*msg);
+
+    // 6. 释放内存
+    sleep(1);
+    for (uint32_t i = 0; i < msg->model._length; ++i) {
+        free(msg->model._buffer[i].name);
+        free(msg->model._buffer[i].version);
+        free(msg->model._buffer[i].description);
+    }
+    free(msg->model._buffer);
+    free(msg);
+    return;
+}
+
 
 int main(int argc, char** argv) {
     cxxopts::Options options("switch_model", "model switch");
     tools::addCommonRobotOptions(options);
-    
+
     options.add_options("program")
-      ("m,mode", "Mode: sim2mujoco or sim2real", cxxopts::value<std::string>()->default_value("sim2real"))
+      ("m,mode", "Mode: sim2mujoco or sim2real", cxxopts::value<std::string>())
       ("headless", "Run in headless mode (no GUI)", cxxopts::value<bool>()->default_value("false"))
       ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cuda"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("tensorrt"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
-      ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"));
-
-    g_result = options.parse(argc, argv);
+      ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"))
+      ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
+      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
+    
+      g_result = options.parse(argc, argv);
+   
+    if (!g_result.count("mode") || !g_result.count("config")) {
+      FRC_INFO("[Main] \n" << options.help());
+      return 0;
+    }
 
     std::string config_name = g_result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);
 
-    if (!update_cyclone_interface()) {
-        return -1;
-    }
+    if (!update_cyclone_interface()) return -1;
 
     logGAE = std::make_shared<LogGAE>();
     logGAE->publisher("Program switch_model started.", 1);
@@ -427,6 +524,12 @@ int main(int argc, char** argv) {
         &WR_GAE_SpecCmds_Msg_desc
     );
     spec_cmds_publisher_->InitChannel();
+    
+    model_list_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelList_Msg>>(
+        "WR/RobotModelsResponse", 
+        &WR_GAE_ModelList_Msg_desc
+    );
+    model_list_publisher_->InitChannel();
 
     model_switch_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
         cfg->model_switch_topic, 
@@ -434,6 +537,13 @@ int main(int argc, char** argv) {
         ModelHandler
     );
     model_switch_subscriber_->InitChannel(); 
+
+    model_list_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>>(
+        "WR/GetRobotModels", 
+        &WR_GAE_ModelList_Msg_desc,
+        ModelListHandler
+    );
+    model_list_subscriber_->InitChannel(); 
 
     while (true) {
         std::this_thread::sleep_for(std::chrono::seconds(1));

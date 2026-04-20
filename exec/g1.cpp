@@ -249,6 +249,7 @@ if (opts.inference_engine_type == "openvino") {
 #ifdef USE_WEBCTRL
     if (opts.enable_webctrl){
       config->mocap_ue5_topic = config->mocap_ue5_web_topic;
+      config->mocap_ue5_hands_topic = config->mocap_ue5_hands_web_topic;
       config->enable_webctrl = true;
     }
 #endif

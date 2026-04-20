@@ -1,17 +1,31 @@
 // ModelSwitchMsg.idl
-//topic: WR/ModelSwitch
-//topic: WR/ModelSwitchResponse
+// topic: WR/ModelSwitch
+// topic: WR/ModelSwitchResponse
+
 module WR_GAE {
     module ModelSwitch {
-        enum Type {
+        enum CMDS {
             LOAD_MODEL,
             KILL_MODEL,
             NONE
         };
+        enum HAND {
+            NOFINGER, // 无手
+            DEX3,     // 三指
+            WUJI,     // 五指
+            RESERVE1,
+            RESERVE2,
+            RESERVE3,
+            RESERVE4,
+            RESERVE5
+        };
 
         @final
         struct Msg {
-            Type cmds;
+            int32 id;      // 模型ID
+            string name;   // 模型名字
+            CMDS cmds;
+            HAND hand;
             long timestamp;
         };
     };

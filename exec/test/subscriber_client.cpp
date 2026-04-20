@@ -12,6 +12,7 @@
 #include "client/msg/InferenceMsg.h"
 #include "client/msg/LogGAEMsg.h"
 #include "client/msg/ModelSwitchMsg.h"
+#include "client/msg/ModelListMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
 
@@ -39,7 +40,10 @@ void PrintLogGAE(const WR_GAE_LogGAE_Msg& msg) {
 
 void PrintModelSwitch(const WR_GAE_ModelSwitch_Msg& msg) {
     std::cout << "====== [ModelSwitch / Response] ======\n";
+    std::cout << "id: "   << msg.id << "\n";
+    std::cout << "name: " << msg.name << "\n";
     std::cout << "cmds: " << msg.cmds << "\n";
+    std::cout << "hand: " << msg.hand << "\n";
     std::cout << "timestamp: " << msg.timestamp << "\n";
 }
 
@@ -53,6 +57,18 @@ void PrintSpecCmds(const WR_GAE_SpecCmds_Msg& msg) {
     std::cout << "====== [SpecCmds / Response] ======\n";
     std::cout << "cmds: " << msg.cmds << "\n";
     std::cout << "timestamp: " << msg.timestamp << "\n";
+}
+
+void PrintModelList(const WR_GAE_ModelList_Msg& msg) {
+    std::cout << "====== [GetRobotModels / Response] ======\n";
+    for (uint32_t i = 0; i < msg.model._length; ++i) {
+        const WR_GAE_ModelList_Model& m = msg.model._buffer[i];
+        std::cout << "id: " << m.id 
+                  << ", name: " << (m.name ? m.name : "") 
+                  << ", version: " << (m.version ? m.version : "") 
+                  << ", description: " << (m.description ? m.description : "") 
+                  << "\n";
+    }
 }
 
 void PrintFaultCode(const WR_GAE_FaultCode_Msg& msg) {
@@ -87,7 +103,8 @@ int main(int argc, char** argv) {
     std::cout << "3 -> WR/ModelSwitch / ModelSwitchResponse\n";
     std::cout << "4 -> WR/WebCmds / WebCmdsResponse\n";
     std::cout << "5 -> WR/SpecCmds / SpecCmdsResponse\n";
-    std::cout << "6 -> WR/FaultCode\n";
+    std::cout << "6 -> WR/GetRobotModels / RobotModelsResponse\n";
+    std::cout << "7 -> WR/FaultCode\n";
     std::cout << "Input: ";
 
     std::string choice;
@@ -189,8 +206,34 @@ int main(int argc, char** argv) {
             PrintSpecCmds
         );
         sub->InitChannel();
-    }
+    }    
     else if (choice == "6") {
+        std::cout << "Select topic:\n";
+        std::cout << "  0 -> WR/GetRobotModels\n";
+        std::cout << "  1 -> WR/RobotModelsResponse\n";
+        std::cout << "Input: ";
+
+        int sub_choice = -1;
+        std::cin >> sub_choice;
+
+        std::string topic =
+            (sub_choice == 0) ? "WR/GetRobotModels" :
+            (sub_choice == 1) ? "WR/RobotModelsResponse" : "";
+
+        if (topic.empty()) {
+            std::cerr << "Invalid input\n";
+            return -1;
+        }
+
+        auto sub = std::make_unique<
+            custom::ChannelSubscriber<WR_GAE_ModelList_Msg>>(
+            topic,
+            &WR_GAE_ModelList_Msg_desc,
+            PrintModelList
+        );
+        sub->InitChannel();
+    }
+    else if (choice == "7") {
         auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_FaultCode_Msg>>(
             cfg->fault_code_topic,

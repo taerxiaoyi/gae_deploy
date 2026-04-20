@@ -10,6 +10,7 @@
 #include "client/msg/ModelSwitchMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
+#include "client/msg/ModelListMsg.h"
 
 #include "custom/robot/channel/channel_publisher.hpp"
 namespace custom = alan::robot::channel;
@@ -41,17 +42,21 @@ int main(int argc, char** argv) {
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
 
     // ===== 创建两个 Publisher =====
-    custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg> model_pub(
+    custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg> model_switch_pub(
         cfg->model_switch_topic, &WR_GAE_ModelSwitch_Msg_desc);
-    model_pub.InitChannel();
+    model_switch_pub.InitChannel();
 
-    custom::ChannelPublisher<WR_GAE_WebCmds_Msg> web_pub(
+    custom::ChannelPublisher<WR_GAE_WebCmds_Msg> web_cmd_pub(
         cfg->web_cmds_topic, &WR_GAE_WebCmds_Msg_desc);
-    web_pub.InitChannel();
+    web_cmd_pub.InitChannel();
 
-    custom::ChannelPublisher<WR_GAE_SpecCmds_Msg> spec_pub(
+    custom::ChannelPublisher<WR_GAE_SpecCmds_Msg> spec_cmd_pub(
         cfg->spec_cmds_topic, &WR_GAE_SpecCmds_Msg_desc);
-    spec_pub.InitChannel();
+    spec_cmd_pub.InitChannel();
+
+    custom::ChannelPublisher<WR_GAE_ModelList_Msg> model_list_pub(
+        "WR/GetRobotModels", &WR_GAE_ModelList_Msg_desc);
+    model_list_pub.InitChannel();
 
     // ===== 主选择循环 =====
     while (true) {
@@ -60,90 +65,131 @@ int main(int argc, char** argv) {
             << "  1 -> ModelSwitch Publisher\n"
             << "  2 -> WebCmds Publisher\n"
             << "  3 -> SpecCmds Publisher\n"
-            << "  q -> Quit\n"
+            << "  4 -> ModelList Publisher\n"
             << "====================================\n"
             << "Select: ";
-
         std::string sel;
         std::cin >> sel;
 
-        if (sel == "q") {
-            FRC_INFO("[Publisher] Quit.");
-            break;
-        }
-
         // ================= ModelSwitch =================
         if (sel == "1") {
-            FRC_INFO(
-                "[ModelSwitch] Commands:\n"
-                "  0 -> LOAD_MODEL\n"
-                "  1 -> KILL_MODEL\n"
-                "  2 -> NONE\n"
-                "  b -> Back\n"
-                "  q -> Quit\n"
-            );
-
             WR_GAE_ModelSwitch_Msg msg{};
+            bool model_id = false;
+            bool model_name = false;
+            bool model_switch = false;
 
             while (true) {
-                std::string key;
-                std::cin >> key;
-
-                if (key == "b") {
-                    break;
-                }
-                if (key == "q") {
-                    return 0;
-                }
-
-                if (key == "0") {
-                    msg.cmds = WR_GAE_ModelSwitch_LOAD_MODEL;
-                } else if (key == "1") {
-                    msg.cmds = WR_GAE_ModelSwitch_KILL_MODEL;
-                } else if (key == "2") {
-                    msg.cmds = WR_GAE_ModelSwitch_NONE;
+                if (!model_id) {
+                    FRC_INFO(
+                        "[ModelSwitch] Commands:\n"
+                        " model id:"
+                    );
+                    std::cin >> msg.id;
+                    model_id = true;
+                }else if (!model_name) {
+                    FRC_INFO(
+                        "[ModelSwitch] Commands:\n"
+                        " model name:"
+                    );
+                    std::string key;
+                    std::cin >> key;
+                    msg.name = strdup(key.c_str());
+                    model_name = true;
+                }else if (!model_switch) {
+                FRC_INFO(
+                    "[ModelSwitch] Commands:\n"
+                    "  cmds:\n"
+                    "    0 -> LOAD_MODEL\n"
+                    "    1 -> KILL_MODEL\n"
+                    "    2 -> NONE"
+                );
+                    std::string key;
+                    std::cin >> key;
+                    // 第一阶段：设置 cmds
+                    if (key == "0") {
+                        msg.cmds = WR_GAE_ModelSwitch_LOAD_MODEL;
+                    } else if (key == "1") {
+                        msg.cmds = WR_GAE_ModelSwitch_KILL_MODEL;
+                    } else if (key == "2") {
+                        msg.cmds = WR_GAE_ModelSwitch_NONE;
+                    } else {
+                        FRC_WARN("[ModelSwitch] Invalid cmds input: " << key);
+                        continue;
+                    }
+                    model_switch = true;
+                    FRC_INFO("[ModelSwitch] cmds set. Please input hand type.");
                 } else {
-                    FRC_WARN("[ModelSwitch] Invalid input: " << key);
-                    continue;
+                    FRC_INFO(
+                        "[ModelSwitch] Commands:\n"
+                        "  hand:\n"
+                        "    0 -> NOFINGER\n"
+                        "    1 -> DEX3\n"
+                        "    2 -> WUJI\n"
+                        "    3 -> RESERVE1\n"
+                        "    4 -> RESERVE2\n"
+                        "    5 -> RESERVE3\n"
+                        "    6 -> RESERVE4\n"
+                        "    7 -> RESERVE5"
+                    );
+                    std::string key;
+                    std::cin >> key;
+                    // 第二阶段：设置 hand
+                    if (key == "0") {
+                        msg.hand = WR_GAE_ModelSwitch_NOFINGER;
+                    } else if (key == "1") {
+                        msg.hand = WR_GAE_ModelSwitch_DEX3;
+                    } else if (key == "2") {
+                        msg.hand = WR_GAE_ModelSwitch_WUJI;
+                    } else if (key == "3") {
+                        msg.hand = WR_GAE_ModelSwitch_RESERVE1;
+                    } else if (key == "4") {
+                        msg.hand = WR_GAE_ModelSwitch_RESERVE2;
+                    } else if (key == "5") {
+                        msg.hand = WR_GAE_ModelSwitch_RESERVE3;
+                    } else if (key == "6") {
+                        msg.hand = WR_GAE_ModelSwitch_RESERVE4;
+                    } else if (key == "7") {
+                        msg.hand = WR_GAE_ModelSwitch_RESERVE5;
+                    } else {
+                        FRC_WARN("[ModelSwitch] Invalid hand input: " << key);
+                        continue;
+                    }
+
+                    msg.timestamp = now_sec();
+
+                    std::cout
+                        << "[ModelSwitch] Send:\n"
+                        << "  id        = " << msg.id << "\n"
+                        << "  name      = " << msg.name << "\n"
+                        << "  cmds      = " << msg.cmds << "\n"
+                        << "  hand      = " << msg.hand << "\n"
+                        << "  timestamp = " << msg.timestamp << std::endl;
+
+                    model_switch_pub.Write(msg);
+
+                    // 重置状态，准备下一轮
+                    model_id = false;
+                    model_name = false;
+                    model_switch = false;
                 }
-
-                msg.timestamp = now_sec();
-
-                std::cout
-                    << "[ModelSwitch] Send:\n"
-                    << "  cmds      = " << msg.cmds << "\n"
-                    << "  timestamp = " << msg.timestamp << std::endl;
-
-                model_pub.Write(msg);
             }
         }
 
         // ================= WebCmds =================
         else if (sel == "2") {
-            FRC_INFO(
-                "[WebCmds] Commands:\n"
-                "  0 -> READY_POSE\n"
-                "  1 -> FOLLOW_START\n"
-                "  2 -> HOLD_POSITION\n"
-                "  3 -> RELEASE_POSITION\n"
-                "  4 -> KILL_PROGRAM\n"
-                "  5 -> NONE\n"
-                "  b -> Back\n"
-                "  q -> Quit\n"
-            );
-
             WR_GAE_WebCmds_Msg msg{};
-
             while (true) {
+                FRC_INFO(
+                    "[WebCmds] Commands:\n"
+                    "  0 -> READY_POSE\n"
+                    "  1 -> FOLLOW_START\n"
+                    "  2 -> HOLD_POSITION\n"
+                    "  3 -> RELEASE_POSITION\n"
+                    "  4 -> KILL_PROGRAM\n"
+                    "  5 -> NONE\n"
+                );
                 std::string key;
                 std::cin >> key;
-
-                if (key == "b") {
-                    break;
-                }
-                if (key == "q") {
-                    return 0;
-                }
 
                 if (key == "0") {
                     msg.cmds = WR_GAE_WebCmds_READY_POSE;
@@ -169,36 +215,31 @@ int main(int argc, char** argv) {
                     << "  cmds      = " << msg.cmds << "\n"
                     << "  timestamp = " << msg.timestamp << std::endl;
 
-                web_pub.Write(msg);
+                web_cmd_pub.Write(msg);
             }
         }
 
         // ================= SpecCmds =================
         else if (sel == "3") {
-            FRC_INFO(
-                "[SpecCmds] Commands:\n"
-                "  0 -> EStop\n"
-                "  1 -> NONE\n"
-                "  b -> Back\n"
-                "  q -> Quit\n"
-            );
-
             WR_GAE_SpecCmds_Msg msg{};
-
             while (true) {
+                FRC_INFO(
+                    "[SpecCmds] Commands:\n"
+                    "  0 -> Stop\n"
+                    "  1 -> Crouch\n"
+                    "  2 -> Sit\n"
+                    "  3 -> NONE"
+                );
                 std::string key;
                 std::cin >> key;
 
-                if (key == "b") {
-                    break;
-                }
-                if (key == "q") {
-                    return 0;
-                }
-
                 if (key == "0") {
-                    msg.cmds = WR_GAE_SpecCmds_EStop;
+                    msg.cmds = WR_GAE_SpecCmds_Stop;
                 } else if (key == "1") {
+                    msg.cmds = WR_GAE_SpecCmds_Crouch;
+                } else if (key == "2") {
+                    msg.cmds = WR_GAE_SpecCmds_Sit;
+                } else if (key == "3") {
                     msg.cmds = WR_GAE_SpecCmds_NONE;
                 } else {
                     FRC_WARN("[SpecCmds] Invalid input: " << key);
@@ -212,7 +253,51 @@ int main(int argc, char** argv) {
                     << "  cmds      = " << msg.cmds << "\n"
                     << "  timestamp = " << msg.timestamp << std::endl;
 
-                spec_pub.Write(msg);
+                spec_cmd_pub.Write(msg);
+            }
+        }
+
+        // ================= ModelList =================
+        else if (sel == "4") {
+            while (true) {
+                FRC_INFO("input any value");
+                std::string key;
+                std::cin >> key;
+
+                WR_GAE_ModelList_Msg *msg = WR_GAE_ModelList_Msg__alloc();
+                int model_count = 3;
+                msg->model._length = model_count;
+                msg->model._maximum = model_count;
+                msg->model._release = true;
+                msg->model._buffer = dds_sequence_WR_GAE_ModelList_Model_allocbuf(model_count);
+
+                for (uint32_t i = 0; i < model_count; ++i) {
+                    msg->model._buffer[i].id = 1;
+                    std::string name_ = "SportModel1";
+                    msg->model._buffer[i].name = strdup(name_.c_str());
+                    std::string version_ = "1.0.0";
+                    msg->model._buffer[i].version = strdup(version_.c_str());
+                    std::string description_ = "description";
+                    msg->model._buffer[i].description = strdup(description_.c_str());
+                }
+
+                for (uint32_t i = 0; i < msg->model._length; ++i) {
+                    std::cout << "Model id: " << msg->model._buffer[i].id
+                            << ", name: " << msg->model._buffer[i].name
+                            << ", version " << msg->model._buffer[i].version
+                            << ", description: " << msg->model._buffer[i].description << std::endl;
+                }
+
+                model_list_pub.Write(*msg);
+
+                sleep(1);
+                for (uint32_t i = 0; i < msg->model._length; ++i) {
+                    free(msg->model._buffer[i].name);
+                    free(msg->model._buffer[i].version);
+                    free(msg->model._buffer[i].description);
+                }
+                free(msg->model._buffer);
+                free(msg);
             }
         }
         else {

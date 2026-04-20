@@ -13,6 +13,8 @@ std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 int main(int argc, char** argv) {
     cxxopts::Options options("publisher_dds", "publish simulated UE pose");
     tools::addCommonRobotOptions(options);
+    options.add_options("program")
+      ("topic", "dds topic : ue or web", cxxopts::value<std::string>()->default_value("ue"));
     
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
@@ -21,11 +23,21 @@ int main(int argc, char** argv) {
         return 0;
     }
     std::string config_name = result["config"].as<std::string>();
+    std::string topic = result["topic"].as<std::string>();
     cfg = tools::loadConfig(config_name);
+    std::string dds_topic;
+    if (topic == "ue") dds_topic = cfg->mocap_ue5_topic;
+#if USE_WEBCTRL
+    else if (topic == "web") dds_topic = cfg->mocap_ue5_web_topic;
+#endif
+    else {
+        FRC_INFO("[Main] Invalid topic type: " << topic << "\n");
+        return -1;
+    }
 
     FRC_INFO("[Main] Starting...\n");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-    custom::ChannelPublisher<WR_GAE_MocapUE_Msg> pub(cfg->mocap_ue5_topic, &WR_GAE_MocapUE_Msg_desc);
+    custom::ChannelPublisher<WR_GAE_MocapUE_Msg> pub(dds_topic, &WR_GAE_MocapUE_Msg_desc);
     pub.InitChannel();
 
     // 构造消息
@@ -34,7 +46,7 @@ int main(int argc, char** argv) {
     // 设置基本参数
     msg.fps = 120.0f;
 
-    // 大字型姿势
+    // T字型姿势
     float xyz_data[45] = {
         1.79006f, -1.17634f, 0.778978f,
         1.74387f, -1.2754f, 0.640223f,
@@ -81,12 +93,12 @@ int main(int argc, char** argv) {
     };
     memcpy(msg.fingers, fingers_data, sizeof(fingers_data));
     
-    int j = 0;
+    int frame = 0;
     while (true)
     {   
-        j++;
-        msg.timestamp = j;
-        FRC_INFO("[Main] Sending MocapUEG1Msg frame " << j << "\n");
+        frame++;
+        msg.timestamp = frame;
+        FRC_INFO("[Main] Sending " << topic << " Mocap frame " << frame << "\n");
         pub.Write(msg);
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }

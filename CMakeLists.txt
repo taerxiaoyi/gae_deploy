@@ -197,6 +197,7 @@ include(ExecutableHelpers)
 add_policy_exec(g1 exec/)
 add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEMsg exec/test/)
+add_policy_exec(publisher_MocapUEHandMsg exec/test/)
 
 if (USE_HANDTEST)
     add_policy_exec(hands_manipulation exec/hand/)
@@ -217,7 +218,7 @@ if(USE_BODYPOSE AND USE_MUJOCO)
 endif()
 
 if (USE_GLFW AND USE_MUJOCO)
-    add_policy_exec(simulate_robot exec/robot/)
+    add_policy_exec(simulate_robot_mujoco exec/robot/)
     add_policy_exec(check_robot_status exec/robot/)
 endif()
 

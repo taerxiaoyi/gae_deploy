@@ -1,0 +1,9 @@
+- id: 1
+  name: g1_eman_sport_model1
+  version: 1.0.0
+  description: Ready to run. Ready to jump. Let’s get moving!
+
+- id: 2
+  name: g1_eman_agile_model1
+  version: 1.0.0
+  description: More agile. Lower latency. Always in sync with you.
