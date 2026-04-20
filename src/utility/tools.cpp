@@ -4,7 +4,7 @@ namespace tools {
     std::shared_ptr<BaseRobotConfig> loadConfig(const std::string& config_name) {
         const std::string config_path = getPath("config/" + config_name + ".yaml");
         if(!std::filesystem::exists(config_path)){
-            FRC_ERROR("[loadConfig] Config file not found: " << config_path);
+            FRC_ERROR("[loadConfig] predefine:config_file_not_found" << config_path);
             throw std::runtime_error("[loadConfig] Config file not found: " + config_path);
         }
         return std::make_shared<EmanRobotConfig>(config_path);

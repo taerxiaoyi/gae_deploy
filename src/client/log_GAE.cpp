@@ -19,9 +19,9 @@ void LogGAE::publisher(const std::string& log_info, const int16_t level) {
     std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_pub_time).count();
 
-    // 如果两次发送间隔不足 10ms，等待
-    if (elapsed < 10) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    // 如果两次发送间隔不足 30ms，等待
+    if (elapsed < 30) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(30));
     }
     last_pub_time = std::chrono::steady_clock::now();
 
