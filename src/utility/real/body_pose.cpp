@@ -105,6 +105,7 @@ void BodyPose::publisherPose() {
             data_->qacc[i] = state.motor_state()[i-6].ddq();
             // std::cout << "data_->qacc[" << i << "]: " << data_->qacc[i] << std::endl;
         }   
+        // FRC_INFO("model_->nbody: " << model_->nbody);  //31
 
         // 3. 前向运动学
         // mj_forward(model_, data_);
@@ -113,12 +114,12 @@ void BodyPose::publisherPose() {
         
         if (is_logfile == true){
             appendData(
-                data_->qpos, model_->nq,
-                data_->qvel, model_->nv,
-                data_->qacc,
-                data_->xpos, model_->nbody,
-                data_->xquat,
-                state.imu_state().quaternion()
+                data_->qpos, model_->nq,        // 关节角度
+                data_->qvel, model_->nv,        // 关节速度
+                data_->qacc,                    // 关节加速度
+                data_->xpos, model_->nbody,     // 机器人每个 body 的位置
+                data_->xquat,                   // 机器人每个 body 的四元数
+                state.imu_state().quaternion()  // IMU 的四元数
             );
         }
 
@@ -220,11 +221,11 @@ void BodyPose::writeJsonToFile(const std::string& filename) const
     ofs << "{\n";
 
     write2D("qpos", qpos_log_, false);
-    // write2D("qvel", qvel_log_, false);
-    // write2D("qacc", qacc_log_, false);
+    write2D("qvel", qvel_log_, false);
+    write2D("qacc", qacc_log_, false);
     write2D("xpos", xpos_log_, false);
-    // write2D("xquat", xquat_log_, false);
-    // write2D("quaternion", quaternion_log_, true);
+    write2D("xquat", xquat_log_, false);
+    write2D("quaternion", quaternion_log_, true);
 
     ofs << "}\n";
 }
