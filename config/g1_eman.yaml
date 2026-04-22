@@ -63,3 +63,9 @@ tasks:
         # custom task cfg
         self_obs_scale_heading: 0.5
         json_path: "resources/policies/g1/0310_g1n/teleopTask.json"
+
+# publish
+is_published: true
+publish_name: g1_eman
+publish_version: 1.0.0
+publish_description: More agile. Lower latency. Always in sync with you.

@@ -414,33 +414,59 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
 }
 
 void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
-    // 1. 读取 YAML 文件
-    const std::string config_path = getPath("config/model_list.yaml");
-    YAML::Node yaml = YAML::LoadFile(config_path);
+    const std::string config_dir = getPath("config/");
 
-    if (!yaml.IsSequence()) {
-        std::cerr << "The YAML file is not in sequence format." << std::endl;
-        return;
+    struct ModelTmp {
+        std::string name;
+        std::string version;
+        std::string description;
+    };
+
+    std::vector<ModelTmp> models;
+
+    // 1. 遍历 config 目录
+    for (const auto& entry : fs::directory_iterator(config_dir)) {
+        if (!entry.is_regular_file()) continue;
+        const std::string path = entry.path().string();
+        if (entry.path().extension() != ".yaml" && entry.path().extension() != ".yml") continue;
+
+        try {
+            YAML::Node yaml = YAML::LoadFile(path);
+
+            // 2. 判断 is_published
+            if (!yaml["is_published"] || !yaml["is_published"].as<bool>()) continue;
+
+            // 3. 读取字段
+            ModelTmp tmp;
+            tmp.name = yaml["publish_name"] ? yaml["publish_name"].as<std::string>() : "";
+            tmp.version = yaml["publish_version"] ? yaml["publish_version"].as<std::string>() : "";
+            tmp.description = yaml["publish_description"] ? yaml["publish_description"].as<std::string>() : "";
+
+            models.push_back(tmp);
+
+        } catch (const std::exception& e) {
+            std::cerr << "Failed to load YAML: " << path << ", error: " << e.what() << std::endl;
+        }
     }
-    uint32_t model_count = yaml.size();
 
-    // 2. 分配 WR_GAE_ModelList_Msg
+    // 4. 分配 DDS 消息
+    uint32_t model_count = models.size();
+
     WR_GAE_ModelList_Msg *msg = WR_GAE_ModelList_Msg__alloc();
     msg->model._length = model_count;
     msg->model._maximum = model_count;
     msg->model._release = true;
     msg->model._buffer = dds_sequence_WR_GAE_ModelList_Model_allocbuf(model_count);
 
-    // 3. 填充 DDS 消息
+    // 5. 填充数据（id 按顺序）
     for (uint32_t i = 0; i < model_count; ++i) {
-        const YAML::Node &item = yaml[i];
-        msg->model._buffer[i].id = item["id"].as<int>();
-        msg->model._buffer[i].name = strdup(item["name"].as<std::string>().c_str());
-        msg->model._buffer[i].version = strdup(item["version"].as<std::string>().c_str());
-        msg->model._buffer[i].description = strdup(item["description"].as<std::string>().c_str());
+        msg->model._buffer[i].id = i;  // 顺序编号
+        msg->model._buffer[i].name = strdup(models[i].name.c_str());
+        msg->model._buffer[i].version = strdup(models[i].version.c_str());
+        msg->model._buffer[i].description = strdup(models[i].description.c_str());
     }
 
-    // // 4. 测试打印
+    // // 6. 测试打印
     // for (uint32_t i = 0; i < msg->model._length; ++i) {
     //     std::cout << "Model id: " << msg->model._buffer[i].id
     //               << ", name: " << msg->model._buffer[i].name
@@ -448,21 +474,19 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
     //               << ", description: " << msg->model._buffer[i].description << std::endl;
     // }
 
-    // 5. 发送 DDS 消息
+    // 7. 发送
     model_list_publisher_->Write(*msg);
 
-    // 6. 释放内存
+    // 8. 释放
     sleep(1);
-    for (uint32_t i = 0; i < msg->model._length; ++i) {
+    for (uint32_t i = 0; i < model_count; ++i) {
         free(msg->model._buffer[i].name);
         free(msg->model._buffer[i].version);
         free(msg->model._buffer[i].description);
     }
     free(msg->model._buffer);
     free(msg);
-    return;
 }
-
 
 int main(int argc, char** argv) {
     cxxopts::Options options("switch_model", "model switch");
