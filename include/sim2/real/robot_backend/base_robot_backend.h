@@ -44,10 +44,12 @@ public:
   virtual void initDex3HandsCMDChannel() {};
   virtual void initSpireHandsCMDChannel() {};
   virtual void initWujiHandsCMDChannel() {};
+  virtual void initRevo2HandsCMDChannel() {};
   void initHandStateChannel();
   virtual void initDex3HandStateChannel() {};
   virtual void initInspireHandStateChannel() {};
   virtual void initWujiStateChannel() {};
+  virtual void initRevo2StateChannel() {};
   virtual bool getRawHandState(CustomTypes::RobotBackendRawHandState& out);
   void getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
   virtual void stopHandsMotors() {};
@@ -82,16 +84,16 @@ protected:
   
   CustomTypes::RobotBackendRawHandState raw_hand_state_;
 
-private:
+protected:
   static constexpr float dex3_maxLimits_left[7]  = { 1.05f, 1.05f, 1.75f, 0.f, 0.f, 0.f, 0.f };
   static constexpr float dex3_minLimits_left[7]  = {-1.05f, -0.724f, 0.f, -1.57f, -1.75f, -1.57f, -1.75f};
   static constexpr float dex3_maxLimits_right[7] = { 1.05f, 0.742f, 0.f, 1.57f, 1.75f, 1.57f, 1.75f };
   static constexpr float dex3_minLimits_right[7] = {-1.05f, -1.05f, -1.75f, 0.f, 0.f, 0.f, 0.f };
 
-  static constexpr float inspire_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 10.f, 1.0f };
-  static constexpr float inspire_minLimits_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-  static constexpr float inspire_maxLimits_right[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 10.f, 1.0f };
-  static constexpr float inspire_minLimits_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+  static constexpr float inspire_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+  static constexpr float inspire_minLimits_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+  static constexpr float inspire_maxLimits_right[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+  static constexpr float inspire_minLimits_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 
   static constexpr float wuji_maxLimits_left[20]  = { 1.6837f,  0.9271f,  1.6719f,  1.6404f,  1.6104f,  0.3889f,  1.6747f,  1.6344f,  1.625f,   0.3959f,
                                                   1.6789f,  1.6558f,  1.6212f,  0.3394f,  1.6631f,  1.6689f,  1.6145f,  0.36f,    1.6195f,  1.6611f};
@@ -102,5 +104,10 @@ private:
                                                   1.6325f,  1.6871f,  1.6366f,  0.355f,   1.6425f,  1.6703f,  1.644f,   0.3713f,  1.6713f,  1.664f};                                
   static constexpr float wuji_minLimits_right[20] = {-0.0868f, -0.1793f, -0.591f,  -0.5825f, -0.2857f, -0.4456f, -0.5624f, -0.5495f, -0.2875f, -0.4957f, 
                                                 -0.6078f, -0.56f,   -0.2711f, -0.4504f, -0.5712f, -0.5635f, -0.2629f, -0.4003f, -0.5434f, -0.5824f};
+
+  static constexpr float revo2_maxLimits_left[6]  = { 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.f, 1000.0f };
+  static constexpr float revo2_minLimits_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+  static constexpr float revo2_maxLimits_right[6] = { 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.f, 1000.0f };
+  static constexpr float revo2_minLimits_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 };
 

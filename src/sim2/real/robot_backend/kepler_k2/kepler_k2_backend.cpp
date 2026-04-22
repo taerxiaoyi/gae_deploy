@@ -132,7 +132,7 @@ void KeplerK2Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& hand
       RIS_Mode ris_mode(i, 0x01, 0);
       uint8_t motor_mode = ris_mode.modeToUint8();
       leftHand_cmd_.motor_cmd()[i].mode(motor_mode);
-      leftHand_cmd_.motor_cmd()[i].q(tools::clip(left_hand_pos_[i], minLimits_left[i], maxLimits_left[i]));
+      leftHand_cmd_.motor_cmd()[i].q(tools::clip(left_hand_pos_[i], dex3_minLimits_left[i], dex3_maxLimits_left[i]));
       leftHand_cmd_.motor_cmd()[i].dq(left_hand_vel_[i]);
       leftHand_cmd_.motor_cmd()[i].kp(left_hand_pGain_[i]);
       leftHand_cmd_.motor_cmd()[i].kd(left_hand_dGain_[i]);
@@ -144,7 +144,7 @@ void KeplerK2Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& hand
       RIS_Mode ris_mode(i, 0x01, 0);
       uint8_t motor_mode = ris_mode.modeToUint8();
       rightHand_cmd_.motor_cmd()[i].mode(motor_mode);
-      rightHand_cmd_.motor_cmd()[i].q(tools::clip(right_hand_pos_[i], minLimits_right[i], maxLimits_right[i]));
+      rightHand_cmd_.motor_cmd()[i].q(tools::clip(right_hand_pos_[i], dex3_minLimits_right[i], dex3_maxLimits_right[i]));
       rightHand_cmd_.motor_cmd()[i].dq(right_hand_vel_[i]);
       rightHand_cmd_.motor_cmd()[i].kp(right_hand_pGain_[i]);
       rightHand_cmd_.motor_cmd()[i].kd(right_hand_dGain_[i]);

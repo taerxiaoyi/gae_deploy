@@ -60,6 +60,7 @@ void BaseRobotBackend::initHandsCMDChannel() {
   if (hands_type_ == "dex3") initDex3HandsCMDChannel();
   if (hands_type_ == "inspire_dfx") initSpireHandsCMDChannel();
   if (hands_type_ == "wuji") initWujiHandsCMDChannel();
+  if (hands_type_ == "brainco_revo2") initRevo2HandsCMDChannel();
 }
 
 void BaseRobotBackend::initRobotIO() {
@@ -86,6 +87,7 @@ void BaseRobotBackend::initHandStateChannel(){
   if (hands_type_ == "dex3") initDex3HandStateChannel();
   if (hands_type_ == "inspire_dfx") initInspireHandStateChannel();
   if (hands_type_ == "wuji") initWujiStateChannel();
+  if (hands_type_ == "brainco_revo2") initRevo2StateChannel();
 }
 
 void BaseRobotBackend::getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
@@ -99,11 +101,16 @@ void BaseRobotBackend::getAllHandLimits(const float*& min_left, const float*& ma
     max_left  = inspire_maxLimits_left;
     min_right = inspire_minLimits_right;
     max_right = inspire_maxLimits_right;
-  } else if (hands_type_ == "inspire_dfx") {
+  } else if (hands_type_ == "wuji") {
     min_left  = wuji_minLimits_left;
     max_left  = wuji_maxLimits_left;
     min_right = wuji_minLimits_right;
     max_right = wuji_maxLimits_right;
+  } else if (hands_type_ == "brainco_revo2") {
+    min_left  = revo2_minLimits_left;
+    max_left  = revo2_maxLimits_left;
+    min_right = revo2_minLimits_right;
+    max_right = revo2_maxLimits_right;
   }
 }
 

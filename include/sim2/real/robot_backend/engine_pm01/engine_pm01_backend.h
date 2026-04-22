@@ -54,12 +54,6 @@ private:
     // for simulate robot
     std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             
     std::unique_ptr<ChannelPublisher<LowState_>> lowstate_publisher_;    
-
-private:
-    static constexpr float maxLimits_left[7]  = { 1.05f, 1.05f, 1.75f, 0.f, 0.f, 0.f, 0.f };
-    static constexpr float minLimits_left[7]  = {-1.05f, -0.724f, 0.f, -1.57f, -1.75f, -1.57f, -1.75f};
-    static constexpr float maxLimits_right[7] = { 1.05f, 0.742f, 0.f, 1.57f, 1.75f, 1.57f, 1.75f };
-    static constexpr float minLimits_right[7] = {-1.05f, -1.05f, -1.75f, 0.f, 0.f, 0.f, 0.f };
 };
 
 static bool registered_pm01_backend = [](){

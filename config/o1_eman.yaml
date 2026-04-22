@@ -29,6 +29,7 @@ log_name: o1_eman
 xml_variants:
     box: resources/robots/o1_urdf/scene_29dof.xml
     wuji: resources/robots/o1_hand/scene_o1_hand.xml
+    brainco_revo2: resources/robots/o1_hand/scene_o1_hand.xml
 gamepad_type: logitech
 task_registers:
     - task: MocapTask

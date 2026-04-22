@@ -270,7 +270,7 @@ namespace tools {
     void addCommonRobotOptions(cxxopts::Options& options) {
         options.add_options("common")
             ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
-            ("hands_type", "Hands type: box | dex3 | wuji | inspire_dfx", cxxopts::value<std::string>()->default_value("box"))
+            ("hands_type", "Hands type: box | dex3 | wuji | inspire_dfx | brainco_revo2", cxxopts::value<std::string>()->default_value("box"))
             ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
             ("l,lang", "Language Support: en | zh", cxxopts::value<std::string>()->default_value("en"))
             ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))

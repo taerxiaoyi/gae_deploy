@@ -13,10 +13,13 @@ public:
     void initHgChannels() override;
     void initHgLowstateChannels() override;
     void initWujiHandsCMDChannel() override;
+    void initRevo2HandsCMDChannel() override;
     void LowStateHgHandler(const void *message);
 
     void sendCmd(LowCmd_& cmd);
     void sendHandCmd(const CustomTypes::RobotBackendHands& hands) override;
+    void sendWujiHandCmd(const CustomTypes::RobotBackendHands& hands);
+    void sendBrainCoHandCmd(const CustomTypes::RobotBackendHands& hands);
     void sendAction(const CustomTypes::RobotBackendAction& action) override;
     
     // for simulate robot
@@ -29,6 +32,9 @@ public:
     void initWujiStateChannel() override;
     void wujiLeftHandStateHandler(const void *message);
     void wujiRightHandStateHandler(const void *message);
+    void initRevo2StateChannel() override;
+    void revo2LeftHandStateHandler(const void *message);
+    void revo2RightHandStateHandler(const void *message);
     
 private:
     uint8_t mode_machine_;
@@ -49,20 +55,20 @@ private:
     std::unique_ptr<ChannelPublisher<HandCmd_>> rightHandcmd_publisher_;              // publisher
     std::unique_ptr<ChannelSubscriber<HandState_>> rightHandstate_subscriber_;          // subscriber
 
+    // brainco hands related
+    BrainCoHandCmd_ brainCoLeftHand_cmd_;
+    BrainCoHandState_ brainCoLeftHand_state_;
+    std::unique_ptr<ChannelPublisher<BrainCoHandCmd_>> brainCoLeftHandcmd_publisher_;             // publisher
+    std::unique_ptr<ChannelSubscriber<BrainCoHandState_>> brainCoLeftHandstate_subscriber_;         // subscriber
+
+    BrainCoHandCmd_ brainCoRightHand_cmd_;
+    BrainCoHandState_ brainCoRightHand_state_;
+    std::unique_ptr<ChannelPublisher<BrainCoHandCmd_>> brainCoRightHandcmd_publisher_;             // publisher
+    std::unique_ptr<ChannelSubscriber<BrainCoHandState_>> brainCoRightHandstate_subscriber_;         // subscriber
+
     // for simulate robot
     std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             
     std::unique_ptr<ChannelPublisher<LowState_>> lowstate_publisher_;    
-
-private:
-    static constexpr float maxLimits_left[20]  = { 1.6837f,  0.9271f,  1.6719f,  1.6404f,  1.6104f,  0.3889f,  1.6747f,  1.6344f,  1.625f,   0.3959f,
-                                                   1.6789f,  1.6558f,  1.6212f,  0.3394f,  1.6631f,  1.6689f,  1.6145f,  0.36f,    1.6195f,  1.6611f};
-    static constexpr float minLimits_left[20]  = {-0.0268f, -0.2206f, -0.5629f, -0.5698f, -0.2826f, -0.3889f, -0.5388f, -0.5944f, -0.2772f, -0.3959f, 
-                                                  -0.5444f, -0.5853f, -0.2824f, -0.43f,   -0.5431f, -0.5464f, -0.2847f, -0.4298f, -0.5968f, -0.5766f};
-    
-    static constexpr float maxLimits_right[20] = { 1.6925f,  0.9796f,  1.6443f,  1.6382f,  1.619f,   0.3808f,  1.6535f,  1.6941f,  1.6192f,  0.3381f, 
-                                                   1.6325f,  1.6871f,  1.6366f,  0.355f,   1.6425f,  1.6703f,  1.644f,   0.3713f,  1.6713f,  1.664f};                                
-    static constexpr float minLimits_right[20] = {-0.0868f, -0.1793f, -0.591f,  -0.5825f, -0.2857f, -0.4456f, -0.5624f, -0.5495f, -0.2875f, -0.4957f, 
-                                                  -0.6078f, -0.56f,   -0.2711f, -0.4504f, -0.5712f, -0.5635f, -0.2629f, -0.4003f, -0.5434f, -0.5824f};
 };
 
 static bool registered_o1_backend = [](){

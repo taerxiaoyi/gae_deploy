@@ -212,7 +212,7 @@ if (opts.inference_engine_type == "openvino") {
       if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     }
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
-    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "inspire_dfx"})) return -1;
+    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "inspire_dfx", "brainco_revo2"})) return -1;
     if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;
     if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return -1;
 
