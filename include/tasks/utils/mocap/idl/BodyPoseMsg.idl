@@ -5,9 +5,10 @@ module WR_GAE {
         	@final
 		struct Msg {
 			float fps;
-			float xyz[45];  // 身体点位坐标
-			float wxyz[4];  // 四元数
-			float q[29];  // 关节角度
+			float qpos[29];  // 关节角度(29)
+			float xquat[116];  // 关节四元数(29*4)
+			float xpos[87];  // 关节坐标(29*3)
+			float rootquat[4];  // root四元数(4)
 			int64 timestamp;  // 时间戳
 		};
 	};

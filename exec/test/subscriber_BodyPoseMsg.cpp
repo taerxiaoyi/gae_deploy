@@ -15,18 +15,27 @@ std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 void PrintBodyPoseMsg(const WR_GAE_BodyPose_Msg& msg) {
     std::cout << "====== [Subscriber] Got WR_GAE_BodyPoseMsg ======\n";
 
-    std::cout << "xyz (15): " << std::endl;
-    for (int i = 0; i < 45; ++i) {
-        std::cout << msg.xyz[i] << " ";
+    std::cout << "qpos (29): " << std::endl;
+    for (int i = 0; i < 29; ++i) {
+        std::cout << msg.qpos[i] << " ";
+    }
+    std::cout << std::endl;
+
+    std::cout << "xpos (29 * 3): " << std::endl;
+    for (int i = 0; i < 29 * 3; ++i) {
+        std::cout << msg.xpos[i] << " ";
         if ((i + 1) % 3 == 0) std::cout << std::endl; // 每三个数换行
     }
 
-    std::cout << "wxyz (4): " << std::endl;
-    for (int i = 0; i < 4; ++i) { std::cout << msg.wxyz[i] << " ";} 
-    std::cout << std::endl; 
+    std::cout << "xquat (29 * 4): " << std::endl;
+    for (int i = 0; i < 29 * 4; ++i) { 
+        std::cout << msg.xquat[i] << " ";
+        if ((i + 1) % 4 == 0) std::cout << std::endl; // 每三个数换行
+    }
 
-    std::cout << "q (29): " << std::endl;
-    for (int i = 0; i < 29; ++i) { std::cout << msg.q[i] << std::endl;}
+    std::cout << "rootquat (4): " << std::endl;
+    for (int i = 0; i < 4; ++i) { std::cout << msg.rootquat[i] << " ";} 
+    std::cout << std::endl; 
     
     std::cout << "timestamp: " << msg.timestamp << std::endl;
     std::cout << "========================================\n";

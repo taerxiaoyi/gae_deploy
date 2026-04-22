@@ -39,7 +39,7 @@ class BodyPose {
     mjModel* model_;
     mjData* data_;
     char error[1000] = "Could not load model";
-    const double target_fps_ = 30.0; // 每秒30帧
+    const double target_fps_ = 60.0; // 每秒60帧
     std::chrono::steady_clock::time_point last_time_;
     std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>> bodypose_publisher_;
 
@@ -48,9 +48,14 @@ class BodyPose {
     std::vector<std::vector<mjtNum>> qpos_log_;
     std::vector<std::vector<mjtNum>> qvel_log_;
     std::vector<std::vector<mjtNum>> qacc_log_;
+
     std::vector<std::vector<mjtNum>> xpos_log_;
     std::vector<std::vector<mjtNum>> xquat_log_;
-    std::vector<std::vector<float>>  quaternion_log_;
+
+    std::vector<std::vector<mjtNum>> rootqvel_log_;
+    std::vector<std::vector<mjtNum>> rootqacc_log_;
+    std::vector<std::vector<mjtNum>> rootxpos_log_;
+    std::vector<std::vector<float>>  rootquat_log_;
 
     // LowState variable
     LowState_ low_state_;

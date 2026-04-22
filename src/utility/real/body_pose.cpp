@@ -124,38 +124,41 @@ void BodyPose::publisherPose() {
         }
 
         WR_GAE_BodyPose_Msg bodypose_msg_;
-        // 5.输出imu的值
-        bodypose_msg_.wxyz[0] = state.imu_state().quaternion()[0];
-        bodypose_msg_.wxyz[1] = state.imu_state().quaternion()[1];
-        bodypose_msg_.wxyz[2] = state.imu_state().quaternion()[2];
-        bodypose_msg_.wxyz[3] = state.imu_state().quaternion()[3];
+        // // 5.输出imu的值
+        bodypose_msg_.rootquat[0] = state.imu_state().quaternion()[0];
+        bodypose_msg_.rootquat[1] = state.imu_state().quaternion()[1];
+        bodypose_msg_.rootquat[2] = state.imu_state().quaternion()[2];
+        bodypose_msg_.rootquat[3] = state.imu_state().quaternion()[3];
         //   std::cout << "IMU wxyz: " 
-        //             << bodypoints_msg_.wxyz[0] << " "
-        //             << bodypoints_msg_.wxyz[1] << " "
-        //             << bodypoints_msg_.wxyz[2] << " "
-        //             << bodypoints_msg_.wxyz[3] << std::endl;
+        //             << bodypoints_msg_.rootquat[0] << " "
+        //             << bodypoints_msg_.rootquat[1] << " "
+        //             << bodypoints_msg_.rootquat[2] << " "
+        //             << bodypoints_msg_.rootquat[3] << std::endl;
 
         // 5.输出关节角度q的值
-        for (int i = 0; i < 29; i++) {bodypose_msg_.q[i] = state.motor_state()[i].q(); }
+        for (int i = 0; i < 29; i++) {bodypose_msg_.qpos[i] = state.motor_state()[i].q(); }
+        for (int i = 0; i < 29 * 3; i++) {bodypose_msg_.xpos[i] = (float)data_->xpos[i + 6]; }
+        for (int i = 0; i < 29 * 4; i++) {bodypose_msg_.xquat[i] = (float)data_->xquat[i + 8]; }
 
-        // 6. 输出关节坐标xyz的值
-        std::vector<float>  bodypose_;
-        for (int i = 1; i < model_->nbody; i++) {
-            const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-            mjtNum* pos = data_->xpos + 3*i;
-            bodypose_.push_back(static_cast<float>(pos[0] - (data_->xpos + 3)[0]));
-            bodypose_.push_back(static_cast<float>(pos[1] - (data_->xpos + 3)[1]));
-            bodypose_.push_back(static_cast<float>(pos[2] - (data_->xpos + 3)[2]));
-        }
-        // FRC_INFO("model_->nbody: " << model_->nbody);  // 30
+        // // 6. 输出关节坐标xyz的值
+        // std::vector<float>  bodypose_;
+        // for (int i = 1; i < model_->nbody; i++) {
+        //     const char* name = mj_id2name(model_, mjOBJ_BODY, i);
+        //     mjtNum* pos = data_->xpos + 3*i;
+        //     bodypose_.push_back(static_cast<float>(pos[0] - (data_->xpos + 3)[0]));
+        //     bodypose_.push_back(static_cast<float>(pos[1] - (data_->xpos + 3)[1]));
+        //     bodypose_.push_back(static_cast<float>(pos[2] - (data_->xpos + 3)[2]));
+        // }
+        // // FRC_INFO("model_->nbody: " << model_->nbody);  // 30
 
-        // 按映射关系把 mocap 的 15 点赋值到 g1_stickman 的对应索引位置
-        std::vector<int> mapping = {0, 2, 4, 6, 5, 8, 10, 12, 11, 17, 19, 22, 24, 26, 29};
-        for (int i = 0; i < mapping.size(); ++i) { 
-            bodypose_msg_.xyz[3*i] =  bodypose_[3*mapping[i]];
-            bodypose_msg_.xyz[3*i+1] =  bodypose_[3*mapping[i] + 1];
-            bodypose_msg_.xyz[3*i+2] =  bodypose_[3*mapping[i] + 2];
-        }
+        // // 按映射关系把 mocap 的 15 点赋值到 g1_stickman 的对应索引位置
+        // std::vector<int> mapping = {0, 2, 4, 6, 5, 8, 10, 12, 11, 17, 19, 22, 24, 26, 29};
+        // for (int i = 0; i < mapping.size(); ++i) { 
+        //     bodypose_msg_.xyz[3*i] =  bodypose_[3 * mapping[i]];
+        //     bodypose_msg_.xyz[3*i+1] =  bodypose_[3 * mapping[i] + 1];
+        //     bodypose_msg_.xyz[3*i+2] =  bodypose_[3 * mapping[i] + 2];
+        // }
+
         bodypose_msg_.timestamp = static_cast<int64_t>(state.tick());
         bodypose_msg_.fps = target_fps_;
         
@@ -177,17 +180,17 @@ void BodyPose::appendData(
     const mjtNum* xquat,
     const std::array<float, 4>& quaternion_)
 {
-    qpos_log_.emplace_back(qpos, qpos + nq);
-    qvel_log_.emplace_back(qvel, qvel + nv);
-    qacc_log_.emplace_back(qacc, qacc + nv);
+    qpos_log_.emplace_back(qpos + 7, qpos + nq);
+    qvel_log_.emplace_back(qvel + 6, qvel + nv);
+    qacc_log_.emplace_back(qacc + 6, qacc + nv);
 
-    xpos_log_.emplace_back(xpos, xpos + nbody * 3);
-    xquat_log_.emplace_back(xquat, xquat + nbody * 4);
+    xpos_log_.emplace_back(xpos + 6, xpos + nbody * 3);
+    xquat_log_.emplace_back(xquat + 8, xquat + nbody * 4);
 
-    quaternion_log_.emplace_back(
-        quaternion_.begin(),
-        quaternion_.end()
-    );
+    rootqvel_log_.emplace_back(qvel + 3, qvel + 6);
+    rootqacc_log_.emplace_back(qacc + 3, qacc + 6);
+    rootxpos_log_.emplace_back(xpos + 3, xpos + 6);
+    rootquat_log_.emplace_back(quaternion_.begin(), quaternion_.end());
 }
 
 void BodyPose::writeJsonToFile(const std::string& filename) const
@@ -225,7 +228,10 @@ void BodyPose::writeJsonToFile(const std::string& filename) const
     write2D("qacc", qacc_log_, false);
     write2D("xpos", xpos_log_, false);
     write2D("xquat", xquat_log_, false);
-    write2D("quaternion", quaternion_log_, true);
+    write2D("rootqvel", rootqvel_log_, false);
+    write2D("rootqacc", rootqacc_log_, false);
+    write2D("rootxpos", rootxpos_log_, false);
+    write2D("rootxquat", rootquat_log_, true);
 
     ofs << "}\n";
 }
@@ -237,5 +243,8 @@ void BodyPose::clear()
     qacc_log_.clear();
     xpos_log_.clear();
     xquat_log_.clear();
-    quaternion_log_.clear();
+    rootqvel_log_.clear();
+    rootqacc_log_.clear();
+    rootxpos_log_.clear();
+    rootquat_log_.clear();
 }
