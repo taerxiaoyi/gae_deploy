@@ -231,7 +231,7 @@ void BodyPose::writeJsonToFile(const std::string& filename) const
     write2D("rootqvel", rootqvel_log_, false);
     write2D("rootqacc", rootqacc_log_, false);
     write2D("rootxpos", rootxpos_log_, false);
-    write2D("rootxquat", rootquat_log_, true);
+    write2D("rootquat", rootquat_log_, true);
 
     ofs << "}\n";
 }
