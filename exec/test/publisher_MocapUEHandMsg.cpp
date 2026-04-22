@@ -31,7 +31,7 @@ int main(int argc, char** argv)
     cfg = tools::loadConfig(config_name);
     std::string dds_topic;
     if (topic == "ue") dds_topic = cfg->mocap_ue5_hands_topic;
-#if USE_WEBCTRL
+#ifdef USE_WEBCTRL
     else if (topic == "web") dds_topic = cfg->mocap_ue5_hands_web_topic;
 #endif
     else {

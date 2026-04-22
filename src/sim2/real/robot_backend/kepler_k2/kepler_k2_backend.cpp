@@ -13,6 +13,7 @@ void KeplerK2Backend::initChannel()
 {
   BaseRobotBackend::initChannel();
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
+  shutdownMotionService();
   BaseRobotBackend::initRobotIO();
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
 }

@@ -9,7 +9,7 @@ public:
                      const std::string& net_interface,
                      const std::string& hands_type);
     void initChannel() override;
-    void shutdownMotionService();
+    void shutdownMotionService() override;
     void initHgChannels() override;
     void initHgLowstateChannels() override;
     void initWujiHandsCMDChannel() override;

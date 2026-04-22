@@ -13,6 +13,7 @@ void EnginePm01Backend::initChannel()
 {
   BaseRobotBackend::initChannel();
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
+  shutdownMotionService();
   BaseRobotBackend::initRobotIO();
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
 }
@@ -61,7 +62,7 @@ void EnginePm01Backend::LowStateHgHandler(const void *message) {
 
   // update mode machine
   if (mode_machine_ != msg.mode_machine()) { 
-    if (mode_machine_ == 0) FRC_HIGHLIGHT("[EnginePm01Backend.LowStateHgHandler] K2 mode_machine: " << unsigned(msg.mode_machine()));
+    if (mode_machine_ == 0) FRC_HIGHLIGHT("[EnginePm01Backend.LowStateHgHandler] pm01 mode_machine: " << unsigned(msg.mode_machine()));
     mode_machine_ = msg.mode_machine(); 
   }
   

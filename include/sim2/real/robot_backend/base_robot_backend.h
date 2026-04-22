@@ -14,6 +14,7 @@ public:
   void loadHandsConfig();
   void checkMsgType();
   void initRobotIO();
+  virtual void shutdownMotionService() {};
   virtual void initHgChannels() = 0;
   
   void parseHandsCMD(const CustomTypes::RobotBackendHands& hands);
