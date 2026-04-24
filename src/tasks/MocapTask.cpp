@@ -235,7 +235,7 @@ void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) 
 
 void MocapTask::resolveTaskObservationV2(const CustomTypes::RobotData& raw_obs) {
     // 1. Length of self observation 
-    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93);
+    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + 3 + (mocap_cfg_->body_size - 1) * 3);
 
     // 2. Receive mocap message from subscriber
     auto msg = mocap_receiver_->subscribe();
