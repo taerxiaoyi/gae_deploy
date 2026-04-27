@@ -284,6 +284,8 @@ int main(int argc, char** argv) {
                 std::cout << "Commands:\n";
                 std::cout << "  r - Rotate\n";
                 std::cout << "  g - Grip\n";
+                std::cout << "  c - Close\n";
+                std::cout << "  o - Open\n";
                 std::cout << "  p - Print_state\n";
                 std::cout << "  m - Mocap_control\n";
                 std::cout << "  s - Stop\n";
