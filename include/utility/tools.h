@@ -57,6 +57,7 @@ namespace tools {
 
     std::string now_str();
     float clip(float value, float low_bound, float high_bound);
+    float map01ToJoint(float value, float low_bound, float high_bound, bool reversed);
     void printCurrentVersion();
     void addCommonRobotOptions(cxxopts::Options& options);
     bool handleCommonCliFlow(const cxxopts::ParseResult& result, cxxopts::Options& options);

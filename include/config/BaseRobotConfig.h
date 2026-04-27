@@ -25,6 +25,7 @@ struct HandConfig {
     int right_hand_num_dof = 0;
     Eigen::VectorXi joint_concat_index;
     std::unordered_map<std::string, Eigen::VectorXi> joint_split_index;
+    bool reversed = false;
 };
 
 struct RobotConfig {
@@ -72,6 +73,7 @@ public:
 
     // hands related
     std::unordered_map<std::string, HandConfig> hand_map;
+    bool normalize_hands_input;
     // robot related
     std::unordered_map<std::string, RobotConfig> robot_map;
     std::vector<std::pair<std::string, char>> task_registers;

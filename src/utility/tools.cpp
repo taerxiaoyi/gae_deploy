@@ -263,6 +263,11 @@ namespace tools {
         return std::clamp(value, low_bound, high_bound);
     }
 
+    float map01ToJoint(float value, float low_bound, float high_bound, bool reversed){
+        if (reversed) value = 1.0f - value;
+        return low_bound + value * (high_bound - low_bound);
+    }
+
     void printCurrentVersion(){
         FRC_INFO("[printCurrentVersion] Current Policy Deploy Version: " << POLICY_DEPLOY_VERSION_STR);
     }

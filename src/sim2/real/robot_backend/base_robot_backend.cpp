@@ -69,15 +69,33 @@ void BaseRobotBackend::initRobotIO() {
 }
 
 void BaseRobotBackend::parseHandsCMD(const CustomTypes::RobotBackendHands& hands) {
-  left_hand_pos_  = hands.joint_pos.segment(0, left_hand_num_dof_);
-  right_hand_pos_ = hands.joint_pos.segment(left_hand_num_dof_, right_hand_num_dof_);
-  left_hand_vel_  = hands.joint_vel.segment(0, left_hand_num_dof_);
-  right_hand_vel_ = hands.joint_vel.segment(left_hand_num_dof_, right_hand_num_dof_);
+  left_hand_pos_    = hands.joint_pos.segment(0, left_hand_num_dof_);
+  right_hand_pos_   = hands.joint_pos.segment(left_hand_num_dof_, right_hand_num_dof_);
+  left_hand_vel_    = hands.joint_vel.segment(0, left_hand_num_dof_);
+  right_hand_vel_   = hands.joint_vel.segment(left_hand_num_dof_, right_hand_num_dof_);
 
   left_hand_pGain_  = hands.kp.segment(0, left_hand_num_dof_);
   right_hand_pGain_ = hands.kp.segment(left_hand_num_dof_, right_hand_num_dof_);
   left_hand_dGain_  = hands.kd.segment(0, left_hand_num_dof_);
   right_hand_dGain_ = hands.kd.segment(left_hand_num_dof_, right_hand_num_dof_);
+
+  const float* Lmin;
+  const float* Lmax;
+  const float* Rmin;
+  const float* Rmax;
+  getRealHandsLimits(Lmin, Lmax, Rmin, Rmax);
+
+  if (cfg_->normalize_hands_input){
+    for (int i = 0; i < handsDim_ / 2; ++i) {
+      left_hand_pos_[i]  = tools::map01ToJoint(left_hand_pos_[i], Lmin[i], Lmax[i], hand_cfg.reversed);
+      right_hand_pos_[i] = tools::map01ToJoint(right_hand_pos_[i], Rmin[i], Rmax[i], hand_cfg.reversed);
+    }
+  }
+
+  for (int i = 0; i < handsDim_ / 2; ++i) {
+    left_hand_pos_[i]  = tools::clip(left_hand_pos_[i], Lmin[i], Lmax[i]);
+    right_hand_pos_[i] = tools::clip(right_hand_pos_[i], Rmin[i], Rmax[i]);
+  }
 }
 
 void BaseRobotBackend::initHandStateChannel(){
@@ -90,7 +108,22 @@ void BaseRobotBackend::initHandStateChannel(){
   if (hands_type_ == "brainco_revo2") initRevo2StateChannel();
 }
 
-void BaseRobotBackend::getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
+void BaseRobotBackend::getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
+  if (cfg_->normalize_hands_input){
+    getCommonHandsLimits(min_left, max_left, min_right, max_right);
+  } else {
+    getRealHandsLimits(min_left, max_left, min_right, max_right);
+  }
+}
+
+void BaseRobotBackend::getCommonHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
+  min_left  = common_minLimits_left;
+  max_left  = common_maxLimits_left;
+  min_right = common_minLimits_right;
+  max_right = common_maxLimits_right;
+}
+
+void BaseRobotBackend::getRealHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
   if (hands_type_ == "dex3"){
     min_left  = dex3_minLimits_left;
     max_left  = dex3_maxLimits_left;

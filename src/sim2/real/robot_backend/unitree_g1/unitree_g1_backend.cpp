@@ -144,20 +144,20 @@ void UnitreeG1Backend::sendCmd(LowCmd_& cmd) {
 }
 
 void UnitreeG1Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) {
+  BaseRobotBackend::parseHandsCMD(hands);
+
   if (hands_type_ == "dex3") sendDex3HandCmd(hands);
   if (hands_type_ == "inspire_dfx") sendInspireHandCmd(hands);
 }
 
 void UnitreeG1Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& hands) {
-  BaseRobotBackend::parseHandsCMD(hands);
-
   for (int i = 0; i < handsDim_ / 2; ++i) {
     // Left hand
     {
       RIS_Mode ris_mode(i, 0x01, 0);
       uint8_t motor_mode = ris_mode.modeToUint8();
       leftHand_cmd_.motor_cmd()[i].mode(motor_mode);
-      leftHand_cmd_.motor_cmd()[i].q(tools::clip(left_hand_pos_[i], dex3_minLimits_left[i], dex3_maxLimits_left[i]));
+      leftHand_cmd_.motor_cmd()[i].q(left_hand_pos_[i]);
       leftHand_cmd_.motor_cmd()[i].dq(left_hand_vel_[i]);
       leftHand_cmd_.motor_cmd()[i].kp(left_hand_pGain_[i]);
       leftHand_cmd_.motor_cmd()[i].kd(left_hand_dGain_[i]);
@@ -169,7 +169,7 @@ void UnitreeG1Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& han
       RIS_Mode ris_mode(i, 0x01, 0);
       uint8_t motor_mode = ris_mode.modeToUint8();
       rightHand_cmd_.motor_cmd()[i].mode(motor_mode);
-      rightHand_cmd_.motor_cmd()[i].q(tools::clip(right_hand_pos_[i], dex3_minLimits_right[i], dex3_maxLimits_right[i]));
+      rightHand_cmd_.motor_cmd()[i].q(right_hand_pos_[i]);
       rightHand_cmd_.motor_cmd()[i].dq(right_hand_vel_[i]);
       rightHand_cmd_.motor_cmd()[i].kp(right_hand_pGain_[i]);
       rightHand_cmd_.motor_cmd()[i].kd(right_hand_dGain_[i]);
@@ -182,11 +182,9 @@ void UnitreeG1Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& han
 }
 
 void UnitreeG1Backend::sendInspireHandCmd(const CustomTypes::RobotBackendHands& hands) {
-  BaseRobotBackend::parseHandsCMD(hands);
-  
   for (int i = 0; i < handsDim_ / 2; ++i) {
-    inspireHand_cmd_.cmds()[i].q()   = tools::clip(right_hand_pos_[i], inspire_minLimits_right[i], inspire_maxLimits_right[i]);
-    inspireHand_cmd_.cmds()[i + left_hand_num_dof_].q() = tools::clip(left_hand_pos_[i], inspire_minLimits_left[i], inspire_maxLimits_left[i]);
+    inspireHand_cmd_.cmds()[i].q()   = right_hand_pos_[i];
+    inspireHand_cmd_.cmds()[i + left_hand_num_dof_].q() = left_hand_pos_[i];
   }
   inspireHandcmd_publisher_->Write(inspireHand_cmd_);
 }

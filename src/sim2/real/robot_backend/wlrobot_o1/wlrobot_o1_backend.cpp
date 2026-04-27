@@ -120,16 +120,16 @@ void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
 }
 
 void WlrobotO1Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) {
+  BaseRobotBackend::parseHandsCMD(hands);
+
   if (hands_type_ == "wuji") sendWujiHandCmd(hands);
   if (hands_type_ == "brainco_revo2") sendBrainCoHandCmd(hands);
 }
 
 void WlrobotO1Backend::sendWujiHandCmd(const CustomTypes::RobotBackendHands& hands) {
-  BaseRobotBackend::parseHandsCMD(hands);
-
   for (int i = 0; i < handsDim_ / 2; ++i) {
-    leftHand_cmd_.q().at(i)  = tools::clip(left_hand_pos_[i], wuji_minLimits_left[i], wuji_maxLimits_left[i]);
-    rightHand_cmd_.q().at(i) = tools::clip(right_hand_pos_[i], wuji_minLimits_right[i], wuji_maxLimits_right[i]);
+    leftHand_cmd_.q().at(i)  = left_hand_pos_[i];
+    rightHand_cmd_.q().at(i) = right_hand_pos_[i];
   }
   
   leftHandcmd_publisher_->Write(leftHand_cmd_);
@@ -137,11 +137,9 @@ void WlrobotO1Backend::sendWujiHandCmd(const CustomTypes::RobotBackendHands& han
 }
 
 void WlrobotO1Backend::sendBrainCoHandCmd(const CustomTypes::RobotBackendHands& hands) {
-  BaseRobotBackend::parseHandsCMD(hands);
-
   for (int i = 0; i < handsDim_ / 2; ++i) {
-    brainCoLeftHand_cmd_.q().at(i)  = tools::clip(left_hand_pos_[i], revo2_minLimits_left[i], revo2_maxLimits_left[i]);
-    brainCoRightHand_cmd_.q().at(i) = tools::clip(right_hand_pos_[i], revo2_minLimits_right[i], revo2_maxLimits_right[i]);
+    brainCoLeftHand_cmd_.q().at(i)  = left_hand_pos_[i];
+    brainCoRightHand_cmd_.q().at(i) = right_hand_pos_[i];
   }
   
   brainCoLeftHandcmd_publisher_->Write(brainCoLeftHand_cmd_);

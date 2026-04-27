@@ -73,6 +73,8 @@ HandConfig EmanRobotConfig::loadHandConfigFromNode(const YAML::Node& node) {
     config.joint_split_index["skeleton"] = Eigen::Map<Eigen::VectorXi>(skeleton_vec.data(), skeleton_vec.size());
     config.joint_split_index["hands"]    = Eigen::Map<Eigen::VectorXi>(hands_vec.data(), hands_vec.size());
 
+    config.reversed = node["reversed"].as<bool>();
+
     return config;  
 }
 
@@ -186,6 +188,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
         const auto& node       = it.second;
         hand_map[name]         = loadHandConfigFromNode(node);
     }
+    normalize_hands_input      = root_["normalize_hands_input"].as<bool>();
 
     // get robot config
     const YAML::Node& robots_node = root_["robots"];

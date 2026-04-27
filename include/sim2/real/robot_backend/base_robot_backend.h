@@ -51,7 +51,9 @@ public:
   virtual void initWujiStateChannel() {};
   virtual void initRevo2StateChannel() {};
   virtual bool getRawHandState(CustomTypes::RobotBackendRawHandState& out);
-  void getAllHandLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
+  void getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
+  void getCommonHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
+  void getRealHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
   virtual void stopHandsMotors() {};
 
 protected:
@@ -85,6 +87,11 @@ protected:
   CustomTypes::RobotBackendRawHandState raw_hand_state_;
 
 protected:
+  static constexpr float common_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+  static constexpr float common_minLimits_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+  static constexpr float common_maxLimits_right[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+  static constexpr float common_minLimits_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+
   static constexpr float dex3_maxLimits_left[7]  = { 1.05f, 1.05f, 1.75f, 0.f, 0.f, 0.f, 0.f };
   static constexpr float dex3_minLimits_left[7]  = {-1.05f, -0.724f, 0.f, -1.57f, -1.75f, -1.57f, -1.75f};
   static constexpr float dex3_maxLimits_right[7] = { 1.05f, 0.742f, 0.f, 1.57f, 1.75f, 1.57f, 1.75f };

@@ -34,7 +34,8 @@ hands:
         kds: 
             left: []
             right: []
-            
+        reversed: false
+
     dex3: 
         id: 1
         kps: 
@@ -50,6 +51,8 @@ hands:
         right_lowcmd_topic: "rt/dex3/right/cmd"
         right_lowstate_topic: "rt/dex3/right/state"
 
+        reversed: true
+
     wuji: 
         id: 2
         kps: 
@@ -64,6 +67,8 @@ hands:
         
         right_lowcmd_topic: rt/right_handcmd
         right_lowstate_topic: rt/right_handstate
+
+        reversed: false
     
     inspire_dfx: 
         id: 3
@@ -80,6 +85,8 @@ hands:
         right_lowcmd_topic: rt/inspire/cmd
         right_lowstate_topic: rt/inspire/state
 
+        reversed: false
+
     brainco_revo2: 
         id: 4
         kps: 
@@ -94,6 +101,8 @@ hands:
         
         right_lowcmd_topic: rt/brainco_right_handcmd
         right_lowstate_topic: rt/brainco_right_handstate
+        
+        reversed: true
     
 robots: 
     unitree_g1: 
@@ -242,6 +251,7 @@ mocap_ue5_hands_topic: MocapUEHand
 mocap_ue5_cmd_topic: UERobotCMD
 robot_id: 0
 hands_type: box
+normalize_hands_input: false
 enable_log: false
 enable_print_log: true
 enable_sim2real_keyboard_control: false
