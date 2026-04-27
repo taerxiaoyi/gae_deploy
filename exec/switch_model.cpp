@@ -69,15 +69,20 @@ bool update_cyclone_interface() {
     };
 
     std::string iface;
-    while (true) {
-        iface = get_eth_iface();
-        if (iface.empty()) {
-            FRC_ERROR("[switch_model.update_cyclone_interface] predefine:interface_not_found");
-            if (logGAE) logGAE->publisher("[60100010] Ethernet interface not found, retrying in 2 seconds...", 3);
-            std::this_thread::sleep_for(std::chrono::seconds(2));
-        } else {
-            FRC_INFO("[switch_model.update_cyclone_interface] Detected Ethernet interface: " << iface);
-            break;
+    if (g_result["interface"].count()) {
+        iface = g_result["interface"].as<std::string>();
+        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface: " << iface);
+    } else {
+        while (true) {
+            iface = get_eth_iface();
+            if (iface.empty()) {
+                FRC_ERROR("[switch_model.update_cyclone_interface] predefine:interface_not_found");
+                if (logGAE) logGAE->publisher("[60100010] Ethernet interface not found, retrying in 2 seconds...", 3);
+                std::this_thread::sleep_for(std::chrono::seconds(2));
+            } else {
+                FRC_INFO("[switch_model.update_cyclone_interface] Detected Ethernet interface: " << iface);
+                break;
+            }
         }
     }
 
@@ -499,6 +504,7 @@ int main(int argc, char** argv) {
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("tensorrt"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"))
+      ("interface", "Interface of cyclonedds", cxxopts::value<std::string>())
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
       ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
     
