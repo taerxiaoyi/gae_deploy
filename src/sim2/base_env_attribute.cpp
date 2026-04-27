@@ -38,7 +38,7 @@ void BaseEnvAttribute::loadHandsConfig(){
 }
 
 void BaseEnvAttribute::printConfingInfo(){
-  DBG_INFO("[BaseEnvAttribute.printConfingInfo] Robot name: " << robotName_);
+  FRC_INFO("[BaseEnvAttribute.printConfingInfo] Robot name: " << robotName_);
   DBG_INFO("[BaseEnvAttribute.printConfingInfo] GC (qpos) Dim: " << gcDim_);
   DBG_INFO("[BaseEnvAttribute.printConfingInfo] GV (qvel) Dim: " << gvDim_);
   DBG_INFO("[BaseEnvAttribute.printConfingInfo] Actuator Dim: " << actuatorDim_);

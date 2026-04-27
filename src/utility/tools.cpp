@@ -293,4 +293,19 @@ namespace tools {
         
         return false;
     }
+
+    std::string createLogFolder(const std::string& parent_folder, const std::string& log_name){
+        std::string base_ = getPath(parent_folder);
+        // timestamp folder: YYYYMM_HHMM
+        auto now = std::chrono::system_clock::now();
+        std::time_t tt = std::chrono::system_clock::to_time_t(now);
+        std::tm tm{};
+        localtime_r(&tt, &tm);
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), "%04d%02d%02d_%02d%02d", tm.tm_year+1900, tm.tm_mon+1, tm.tm_mday, tm.tm_hour, tm.tm_min);
+        std::string session_dir_ = base_ + "/" + buf;
+        if (!log_name.empty()) session_dir_ += std::string("_") + log_name;
+        std::filesystem::create_directories(session_dir_);
+        return session_dir_;
+    }
 }

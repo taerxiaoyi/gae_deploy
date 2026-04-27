@@ -76,7 +76,7 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
 void StateMachine::startLog(){
   if (log_running_ || !cfg_->enable_log) return;
 
-  csv::Session::init(cfg_->log_name);
+  csv::Session::init(cfg_->log_path);
   std::vector<std::string> header{"time"};
   header.push_back("current task");
   for(int i=0; i<jointDim_; ++i) header.push_back("joint_pos_" + std::to_string(i));

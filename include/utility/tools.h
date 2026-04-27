@@ -60,7 +60,7 @@ namespace tools {
     void printCurrentVersion();
     void addCommonRobotOptions(cxxopts::Options& options);
     bool handleCommonCliFlow(const cxxopts::ParseResult& result, cxxopts::Options& options);
-
+    std::string createLogFolder(const std::string& parent_folder = std::string("log"), const std::string& log_name = std::string());
 }
 
 

@@ -284,7 +284,7 @@ void Sim2RealEnv::moveToCrouch() {
   // move to crouch pos
   for (int i = 0; i < num_step; ++i) {
     float alpha = static_cast<float>(i + 1) / num_step;
-    robot_backend_action_.joint_pos = init_dof_pos;
+    robot_backend_action_.joint_pos     = init_dof_pos;
     robot_backend_action_.joint_pos[0]  = init_dof_pos[0] * (1.0f - alpha) + (cfg_->crouch_angles)[0] * alpha;
     robot_backend_action_.joint_pos[6]  = init_dof_pos[6] * (1.0f - alpha) + (cfg_->crouch_angles)[6] * alpha;
     robot_backend_action_.joint_pos[3]  = init_dof_pos[3] * (1.0f - alpha) + (cfg_->crouch_angles)[3] * alpha;
@@ -321,7 +321,7 @@ void Sim2RealEnv::moveToZero() {
 
   for (int i = 0; i < num_step; ++i) {
     float alpha = static_cast<float>(i + 1) / num_step;
-    robot_backend_action_.joint_pos = init_dof_pos;
+    robot_backend_action_.joint_pos     = init_dof_pos;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp            = jointPGain * (1.0f - alpha);
     robot_backend_action_.kd            = jointDGain * (1.0f - alpha);

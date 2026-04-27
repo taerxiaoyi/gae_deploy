@@ -71,8 +71,8 @@ public:
     std::vector<std::pair<std::string, char>> task_registers;
 
     // log related
-    bool enable_log;
-    std::string log_name;
+    bool enable_log, enable_print_log;
+    std::string log_path, log_name;
 
     // control related
     bool enable_mocap_cmd_control, enable_sim2real_keyboard_control;

@@ -47,38 +47,17 @@ namespace csv {
 // --- Global logging session: centralize directory creation per run ---
 struct Session {
   // Initialize once per process. log_name is optional tag you provide (e.g., robot id or run tag).
-  static void init(const std::string& log_name = std::string()) {
+  static void init(const std::string& log_path = std::string("log")) {
     std::call_once(once_, [&]{
-      base_ = getPath("log");
-
-      // timestamp folder: YYYYMM_HHMM
-      auto now = std::chrono::system_clock::now();
-      std::time_t tt = std::chrono::system_clock::to_time_t(now);
-      std::tm tm{};
-#if defined(_WIN32)
-      localtime_s(&tm, &tt);
-#else
-      localtime_r(&tt, &tm);
-#endif
-      char buf[32];
-      std::snprintf(buf, sizeof(buf), "%04d%02d%02d_%02d%02d",
-                    tm.tm_year+1900, tm.tm_mon+1, tm.tm_mday, tm.tm_hour, tm.tm_min);
-      session_dir_ = base_ + "/" + buf;
-      if (!log_name.empty()) session_dir_ += std::string("_") + log_name;
-      std::filesystem::create_directories(session_dir_);
+      session_dir_ = log_path;
     });
   }
   static const std::string& dir() {
     if (session_dir_.empty()) init("");
     return session_dir_;
   }
-  static void set_base_dir(const std::string& base) {
-    // Only effective if called before first init().
-    base_ = base;
-  }
 private:
   static inline std::once_flag once_{};
-  static inline std::string base_{};
   static inline std::string session_dir_{};
 };
 

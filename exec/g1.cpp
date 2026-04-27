@@ -131,6 +131,11 @@ int main(int argc, char** argv) {
     bool enable_webctrl;
   };
   ProgramOptions opts;
+  
+  std::string log_path = tools::createLogFolder("log");
+  GlobalSettings::setLogEnabled(true);
+  GlobalSettings::setLogPath(log_path);
+  DBG_INFO("Log save to: " << GlobalSettings::getLogPath());
 
   try {
     cxxopts::Options options(exec_name, "Run Mujoco-based simulation or Real for Human Legged Robot.");
@@ -201,16 +206,14 @@ int main(int argc, char** argv) {
     valid_modes.push_back("openvino");
 #endif
     if(!cli::validate_option("engine", opts.inference_engine_type, valid_modes)) return -1;
-    // device validation depends on inference engine
 #ifdef USE_OPENVINO
-if (opts.inference_engine_type == "openvino") {
-    auto valid_openvino_devices = tools::getOpenVINODevices();
-    if(!cli::validate_option("device", opts.device, valid_openvino_devices)) return -1;
-}
-#endif
-    if (opts.inference_engine_type == "libtorch") {
-      if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
+    // device validation depends on inference engine
+    if (opts.inference_engine_type == "openvino") {
+      auto valid_openvino_devices = tools::getOpenVINODevices();
+      if(!cli::validate_option("device", opts.device, valid_openvino_devices)) return -1;
     }
+#endif
+    if (opts.inference_engine_type == "libtorch") if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
     if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "inspire_dfx", "brainco_revo2"})) return -1;
     if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;
@@ -255,7 +258,10 @@ if (opts.inference_engine_type == "openvino") {
 #endif
     config->checkHandTypeValidity(config->hands_type);
     if(config->robot_id > 0) FRC_HIGHLIGHT("[Main] Create Robot with id: "<< config->robot_id);
-    
+    // save log path
+    config->log_path = log_path;
+    GlobalSettings::setLogEnabled(config->enable_print_log);
+
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     

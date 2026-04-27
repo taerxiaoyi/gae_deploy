@@ -185,8 +185,10 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     }
 
     // log related
-    enable_log = root_["enable_log"].as<bool>();
-    log_name   = root_["log_name"].as<std::string>();
+    enable_log        = root_["enable_log"].as<bool>();
+    enable_print_log  = root_["enable_print_log"].as<bool>();
+    log_name          = root_["log_name"].as<std::string>();
+    log_path          = std::string("");
 
     enable_mocap_cmd_control         = root_["enable_mocap_cmd_control"].as<bool>();
     enable_sim2real_keyboard_control = root_["enable_sim2real_keyboard_control"].as<bool>();
