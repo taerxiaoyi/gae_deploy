@@ -37,10 +37,10 @@ int main(int argc, char** argv) {
         std::cout << msg.timestamp << std::endl;
 
         std::cout << "xyz (45): [";
-        for (int i = 0; i < 20; ++i) std::cout << msg.xyz[i] << (i < 19 ? ", " : "]\n");
+        for (int i = 0; i < 45; ++i) std::cout << msg.xyz[i] << (i < 44 ? ", " : "]\n");
 
         std::cout << "wxyz (60): [";
-        for (int i = 0; i < 20; ++i) std::cout << msg.wxyz[i] << (i < 19 ? ", " : "]\n");
+        for (int i = 0; i < 60; ++i) std::cout << msg.wxyz[i] << (i < 59 ? ", " : "]\n");
 
         std::cout << "fingers (15): [";
         for (int i = 0; i < 14; ++i) std::cout << msg.fingers[i] << (i < 13 ? ", " : "]\n");
