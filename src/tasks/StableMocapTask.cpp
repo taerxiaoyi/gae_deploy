@@ -9,14 +9,14 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
       : BaseTask(cfg, std::make_shared<StableMocapTaskCfg>(cfg), device, inference_engine_type, precision, true)
 {
     FRC_INFO("[StableMocapTask.Const] StableMocapTask Created!");
-    mocap_cfg_ = dynamic_cast<const StableMocapTaskCfg*>(task_cfg_.get());
-    if(!mocap_cfg_){
+    stable_mocap_cfg_ = dynamic_cast<const StableMocapTaskCfg*>(task_cfg_.get());
+    if(!stable_mocap_cfg_){
         FRC_ERROR("[StableMocapTask.Const] StableMocapTask requires StableMocapTaskCfg");
         throw std::runtime_error("StableMocapTask requires StableMocapTaskCfg");
     }
     // 1. get track_keypoints index
-    const auto& body_names  = mocap_cfg_->BODY_NAMES;
-    const auto& track_names = mocap_cfg_->track_keypoints_names;
+    const auto& body_names  = stable_mocap_cfg_->robot_cfg_.body_names;
+    const auto& track_names = stable_mocap_cfg_->robot_cfg_.track_keypoints_names;
 
     std::vector<int> temp_indices;
     for (const auto& name : track_names) {
@@ -39,16 +39,12 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     DBG_INFO("[StableMocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
-    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(mocap_cfg_->sample_timestep_inv, mocap_cfg_->num_samples, cfg);
+    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(stable_mocap_cfg_->sample_timestep_inv, stable_mocap_cfg_->num_samples, cfg);
 
     // 4. used for StableMocapTask with hands
     // initialize left_wrist_ids_
     std::vector<int> temp_left;
-    for (const auto& name : std::vector<std::string>{
-        "left_wrist_roll_link",
-        "left_wrist_pitch_link",
-        "left_wrist_yaw_link"
-    }) {
+    for (const auto& name : stable_mocap_cfg_->robot_cfg_.left_wrist_names) {
         auto it = std::find(body_names.begin(), body_names.end(), name);
         if (it != body_names.end()) {
             temp_left.push_back(static_cast<int>(std::distance(body_names.begin(), it)) - 1);
@@ -60,11 +56,7 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 
     // initialize right_wrist_ids_
     std::vector<int> temp_right;
-    for (const auto& name : std::vector<std::string>{
-        "right_wrist_roll_link",
-        "right_wrist_pitch_link",
-        "right_wrist_yaw_link"
-    }) {
+    for (const auto& name : stable_mocap_cfg_->robot_cfg_.right_wrist_names) {
         auto it = std::find(body_names.begin(), body_names.end(), name);
         if (it != body_names.end()) {
             temp_right.push_back(static_cast<int>(std::distance(body_names.begin(), it)) - 1);
@@ -75,7 +67,7 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
 
     // 5. initialize flags vector 
-    flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
+    flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
 }
 
 void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -143,7 +135,7 @@ void StableMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_o
 
     // 1. compute heading
     float heading        = tools::getHeadingFromQuat(raw_obs.root_rot);
-    float scaled_heading = heading * mocap_cfg_->self_obs_scale_heading_;
+    float scaled_heading = heading * stable_mocap_cfg_->self_obs_scale_heading_;
 
     int shift_len = flags_.size() + 1; // N flags + 1 heading
 
@@ -231,8 +223,8 @@ CustomTypes::Action StableMocapTask::getAction(const CustomTypes::RobotData &rob
 
 CustomTypes::Action StableMocapTask::getHandsAction(CustomTypes::Action& robotAction) {
     auto msg = mocap_receiver_->subscribeHand();
-    robotAction.handskP = mocap_cfg_->hands_kP_;
-    robotAction.handskD = mocap_cfg_->hands_kD_;
+    robotAction.handskP = stable_mocap_cfg_->hands_kP_;
+    robotAction.handskD = stable_mocap_cfg_->hands_kD_;
     robotAction.handsVelocity.setZero();
     robotAction.handsTorque.setZero();
     robotAction.handsPosition.setZero();  

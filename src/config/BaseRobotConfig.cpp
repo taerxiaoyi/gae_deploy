@@ -146,6 +146,15 @@ HandConfig BaseRobotConfig::getHandsConfig(const std::string& hands_type) const 
     return it->second;
 }
 
+RobotConfig BaseRobotConfig::getRobotConfig(const std::string& robot_type) const {
+    auto it = robot_map.find(robot_type);
+    if (it == robot_map.end()) {
+        FRC_ERROR("[BaseRobotConfig.getRobotConfig] hands type `" << robot_type << "` not found in robot_map");
+        throw std::runtime_error("robot type `" + robot_type + "` not found in robot_map");
+    }
+    return it->second;
+}
+
 YAML::Node BaseRobotConfig::getBodyPartsDofNode() const {
     if (!root_["body_parts_dof"]) {
         FRC_ERROR("[BaseRobotConfig.getBodyPartsDofNode] no 'body_parts_dof' section in yaml" );

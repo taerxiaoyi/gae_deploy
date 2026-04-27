@@ -95,7 +95,7 @@ hands:
         right_lowcmd_topic: rt/brainco_right_handcmd
         right_lowstate_topic: rt/brainco_right_handstate
     
-robot: 
+robots: 
     unitree_g1: 
         body_names: [
             "pelvis",
@@ -127,7 +127,6 @@ robot:
         ]
         dst_idx: [0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
-        
 
     wlrobot_o1: 
         body_names: [

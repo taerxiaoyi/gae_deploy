@@ -135,6 +135,9 @@ public:
         } else {
             hands_kD_ << hand_cfg.kd_left, hand_cfg.kd_right;
         }
+
+        // robot cfg related
+        robot_cfg_ = cfg->getRobotConfig(cfg->robot_name);
     }
 
     virtual ~BaseTaskCfg() = default;
@@ -162,6 +165,7 @@ public:
         {"joint_vel", 0.05f},
         {"action", 1.0f}
     };
+    RobotConfig robot_cfg_;
 };
 
 class BaseTask {

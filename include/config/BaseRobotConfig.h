@@ -27,6 +27,12 @@ struct HandConfig {
     std::unordered_map<std::string, Eigen::VectorXi> joint_split_index;
 };
 
+struct RobotConfig {
+    std::vector<std::string> body_names, track_keypoints_names, left_wrist_names, right_wrist_names;
+    Eigen::VectorXi dst_idx, src_idx;
+    int body_size;
+};
+
 class BaseRobotConfig {
 public:
     BaseRobotConfig(const std::string& yaml_path);
@@ -37,6 +43,7 @@ public:
     std::string getXMLPath(const std::string& hands_type) const;
     void checkHandTypeValidity(const std::string& hands_type) const;
     HandConfig getHandsConfig(const std::string& hands_type) const;
+    RobotConfig getRobotConfig(const std::string& robot_type) const;
     YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child) const;
     YAML::Node getBodyPartsDofNode() const;
 
@@ -60,14 +67,13 @@ public:
 #endif
     std::string gamepad_type;
     std::vector<std::string> actor_joint_names, env_joint_names;
-    std::vector<std::string> body_names, track_keypoints_names;
-    std::vector<std::string> left_wrist_names, right_wrist_names;
-    Eigen::VectorXi dst_idx, src_idx;
     std::vector<int> actor2env, env2actor;
     int robot_id, domain_id, mocap_domain_id;
 
     // hands related
     std::unordered_map<std::string, HandConfig> hand_map;
+    // robot related
+    std::unordered_map<std::string, RobotConfig> robot_map;
     std::vector<std::pair<std::string, char>> task_registers;
 
     // log related

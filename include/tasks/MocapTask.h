@@ -9,13 +9,7 @@ using json = nlohmann::json;
 class MocapTaskCfg : public BaseTaskCfg {
 public:
     MocapTaskCfg(std::shared_ptr<const BaseRobotConfig> cfg)
-    :BaseTaskCfg(cfg, "MocapTaskCfg"),
-     BODY_NAMES(cfg->body_names),
-     track_keypoints_names(cfg->track_keypoints_names),
-     left_wrist_names_(cfg->left_wrist_names),
-     right_wrist_names_(cfg->right_wrist_names),
-     dst_idx(cfg->dst_idx.cast<int>()),
-     src_idx(cfg->src_idx.cast<int>())
+    :BaseTaskCfg(cfg, "MocapTaskCfg")
     {
         if(!task_node_["self_obs_scale_heading"]) {
             FRC_ERROR("[MocapTaskCfg.Const] self_obs_scale_heading is required in YAML config");
@@ -41,17 +35,16 @@ public:
         f >> j;
         f.close();
 
-        // --- 从 JSON 读取维度信息 ---
+        // --- load dim data from json ---
         int self_obs_T   = j["self_obs"]["shape"][0];
         int self_obs_dim = j["self_obs"]["shape"][1];
         int task_obs_T   = j["task_obs"]["shape"][0];
         int task_obs_dim = j["task_obs"]["shape"][1];
         int mask_shape   = j["mask"]["shape"][0];
 
-        // --- 固定参数 ---
-        body_size = BODY_NAMES.size();
+        // --- fixed params ---
         int root_rot  = 0;
-        int keypoints = body_size * 3;
+        int keypoints = robot_cfg_.body_size * 3;
         int rootwrist = 12;
         int rootankle = 12;
         
@@ -88,12 +81,8 @@ public:
     int num_samples             = 1 + 8;                                          // 1 current + 8 next
     float sample_timestep_inv   = 30.0f;
     float self_obs_scale_heading_;
-    int version_                = 1;                                               
-
-    size_t body_size;
-    std::vector<std::string> BODY_NAMES, track_keypoints_names;
-    std::vector<std::string> left_wrist_names_, right_wrist_names_;
-    Eigen::VectorXi dst_idx, src_idx;
+    int version_                = 1;    
+                                              
 private:
     std::string json_path_;
 };
