@@ -50,12 +50,14 @@ num_actions: 23
 
 # custom
 robot_name: engine_pm01
-log_name: pm01_eman
+log_name: pm01
 enable_sim2real_keyboard_control: true
 xml_variants:
     box: resources/robots/pm01/pm01_23dof.xml
 gamepad_type: unitree
 task_registers:
+    # - task: CmdTask
+    #   key: '1'
     - task: MocapTask
       key: '3'
 
@@ -64,16 +66,30 @@ tasks:
         action_clip: 10.0
         action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
-                       0.25, 0.25,
-                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
-                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25
-                       ]
+                       0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25]
         self_obs_scale:
             projected_gravity_b: 1.0
             root_ang_vel_b: 0.25
             joint_pos: 1.0
             joint_vel: 0.05
-            action: 0.25
+            action: 1
+
+    CmdTaskCfg:
+        override_yaml_path: "resources/policies/pm01/0414_pm01_cmd/cmdTask.yaml"
+        policy_path: "resources/policies/pm01/0414_pm01_cmd/cmdTask.pt"
+        engine_path: "resources/policies/pm01/0414_pm01_cmd/cmdTask.engine"
+        num_obs: 78
+        num_actions: 23
+        num_output_additional: 0
+        num_hidden: 525
+        
+        # custom task cfg
+        cmd_init: [0.0, 0.0, 0.0]
+        max_cmd: [0.8, 0.5, 1.57]
+        min_cmd: [-0.8, -0.5, -1.57]
+        obs_scale_cmd: [2.0, 2.0, 0.25]
 
     MocapTaskCfg:
         override_yaml_path: "resources/policies/pm01/pm01_gae/teleopTask.yaml"
@@ -87,3 +103,5 @@ tasks:
         # custom task cfg
         self_obs_scale_heading: 0.5
         json_path: "resources/policies/pm01/pm01_gae/teleopTask.json"
+
+

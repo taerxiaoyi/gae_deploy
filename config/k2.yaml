@@ -1,18 +1,18 @@
 include: config/base.yaml
 
 kps: [
-    178.2, 177.3, 113.6, 150.6, 55.6, 55.6, 
-    178.2, 177.3, 113.6, 150.6, 55.6, 55.6, 
-    177.3, 275.7, 
-    177.3, 177.3, 277.8, 44.7, 48.8, 25.4, 25.4,
-    177.3, 177.3, 277.8, 44.7, 48.8, 25.4, 25.4,
+    200, 200, 350, 350, 70, 70,
+    200, 200, 350, 350, 70, 70,
+    300, 300,
+    60, 60, 60, 40, 40, 20, 20,
+    60, 60, 60, 40, 40, 20, 20
 ]
 kds: [
-    7.1, 7.1, 4.5, 6.0, 2.2, 2.2, 
-    7.1, 7.1, 4.5, 6.0, 2.2, 2.2,  
-    7.1, 11.0,
-    7.1, 7.1, 11.1, 1.8, 2.0, 1.0, 1.0,
-    7.1, 7.1, 11.1, 1.8, 2.0, 1.0, 1.0,
+    15, 15, 15, 15, 2, 2,
+    15, 15, 15, 15, 2, 2,
+    15, 15,
+    2, 2, 2, 2, 2, 1, 1,
+    2, 2, 2, 2, 2, 1, 1
 ]
 default_joint_pos: [
     0.0, 0.0, -0.1, 0.3, -0.2, 0.0, 
@@ -53,12 +53,14 @@ num_actions: 28
 
 # custom
 robot_name: kepler_k2
-log_name: k2_eman
+log_name: k2
 enable_sim2real_keyboard_control: true
 xml_variants:
     box: resources/robots/k2/scene_28dof.xml
 gamepad_type: unitree
 task_registers:
+    - task: CmdTask
+      key: '1'
     - task: MocapTask
       key: '3'
 
@@ -69,8 +71,7 @@ tasks:
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
                        0.25, 0.25,
                        0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
-                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25
-                       ]
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
         self_obs_scale:
             projected_gravity_b: 1.0
             root_ang_vel_b: 0.25
@@ -78,10 +79,26 @@ tasks:
             joint_vel: 0.05
             action: 0.25
 
+    CmdTaskCfg:
+        override_yaml_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.yaml"
+        policy_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.pt"
+        engine_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.engine"
+        num_obs: 93
+        num_actions: 28
+        num_output_additional: 0
+        num_hidden: 630
+        # num_hidden: 1350
+        
+        # custom task cfg
+        cmd_init: [0.0, 0.0, 0.0]
+        max_cmd: [0.8, 0.5, 1.57]
+        min_cmd: [-0.8, -0.5, -1.57]
+        obs_scale_cmd: [2.0, 2.0, 0.25]
+
     MocapTaskCfg:
-        override_yaml_path: "resources/policies/k2/0413_k2_gae/teleopTask.yaml"
-        policy_path: "resources/policies/k2/0413_k2_gae/teleopTask.pt"
-        engine_path: "resources/policies/k2/0413_k2_gae/teleopTask.engine"
+        override_yaml_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.yaml"
+        policy_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.pt"
+        engine_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 28
         num_output_additional: 90
@@ -89,4 +106,5 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/k2/0413_k2_gae/teleopTask.json"
+        json_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.json"
+
