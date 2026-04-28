@@ -4,6 +4,7 @@
 #include <condition_variable>
 #include <mutex>
 #include <memory>
+#include <thread>
 
 #include "dds/dds.h"
 #include "utility/logger.h"
