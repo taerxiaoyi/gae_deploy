@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
     cfg = tools::loadConfig(config_name);
     cfg->hands_type = result["hands_type"].as<std::string>();
 
-    MocapMsgSubscriber subscriber(30.0f, 9, cfg);
+    MocapMsgSubscriber subscriber(cfg, false, true, false);
     const auto& hand_cfg = cfg->getHandsConfig(cfg->hands_type);
     while (true) {
         MocapUEHandData_Msg msg = subscriber.subscribeHand();
@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
         std::cout << "Mocap Hand: [";
         for (int i = 0; i < hand_cfg.hands_num; ++i) std::cout << msg.joints[i] << (i < hand_cfg.hands_num - 1 ? ", " : "]\n");
 
-        dds_sleepfor(DDS_MSECS(50)); 
+        dds_sleepfor(DDS_MSECS(20)); 
     }
 }
 

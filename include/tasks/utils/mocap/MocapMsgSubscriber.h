@@ -15,17 +15,21 @@
 
 class MocapMsgSubscriber {
 public:
-    MocapMsgSubscriber(float fps, int length, std::shared_ptr<const BaseRobotConfig> cfg);
+    MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cfg,
+                       bool enable_body = true,
+                       bool enable_hand = true,
+                       bool enable_cmd  = false);
     ~MocapMsgSubscriber();
 
+    // --- UE body pose subscribe ---
     WR_GAE_MocapUE_Msg subscribe() const;
     bool ready() const { return has_msg_.load(std::memory_order_acquire); }
 
-    // --- hand subscribe ---
+    // --- UE hand subscribe ---
     MocapUEHandData_Msg subscribeHand() const;
     bool handReady() const { return has_hand_msg_.load(std::memory_order_acquire); }
 
-    // cmd subscribe
+    // --- UE CMD subscribe ---
     MocapUECMDData_Msg subscribeCmd() const;
     bool cmdReady() const { return has_cmd_msg_.load(std::memory_order_acquire); }
 
@@ -39,13 +43,19 @@ public:
     }
 
 private:
+    // --- DDS utils ---
+    dds_entity_t createParticipant(int domain_id, const std::string& error_msg);
+    dds_entity_t createTopic(dds_entity_t participant, const dds_topic_descriptor_t* desc, const std::string& name, const std::string& error_msg);
+    dds_entity_t createReader(dds_entity_t participant, dds_entity_t topic, void (*cb)(dds_entity_t, void*), const std::string& error_msg);
+
+    void waitForInit();
+
     static void onDataAvailable(dds_entity_t reader, void* arg);
     static void onHandAvailable(dds_entity_t reader, void* arg);
     static void onCmdAvailable(dds_entity_t reader, void* arg);
 
 private:
-    float fps_;
-    int   length_;
+    bool enable_body_, enable_hand_, enable_cmd_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
 
     // body
@@ -78,4 +88,3 @@ private:
     // if static mode
     std::atomic<bool> freeze_mocap_{false};
 };
-

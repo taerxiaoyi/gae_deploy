@@ -121,7 +121,7 @@ float k2_wxyz_data[60] = {
 };
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("publisher_dds", "publish simulated UE pose");
+    cxxopts::Options options("publisher_MocapUEMsg", "publish simulated UE pose");
     tools::addCommonRobotOptions(options);
     options.add_options("program")
       ("topic", "dds topic : ue or web", cxxopts::value<std::string>()->default_value("ue"));
@@ -133,7 +133,8 @@ int main(int argc, char** argv) {
         return 0;
     }
     std::string config_name = result["config"].as<std::string>();
-    std::string topic = result["topic"].as<std::string>();
+    std::string topic       = result["topic"].as<std::string>();
+    
     cfg = tools::loadConfig(config_name);
     std::string dds_topic;
     if (topic == "ue") dds_topic = cfg->mocap_ue5_topic;
@@ -141,7 +142,7 @@ int main(int argc, char** argv) {
     else if (topic == "web") dds_topic = cfg->mocap_ue5_web_topic;
 #endif
     else {
-        FRC_INFO("[Main] Invalid topic type: " << topic << "\n");
+        FRC_ERROR("[Main] Invalid topic type: " << topic << "\n");
         return -1;
     }
 
@@ -174,7 +175,7 @@ int main(int argc, char** argv) {
     memcpy(msg.fingers, fingers_data, sizeof(fingers_data));
 
     FRC_INFO("[Main] Starting...");
-    int frame = 0;
+    int64_t frame = 0;
     while (true)
     {   
         msg.timestamp = frame;
@@ -184,6 +185,5 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     
-    FRC_INFO("[Main] Done");
     return 0;
 }

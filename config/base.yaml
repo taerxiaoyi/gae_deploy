@@ -51,7 +51,7 @@ hands:
         right_lowcmd_topic: "rt/dex3/right/cmd"
         right_lowstate_topic: "rt/dex3/right/state"
 
-        reversed: true
+        reversed: false
 
     wuji: 
         id: 2
@@ -242,12 +242,12 @@ env_joint_names: [
 # custom
 simulation_dt: 0.00125
 control_decimation: 16
-hands_control_hz: 500.0
+hands_control_hz: 300.0
 print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
-mocap_ue5_topic: MocapUE5G115Topic
-mocap_ue5_hands_topic: MocapUEHand
+mocap_ue5_topic: MocapUE5G115Topic3
+mocap_ue5_hands_topic: MocapUEHand3
 mocap_ue5_cmd_topic: UERobotCMD
 robot_id: 0
 hands_type: box

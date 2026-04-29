@@ -238,29 +238,13 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   robot_backend_->publishKeypoints(visualization);
 }
 
-void Sim2RealEnv::handsControlLoop(){
-  RateLimiter handsControlTimer(cfg_->hands_control_hz, "hands control loop");
-  DBG_INFO("[Sim2RealEnv.handsControlLoop] Hands control loop started with frequency: " << cfg_->hands_control_hz << " Hz");
-  
-  robot_backend_hands_ = CustomTypes::RobotBackendHands(handsDim_);
-  robot_backend_hands_.kp.segment(0, left_hand_num_dof_) = leftHandPGain;
-  robot_backend_hands_.kp.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandPGain;
-  robot_backend_hands_.kd.segment(0, left_hand_num_dof_) = leftHandDGain;
-  robot_backend_hands_.kd.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandDGain;
-
-  mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(30.0f, 9, cfg_);
-
-  while (isRunning()) {
-    auto msg = mocap_subscriber_->subscribeHand();
-    if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
-    robot_backend_->sendHandCmd(robot_backend_hands_);
-    handsControlTimer.wait();
-  }
+void Sim2RealEnv::SendHandsAction(){
+  robot_backend_->sendHandCmd(robot_backend_hands_);
 }
 
 void Sim2RealEnv::run() {
   // split hand contorl logic here
-  if(handsDim_ > 0) hands_thread_ = std::thread(&Sim2RealEnv::handsControlLoop, this);
+  if(handsDim_ > 0) hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
 
   BaseEnv::runControlLoop();
   if (is_crouch == true) moveToCrouch();

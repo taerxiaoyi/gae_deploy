@@ -2,15 +2,13 @@
 #include "sim2/base_env_attribute.h"
 
 BaseEnvAttribute::BaseEnvAttribute(std::shared_ptr<const BaseRobotConfig> cfg)
-    : cfg_(cfg),
-      hands_type_(cfg->hands_type),
+    : BaseHandsAttribute(cfg),
       robotName_(cfg->robot_name),
       jointDim_(cfg->num_actions),
-      handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num),
       control_dt_(cfg->getPolicyDt()),
       simulation_dt_(cfg->simulation_dt)
 {
-  loadHandsConfig();
+
 }
 
 void BaseEnvAttribute::initAttribute(){
@@ -26,15 +24,6 @@ void BaseEnvAttribute::computeModelDimensions(){
   actuatorDim_ = jointDim_ + handsDim_; 
   gcDim_ = actuatorDim_ + 7;
   gvDim_ = actuatorDim_ + 6;
-}
-
-void BaseEnvAttribute::loadHandsConfig(){
-  hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-
-  left_hand_num_dof_   = hand_cfg.left_hand_num_dof;
-  right_hand_num_dof_  = hand_cfg.right_hand_num_dof;
-  joint_concat_index_  = hand_cfg.joint_concat_index;
-  joint_split_index_   = hand_cfg.joint_split_index;
 }
 
 void BaseEnvAttribute::printConfingInfo(){

@@ -28,7 +28,7 @@ public:
 
   bool isRunning() const override; 
   void applyAction(const jointCMD& cmd) override;  
-  void handsControlLoop();
+  void SendHandsAction() override; 
   
 private:
   std::string net_interface_;
@@ -37,5 +37,4 @@ private:
   std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction   robot_backend_action_;
-  CustomTypes::RobotBackendHands    robot_backend_hands_;
 };

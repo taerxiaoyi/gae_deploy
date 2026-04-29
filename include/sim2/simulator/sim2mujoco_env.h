@@ -22,7 +22,7 @@ public:
   
   bool isRunning() const override; 
   void applyAction(const jointCMD& cmd) override;  
-  void handsControlLoop();
+  void SendHandsAction() override; 
   
 private:
   std::thread step_thread_;

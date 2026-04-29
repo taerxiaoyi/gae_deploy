@@ -92,7 +92,9 @@ public:
         robot_backend_hands_          = CustomTypes::RobotBackendHands(handsDim_);
         robot_backend_                = RobotBackendRegistry::instance().create(cfg_, "eth0");
         robot_backend_->initHandsChannel();
-        robot_backend_->getHandsLimits(Lmin, Lmax, Rmin, Rmax);
+
+        hands_backend_ = std::make_unique<BaseHandsBackend>(cfg);
+        hands_backend_->getRealHandsLimits(Lmin, Lmax, Rmin, Rmax);
         initHandPD();
     }
 
@@ -192,7 +194,7 @@ public:
     void mocapMotors() {
         if (!mocap_inited_) {
             FRC_INFO("[HandManipulation.mocapMotors] Initializing Mocap subscriber...");
-            mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(30.0f, 9, cfg_);
+            mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, true, false);
             mocap_inited_ = true;
             FRC_INFO("[HandManipulation.mocapMotors] Mocap subscriber ready");
             return;  
@@ -200,6 +202,7 @@ public:
 
         auto msg = mocap_subscriber_->subscribeHand();
         if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
+        hands_backend_->processHandsAction(robot_backend_hands_);
         robot_backend_->sendHandCmd(robot_backend_hands_);
         std::ostringstream oss;
         oss << "Mocap hand pos: ";
@@ -210,9 +213,11 @@ public:
 private:
     std::shared_ptr<Listener> listener_ = nullptr;
     std::unique_ptr<BaseRobotBackend> robot_backend_;
+    std::unique_ptr<BaseHandsBackend> hands_backend_;
     CustomTypes::RobotBackendRawHandState robot_backend_raw_hand_state_;
     CustomTypes::RobotBackendHands robot_backend_hands_;
     std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
+    
     bool mocap_inited_ = false;
     const float* Lmin = nullptr;
     const float* Lmax = nullptr;

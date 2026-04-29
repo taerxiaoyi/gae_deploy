@@ -1,15 +1,38 @@
 # Change log
 
-## [1.3.5] - 2026-04-2
+## [1.4.0] - 2026-04-29
 
 ### Changed
-- enable hands input normalization (set values to the range [0, 1]) 0 stands for close and 1 stands for open
+- Extract parsing hands logic to hand backend and apply it to base env level
+- Add publisher_MocapUEHandMsg function to simulate any hands from open to close loop 
+
+## [1.3.5] - 2026-04-27
+
+### Changed
+- Enable hands input normalization (set values to the range [0, 1]) 0 stands for close and 1 stands for open
 
 ## [1.3.4] - 2026-04-24
 
 ### Added
 - Support save printing log for each run
-- publisher_MocapUEMsg support different robot stand pose
+- Let publisher_MocapUEMsg support different robot stand pose
 
 ### Fixed
 - Fix publisher_MocapUEMsg default stand pose
+
+## [1.2.1] - 2026-02-05
+
+### Add
+- Install support Ch-En version
+- Version file sync with install folder file
+
+### Fixed
+- Solve O1 dds error in webctrl mode
+
+## [1.2.0] - 2026-01-19
+
+### Add
+- Support select mocap Network card
+
+### Fixed
+- Solve dds link error

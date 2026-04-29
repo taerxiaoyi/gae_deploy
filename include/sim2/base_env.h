@@ -9,6 +9,7 @@
 #include "types/system_defined.h"
 #include "sim2/base_env_attribute.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
+#include "sim2/real/hands_backend/base_hands_backend.h"
 
 class BaseEnv : public BaseEnvAttribute{
 public:
@@ -31,6 +32,8 @@ public:
   virtual bool isRunning() const { return running_; } 
   void warmUpOnce(); 
   void runControlLoop(); // 公共控制主循环（供子类调用）
+  void handsControlLoop();
+  virtual void SendHandsAction() = 0;
 
 protected:
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
@@ -51,5 +54,10 @@ protected:
 
   // hands logic
   std::thread hands_thread_;
+  CustomTypes::RobotBackendHands robot_backend_hands_;
   std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
+  std::unique_ptr<BaseHandsBackend> hands_backend_;
 };
+
+
+

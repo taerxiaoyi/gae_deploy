@@ -79,25 +79,15 @@ void Sim2MujocoEnv::step() {
   BaseEnv::runControlLoop();
 }
 
-void Sim2MujocoEnv::handsControlLoop(){
-  RateLimiter handsControlTimer(cfg_->hands_control_hz, "hands control loop");
-  DBG_INFO("[Sim2MujocoEnv.handsControlLoop] Hands control loop started with frequency: " << cfg_->hands_control_hz << " Hz");
-  
-  mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(30.0f, 9, cfg_);
-  while (isRunning()) {
-    auto msg = mocap_subscriber_->subscribeHand();
-    if (msg.enable) {
-      std::lock_guard<std::mutex> lock(hands_mutex_);
-      for (int i = 0; i < handsDim_; ++i) handsPTarget[i] = msg.joints[i];
-    }
-    handsControlTimer.wait();
-  }
+void Sim2MujocoEnv::SendHandsAction(){
+  std::lock_guard<std::mutex> lock(hands_mutex_);
+  for (int i = 0; i < handsDim_; ++i) handsPTarget[i] = robot_backend_hands_.joint_pos[i];
 }
 
 void Sim2MujocoEnv::run() {
   BaseMujoco::launchViewer();
   step_thread_ = std::thread(&Sim2MujocoEnv::step, this);
-  if(handsDim_ > 0) hands_thread_ = std::thread(&Sim2MujocoEnv::handsControlLoop, this);
+  if(handsDim_ > 0) hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
   
   RateLimiter renderTimer(1.0 / control_dt_, "mujoco render loop", false);
   while (isRunning()) {

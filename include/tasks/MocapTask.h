@@ -78,8 +78,6 @@ public:
 public:
     // model related params
     int num_flags               = 1;
-    int num_samples             = 1 + 8;                                          // 1 current + 8 next
-    float sample_timestep_inv   = 30.0f;
     float self_obs_scale_heading_;
     int version_                = 1;    
                                               

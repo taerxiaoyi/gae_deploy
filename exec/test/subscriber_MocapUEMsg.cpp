@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
     std::string config_name = result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);
 
-    MocapMsgSubscriber subscriber(30.0f, 9, cfg);
+    MocapMsgSubscriber subscriber(cfg, true, false, false);
 
     while (true) {
         WR_GAE_MocapUE_Msg msg = subscriber.subscribe();
@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
         std::cout << "fingers (15): [";
         for (int i = 0; i < 14; ++i) std::cout << msg.fingers[i] << (i < 13 ? ", " : "]\n");
 
-        dds_sleepfor(DDS_MSECS(50)); 
+        dds_sleepfor(DDS_MSECS(20)); 
     }
 }
 

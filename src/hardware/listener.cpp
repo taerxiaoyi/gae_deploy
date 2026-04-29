@@ -3,7 +3,13 @@
 Listener::Listener(std::shared_ptr<const BaseRobotConfig> cfg) 
 : cfg_(cfg)
 {
-  custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
+  bool need_init = cfg->enable_mocap_cmd_control;
+  
+#ifdef USE_WEBCTRL
+  need_init = need_init || cfg->enable_webctrl;
+#endif
+
+  if(need_init) custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
   if(cfg->enable_mocap_cmd_control){
     mocap_ue_cmd_subscriber_ = std::make_unique<custom::ChannelSubscriber<MocapUECMDData_Msg>>(
       cfg->mocap_ue5_cmd_topic, 

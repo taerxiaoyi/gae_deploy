@@ -2,20 +2,18 @@
 #include "sim2/real/robot_backend/base_robot_backend.h"
 
 BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& net_interface)
-: cfg_(cfg),
+: BaseHandsAttribute(cfg),
   net_interface_(net_interface),
   control_dt_(cfg->getPolicyDt()),
-  jointDim_(cfg->num_actions),
-  handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num),
-  hands_type_(cfg->hands_type)
+  jointDim_(cfg->num_actions)
 {
-  loadHandsConfig();
   last_msg_time_ns_.store(
     std::chrono::duration_cast<std::chrono::nanoseconds>(
       std::chrono::steady_clock::now().time_since_epoch()
     ).count(),
     std::memory_order_relaxed
   );
+  hands_backend_ = std::make_unique<BaseHandsBackend>(cfg);
 }
 
 void BaseRobotBackend::initChannel() {
@@ -38,14 +36,6 @@ void BaseRobotBackend::waitForLowState() {
   }
   FRC_HIGHLIGHT("[BaseRobotBackend.waitForLowState] predefine:connected_robot_success");
 } 
-
-void BaseRobotBackend::loadHandsConfig() {
-  hand_cfg = cfg_->getHandsConfig(hands_type_);
-  left_hand_num_dof_   = hand_cfg.left_hand_num_dof;
-  right_hand_num_dof_  = hand_cfg.right_hand_num_dof;
-  joint_concat_index_  = hand_cfg.joint_concat_index;
-  joint_split_index_   = hand_cfg.joint_split_index;
-}
 
 void BaseRobotBackend::checkMsgType() {
   if(cfg_->msg_type == "hg"){
@@ -78,24 +68,6 @@ void BaseRobotBackend::parseHandsCMD(const CustomTypes::RobotBackendHands& hands
   right_hand_pGain_ = hands.kp.segment(left_hand_num_dof_, right_hand_num_dof_);
   left_hand_dGain_  = hands.kd.segment(0, left_hand_num_dof_);
   right_hand_dGain_ = hands.kd.segment(left_hand_num_dof_, right_hand_num_dof_);
-
-  const float* Lmin;
-  const float* Lmax;
-  const float* Rmin;
-  const float* Rmax;
-  getRealHandsLimits(Lmin, Lmax, Rmin, Rmax);
-
-  if (cfg_->normalize_hands_input){
-    for (int i = 0; i < handsDim_ / 2; ++i) {
-      left_hand_pos_[i]  = tools::map01ToJoint(left_hand_pos_[i], Lmin[i], Lmax[i], hand_cfg.reversed);
-      right_hand_pos_[i] = tools::map01ToJoint(right_hand_pos_[i], Rmin[i], Rmax[i], hand_cfg.reversed);
-    }
-  }
-
-  for (int i = 0; i < handsDim_ / 2; ++i) {
-    left_hand_pos_[i]  = tools::clip(left_hand_pos_[i], Lmin[i], Lmax[i]);
-    right_hand_pos_[i] = tools::clip(right_hand_pos_[i], Rmin[i], Rmax[i]);
-  }
 }
 
 void BaseRobotBackend::initHandStateChannel(){
@@ -106,45 +78,6 @@ void BaseRobotBackend::initHandStateChannel(){
   if (hands_type_ == "inspire_dfx") initInspireHandStateChannel();
   if (hands_type_ == "wuji") initWujiStateChannel();
   if (hands_type_ == "brainco_revo2") initRevo2StateChannel();
-}
-
-void BaseRobotBackend::getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
-  if (cfg_->normalize_hands_input){
-    getCommonHandsLimits(min_left, max_left, min_right, max_right);
-  } else {
-    getRealHandsLimits(min_left, max_left, min_right, max_right);
-  }
-}
-
-void BaseRobotBackend::getCommonHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
-  min_left  = common_minLimits_left;
-  max_left  = common_maxLimits_left;
-  min_right = common_minLimits_right;
-  max_right = common_maxLimits_right;
-}
-
-void BaseRobotBackend::getRealHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
-  if (hands_type_ == "dex3"){
-    min_left  = dex3_minLimits_left;
-    max_left  = dex3_maxLimits_left;
-    min_right = dex3_minLimits_right;
-    max_right = dex3_maxLimits_right;
-  } else if (hands_type_ == "inspire_dfx") {
-    min_left  = inspire_minLimits_left;
-    max_left  = inspire_maxLimits_left;
-    min_right = inspire_minLimits_right;
-    max_right = inspire_maxLimits_right;
-  } else if (hands_type_ == "wuji") {
-    min_left  = wuji_minLimits_left;
-    max_left  = wuji_maxLimits_left;
-    min_right = wuji_minLimits_right;
-    max_right = wuji_maxLimits_right;
-  } else if (hands_type_ == "brainco_revo2") {
-    min_left  = revo2_minLimits_left;
-    max_left  = revo2_maxLimits_left;
-    min_right = revo2_minLimits_right;
-    max_right = revo2_maxLimits_right;
-  }
 }
 
 void BaseRobotBackend::updateLastMsgTime() {

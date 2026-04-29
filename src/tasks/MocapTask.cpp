@@ -40,7 +40,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     DBG_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
-    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(mocap_cfg_->sample_timestep_inv, mocap_cfg_->num_samples, cfg);
+    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, cfg_->enable_mocap_cmd_control);
 
     // 4. used for MocapTask with hands
     // initialize left_wrist_ids_

@@ -8,7 +8,7 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
      jointCMDBufferPtr_(state_machine->getJointCMDBufferPtr()),
      robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
 {
-    
+    hands_backend_ = std::make_unique<BaseHandsBackend>(cfg);
 }
 
 void BaseEnv::initWorld() {
@@ -87,5 +87,25 @@ void BaseEnv::parseCMDData(const jointCMD& cmd, bool getHandsData){
         std::tie(jointVTarget, tmpHandsVTarget)    = tools::resolveCompatibilitySplit(vTarget, joint_split_index_);
         std::tie(jointPGain, tmpHandsPGain)        = tools::resolveCompatibilitySplit(fullPGain, joint_split_index_);
         std::tie(jointDGain, tmpHandsDGain)        = tools::resolveCompatibilitySplit(fullDGain, joint_split_index_);
+    }
+}
+
+void BaseEnv::handsControlLoop(){
+    RateLimiter handsControlTimer(cfg_->hands_control_hz, "hands control loop");
+    DBG_INFO("[BaseEnv.handsControlLoop] Hands control loop started with frequency: " << cfg_->hands_control_hz << " Hz");
+
+    robot_backend_hands_ = CustomTypes::RobotBackendHands(handsDim_);
+    robot_backend_hands_.kp.head(left_hand_num_dof_)  = leftHandPGain;
+    robot_backend_hands_.kp.tail(right_hand_num_dof_) = rightHandPGain;
+    robot_backend_hands_.kd.head(left_hand_num_dof_)  = leftHandDGain;
+    robot_backend_hands_.kd.tail(right_hand_num_dof_) = rightHandDGain;
+
+    mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, true, false);
+    while (isRunning()) {
+        auto msg = mocap_subscriber_->subscribeHand();
+        if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
+        hands_backend_->processHandsAction(robot_backend_hands_);
+        SendHandsAction();
+        handsControlTimer.wait();
     }
 }
