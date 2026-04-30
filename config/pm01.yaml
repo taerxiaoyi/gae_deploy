@@ -77,9 +77,10 @@ tasks:
             action: 1
 
     CmdTaskCfg:
-        override_yaml_path: "resources/policies/pm01/0414_pm01_cmd/cmdTask.yaml"
-        policy_path: "resources/policies/pm01/0414_pm01_cmd/cmdTask.pt"
-        engine_path: "resources/policies/pm01/0414_pm01_cmd/cmdTask.engine"
+        base_dir_path: "resources/policies/pm01/0414_pm01_cmd"
+        override_yaml_path: "cmdTask.yaml"
+        policy_path: "cmdTask.pt"
+        engine_path: "cmdTask.engine"
         num_obs: 78
         num_actions: 23
         num_output_additional: 0
@@ -92,9 +93,10 @@ tasks:
         obs_scale_cmd: [2.0, 2.0, 0.25]
 
     MocapTaskCfg:
-        override_yaml_path: "resources/policies/pm01/pm01_gae/teleopTask.yaml"
-        policy_path: "resources/policies/pm01/pm01_gae/teleopTask.pt"
-        engine_path: "resources/policies/pm01/pm01_gae/teleopTask.engine"
+        base_dir_path: "resources/policies/pm01/pm01_gae"
+        override_yaml_path: "teleopTask.yaml"
+        policy_path: "teleopTask.pt"
+        engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 23
         num_output_additional: 90
@@ -102,6 +104,6 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/pm01/pm01_gae/teleopTask.json"
+        json_path: "teleopTask.json"
 
 

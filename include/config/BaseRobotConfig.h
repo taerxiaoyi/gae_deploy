@@ -40,6 +40,7 @@ public:
     const YAML::Node& raw() const;
     virtual ~BaseRobotConfig() = default;
     virtual float getPolicyDt() const;
+    void resolvePathsWithBaseDir(YAML::Node& node) const;
     YAML::Node getTaskNode(const std::string& task_name) const;
     std::string getXMLPath(const std::string& hands_type) const;
     void checkHandTypeValidity(const std::string& hands_type) const;

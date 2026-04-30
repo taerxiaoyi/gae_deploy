@@ -50,9 +50,10 @@ tasks:
             action: 1.0
 
     DanceTaskCfg:
-        override_yaml_path: "resources/policies/o1/dance_01/exported/policy.yaml"
-        policy_path: "resources/policies/o1/dance_01/exported/policy.pt"
-        engine_path: "resources/policies/o1/dance_01/exported/policy.engine"
+        base_dir_path: "resources/policies/o1/dance_01/exported"
+        override_yaml_path: "policy.yaml"
+        policy_path: "policy.pt"
+        engine_path: "policy.engine"
         num_obs: 154
         num_actions: 29
         num_output_additional: 0

@@ -54,15 +54,17 @@ tasks:
             action: 1.0
 
     CmdTaskCfg:
-        policy_path: "resources/policies/g1/inital_cmd/cmdTask.pt"
-        engine_path: "resources/policies/g1/inital_cmd/cmdTask.engine"
+        base_dir_path: "resources/policies/g1/inital_cmd"
+        policy_path: "cmdTask.pt"
+        engine_path: "cmdTask.engine"
         num_obs: 96
         num_actions: 29
         num_output_additional: 0
         num_hidden: 2883
         # xiyuan cmd guoqing config
-        # policy_path: "resources/policies/g1/0124_g1cmd_guoqing/cmdTask.pt"
-        # engine_path: "resources/policies/g1/0124_g1cmd_guoqing/cmdTask.engine"
+        # base_dir_path: "resources/policies/g1/0124_g1cmd_guoqing"
+        # policy_path: "cmdTask.pt"
+        # engine_path: "cmdTask.engine"
         # num_obs: 96
         # num_actions: 29
         # num_output_additional: 0
@@ -75,8 +77,9 @@ tasks:
         obs_scale_cmd: [2.0, 2.0, 0.25]
     
     StableMocapTaskCfg:
-        policy_path: "resources/policies/g1/ct3m_0929_best/teleopTask.pt"
-        engine_path: "resources/policies/g1/ct3m_0929_best/teleopTask.engine"
+        base_dir_path: "resources/policies/g1/ct3m_0929_best"
+        policy_path: "teleopTask.pt"
+        engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 29
         num_output_additional: 90
@@ -84,7 +87,7 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/g1/ct3m_0929_best/teleopTask.json"
+        json_path: "teleopTask.json"
 
     MocapTaskCfg:
         kps: [
@@ -107,9 +110,9 @@ tasks:
             joint_pos: 1.0
             joint_vel: 0.05
             action: 0.25
-            
-        policy_path: "resources/policies/g1/0124_hxd3/teleopTask.pt"
-        engine_path: "resources/policies/g1/0124_hxd3/teleopTask.engine"
+        base_dir_path: "resources/policies/g1/0124_hxd3"
+        policy_path: "teleopTask.pt"
+        engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 29
         num_output_additional: 90
@@ -117,4 +120,4 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/g1/0124_hxd3/teleopTask.json"
+        json_path: "teleopTask.json"

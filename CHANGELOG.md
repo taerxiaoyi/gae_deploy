@@ -1,5 +1,11 @@
 # Change log
 
+## [1.4.1] - 2026-04-30
+
+### Added
+- Add base dir path for task config to simplify configuration
+- Add wuji, inspire predefined open, close fingers and close hands mocap data (including normalization data)
+
 ## [1.4.0] - 2026-04-29
 
 ### Changed

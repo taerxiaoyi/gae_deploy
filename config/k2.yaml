@@ -80,9 +80,10 @@ tasks:
             action: 0.25
 
     CmdTaskCfg:
-        override_yaml_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.yaml"
-        policy_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.pt"
-        engine_path: "resources/policies/k2/k2_cmd_0228_wxy/cmdTask.engine"
+        base_dir_path: "resources/policies/k2/k2_cmd_0228_wxy"
+        override_yaml_path: "cmdTask.yaml"
+        policy_path: "cmdTask.pt"
+        engine_path: "cmdTask.engine"
         num_obs: 93
         num_actions: 28
         num_output_additional: 0
@@ -96,9 +97,10 @@ tasks:
         obs_scale_cmd: [2.0, 2.0, 0.25]
 
     MocapTaskCfg:
-        override_yaml_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.yaml"
-        policy_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.pt"
-        engine_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.engine"
+        base_dir_path: "resources/policies/k2/0428_k2_gae_zhc"
+        override_yaml_path: "teleopTask.yaml"
+        policy_path: "teleopTask.pt"
+        engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 28
         num_output_additional: 90
@@ -106,5 +108,5 @@ tasks:
 
         # custom task cfg
         self_obs_scale_heading: 0.5
-        json_path: "resources/policies/k2/0428_k2_gae_zhc/teleopTask.json"
+        json_path: "teleopTask.json"
 

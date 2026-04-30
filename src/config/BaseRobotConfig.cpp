@@ -66,6 +66,38 @@ float BaseRobotConfig::getPolicyDt() const {
     return simulation_dt * control_decimation;
 }
 
+void BaseRobotConfig::resolvePathsWithBaseDir(YAML::Node& node) const{
+    if (!node["base_dir_path"]) return;
+    std::string base_dir_path = node["base_dir_path"].as<std::string>();
+
+    auto isAbsolute = [](const std::string& path) {
+        return path.empty() ? false : path[0] == '/' || path.find(":") != std::string::npos;
+    };
+
+    auto join = [&](const std::string& path) {
+        if (path.empty() || isAbsolute(path)) return path;
+        if (base_dir_path.back() == '/')
+            return base_dir_path + path;
+        else
+            return base_dir_path + "/" + path;
+    };
+
+    const std::vector<std::string> keys = {
+        "override_yaml_path",
+        "policy_path",
+        "engine_path",
+        "json_path",
+        "openvino_path"
+    };
+
+    for (const auto& key : keys) {
+        if (!node[key]) continue;
+        const auto& val = node[key];
+        if (!val.IsScalar()) continue;
+        node[key] = join(val.as<std::string>());
+    }
+}
+
 YAML::Node BaseRobotConfig::getTaskNode(const std::string& task_name) const {
     if (!root_["tasks"]) {
         FRC_ERROR("[BaseRobotConfig.getTaskNode] no 'tasks' section in yaml" );
@@ -82,6 +114,8 @@ YAML::Node BaseRobotConfig::getTaskNode(const std::string& task_name) const {
         FRC_ERROR("[BaseRobotConfig.getTaskNode] task '" << task_name << "' not found in yaml");
         throw std::runtime_error("task '" + task_name + "' not found in yaml");
     }
+
+    resolvePathsWithBaseDir(task_node);
 
     // ===== optional merge =====
     if (task_node["override_yaml_path"]) {
@@ -162,5 +196,6 @@ YAML::Node BaseRobotConfig::getBodyPartsDofNode() const {
     }
     return root_["body_parts_dof"];
 }
+
 
 
