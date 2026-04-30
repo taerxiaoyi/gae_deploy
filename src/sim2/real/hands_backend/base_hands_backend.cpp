@@ -4,7 +4,65 @@
 BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
 : BaseHandsAttribute(cfg)
 {
-  
+  hands_action_table_["dex3"] = {
+    {
+      {dex3_open_hands_left, dex3_close_fingers_left},
+      {dex3_open_hands_left_normalize, dex3_open_hands_right_normalize}
+    },
+    {
+      {dex3_close_fingers_left, dex3_close_fingers_right},
+      {dex3_close_fingers_left_normalize, dex3_close_fingers_right_normalize}
+    },
+    {
+      {dex3_close_hands_left, dex3_close_hands_right},
+      {dex3_close_hands_left_normalize, dex3_close_hands_right_normalize}
+    }
+  };
+
+  hands_action_table_["wuji"] = {
+    {
+      {wuji_open_hands_left, wuji_open_hands_right},
+      {wuji_open_hands_left_normalize, wuji_open_hands_right_normalize}
+    },
+    {
+      {wuji_close_fingers_left, wuji_close_fingers_right},
+      {wuji_close_fingers_left_normalize, wuji_close_fingers_right_normalize}
+    },
+    {
+      {wuji_close_hands_left, wuji_close_hands_right},
+      {wuji_close_hands_left_normalize, wuji_close_hands_right_normalize}
+    }
+  };
+
+  hands_action_table_["inspire_dfx"] = {
+    {
+      {inspire_open_hands_left, inspire_open_hands_right},
+      {inspire_open_hands_left_normalize, inspire_open_hands_right_normalize}
+    },
+    {
+      {inspire_close_fingers_left, inspire_close_hands_right},
+      {inspire_close_fingers_left_normalize, inspire_close_fingers_right_normalize}
+    },
+    {
+      {inspire_close_hands_left, inspire_close_hands_right},
+      {inspire_close_hands_left_normalize, inspire_close_hands_right_normalize}
+    }
+  };
+
+  hands_action_table_["brainco_revo2"] = {
+    {
+      {revo2_open_hands_left, revo2_open_hands_right},
+      {revo2_open_hands_left_normalize, revo2_open_hands_right_normalize}
+    },
+    {
+      {revo2_close_fingers_left, revo2_close_fingers_right},
+      {revo2_close_fingers_left_normalize, revo2_close_fingers_right_normalize}
+    },
+    {
+      {revo2_close_hands_left, revo2_close_hands_right},
+      {revo2_close_hands_left_normalize, revo2_close_hands_right_normalize}
+    }
+  };
 }
 
 void BaseHandsBackend::getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
@@ -72,175 +130,48 @@ void BaseHandsBackend::processHandsAction(CustomTypes::RobotBackendHands& hands)
   // FRC_HIGHLIGHT("[After]" << hands.joint_pos.transpose());
 }
 
-void BaseHandsBackend::getMocapCloseFingersAction(CustomTypes::RobotBackendHands& hands){
-  auto& pos  = hands.joint_pos;
-  auto left  = pos.head(left_hand_num_dof_);
-  auto right = pos.tail(right_hand_num_dof_);
-  
-  const float* Lmin;
-  const float* Lmax;
-  const float* Rmin;
-  const float* Rmax;
-  getHandsLimits(Lmin, Lmax, Rmin, Rmax);
+void BaseHandsBackend::getHandsActionPrt(CustomHandsActionType type, const float*& L, const float*& R){
+  const auto& table = hands_action_table_.at(hands_type_);
+  int idx = cfg_->normalize_hands_input ? 1 : 0;
 
-  if(cfg_->normalize_hands_input){
-    if(hands_type_ == "brainco_revo2") {
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = revo2_close_fingers_left_normalize[i];
-        right[i] = revo2_close_fingers_right_normalize[i];
-      }
-    } else if (hands_type_ == "dex3"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = dex3_close_fingers_left_normalize[i];
-        right[i] = dex3_close_fingers_right_normalize[i];
-      }
-    } else if (hands_type_ == "wuji"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = Lmax[i];
-        right[i] = Rmax[i];
-      }
-    } 
-  } else {
-    if(hands_type_ == "brainco_revo2") {
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = revo2_close_fingers_left[i];
-        right[i] = revo2_close_fingers_right[i];
-      }
-    } else if (hands_type_ == "dex3"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = dex3_close_fingers_left[i];
-        right[i] = dex3_close_fingers_right[i];
-      }
-    } else if (hands_type_ == "wuji"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = Lmax[i];
-        right[i] = Rmax[i];
-      }
-    } 
+  if (type == CustomHandsActionType::Open){
+    L = table.open[idx].left;
+    R = table.open[idx].right;
+  } else if (type == CustomHandsActionType::CloseFingers) {
+    L = table.close_fingers[idx].left;
+    R = table.close_fingers[idx].right;
+  } else if (type == CustomHandsActionType::CloseHands) {
+    L = table.close_hands[idx].left;
+    R = table.close_hands[idx].right;
   }
 }
 
-void BaseHandsBackend::getMocapCloseHandsAction(CustomTypes::RobotBackendHands& hands){
+void BaseHandsBackend::applyHandsAction(CustomTypes::RobotBackendHands& hands, const float*& L, const float*& R){
   auto& pos  = hands.joint_pos;
   auto left  = pos.head(left_hand_num_dof_);
   auto right = pos.tail(right_hand_num_dof_);
-  
-  const float* Lmin;
-  const float* Lmax;
-  const float* Rmin;
-  const float* Rmax;
-  getHandsLimits(Lmin, Lmax, Rmin, Rmax);
 
-  if(cfg_->normalize_hands_input){
-    if(hands_type_ == "brainco_revo2") {
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = revo2_close_hands_left_normalize[i];
-        right[i] = revo2_close_hands_right_normalize[i];
-      }
-    } else if (hands_type_ == "dex3"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = dex3_close_hands_left_normalize[i];
-        right[i] = dex3_close_hands_right_normalize[i];
-      }
-    } else if (hands_type_ == "wuji"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = Lmax[i];
-        right[i] = Rmax[i];
-      }
-    } 
-  } else {
-    if(hands_type_ == "brainco_revo2") {
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = revo2_close_hands_left[i];
-        right[i] = revo2_close_hands_right[i];
-      }
-    } else if (hands_type_ == "dex3"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = dex3_close_hands_left[i];
-        right[i] = dex3_close_hands_right[i];
-      }
-    } else if (hands_type_ == "wuji"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = Lmax[i];
-        right[i] = Rmax[i];
-      }
-    } 
+  for (int i = 0; i < handsDim_ / 2; ++i) {
+    left[i]  = L[i];
+    right[i] = R[i];
   }
 }
 
 void BaseHandsBackend::getMocapOpenHandsAction(CustomTypes::RobotBackendHands& hands){
-  auto& pos  = hands.joint_pos;
-  auto left  = pos.head(left_hand_num_dof_);
-  auto right = pos.tail(right_hand_num_dof_);
-  
-  const float* Lmin;
-  const float* Lmax;
-  const float* Rmin;
-  const float* Rmax;
-  getHandsLimits(Lmin, Lmax, Rmin, Rmax);
-  if (cfg_->normalize_hands_input){
-    if(hands_type_ == "brainco_revo2") {
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = revo2_open_hands_left_normalize[i];
-        right[i] = revo2_open_hands_right_normalize[i];
-      }
-    } else if (hands_type_ == "dex3"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = dex3_open_hands_left_normalize[i];
-        right[i] = dex3_open_hands_right_normalize[i];
-      }
-    } else if (hands_type_ == "wuji"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = 0.0f;
-        right[i] = 0.0f;
-      }
-    }
-  } else {
-    if(hands_type_ == "brainco_revo2") {
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = revo2_open_hands_left[i];
-        right[i] = revo2_open_hands_right[i];
-      }
-    } else if (hands_type_ == "dex3"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = dex3_open_hands_left[i];
-        right[i] = dex3_open_hands_right[i];
-      }
-    } else if (hands_type_ == "wuji"){
-      for (int i = 0; i < handsDim_ / 2; ++i) {
-        left[i]  = 0.0f;
-        right[i] = 0.0f;
-      }
-    }
-  }
-
+  const float *L, *R;
+  getHandsActionPrt(CustomHandsActionType::Open, L, R);
+  applyHandsAction(hands, L, R);
 }
 
-void BaseHandsBackend::getMocapGripHandsAction(CustomTypes::RobotBackendHands& hands){
-  auto& pos  = hands.joint_pos;
-  auto left  = pos.head(left_hand_num_dof_);
-  auto right = pos.tail(right_hand_num_dof_);
-  
-  const float* Lmin;
-  const float* Lmax;
-  const float* Rmin;
-  const float* Rmax;
-  getHandsLimits(Lmin, Lmax, Rmin, Rmax);
-
-  if(hands_type_ == "brainco_revo2") {
-    for (int i = 0; i < handsDim_ / 2; ++i) {
-      left[i]  = (Lmin[i] + Lmax[i]) / 2.0f;
-      right[i] = (Rmin[i] + Rmax[i]) / 2.0f;
-    }
-  } else if (hands_type_ == "dex3"){
-    for (int i = 0; i < handsDim_ / 2; ++i) {
-      left[i]  = (Lmin[i] + Lmax[i]) / 2.0f;
-      right[i] = (Rmin[i] + Rmax[i]) / 2.0f;
-    }
-  } else if (hands_type_ == "wuji"){
-    for (int i = 0; i < handsDim_ / 2; ++i) {
-      left[i]  = (Lmin[i] + Lmax[i]) / 2.0f;
-      right[i] = (Rmin[i] + Rmax[i]) / 2.0f;
-    }
-  } 
+void BaseHandsBackend::getMocapCloseFingersAction(CustomTypes::RobotBackendHands& hands){
+  const float *L, *R;
+  getHandsActionPrt(CustomHandsActionType::CloseFingers, L, R);
+  applyHandsAction(hands, L, R);
 }
+
+void BaseHandsBackend::getMocapCloseHandsAction(CustomTypes::RobotBackendHands& hands){
+  const float *L, *R;
+  getHandsActionPrt(CustomHandsActionType::CloseHands, L, R);
+  applyHandsAction(hands, L, R);
+}
+
