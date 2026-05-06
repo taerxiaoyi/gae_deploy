@@ -85,7 +85,7 @@ hands:
         right_lowcmd_topic: rt/inspire/cmd
         right_lowstate_topic: rt/inspire/state
 
-        reversed: true
+        reversed: false
 
     brainco_revo2: 
         id: 4

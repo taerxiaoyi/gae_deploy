@@ -4,6 +4,9 @@
 
 ### Fixed
 - Fix model compile error when using NPU on intel NUC (use THROUGHPUT PerformanceMode instead)
+- Fix brainco revo2 sdk hands order bug (first right and then left hand)
+- Fix inspire dfx fingers order bug (pinky, ring, middle, index, thumb-bend, thumb-rotation)
+- Fix inspire dfx close fingers and close hands predefine action error
 
 ## [1.4.1] - 2026-04-30
 

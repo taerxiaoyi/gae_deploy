@@ -121,17 +121,17 @@ protected:
     float wuji_close_hands_right_normalize[20]   = { 0.4211f, 1.0000f, 0.3140f, 0.1074f, 0.0000f, 0.4107f, 0.0000f, 0.0000f, 0.0000f, 0.5000f, 
                                                      0.0000f, 0.0000f, 0.0000f, 0.5000f, 0.0000f, 0.0000f, 0.0000f, 0.6786f, 0.0000f, 0.0000f };
 
-    float inspire_open_hands_left[6]     = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f  };
-    float inspire_open_hands_right[6]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f  };
-    float inspire_close_fingers_left[6]  = { 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-    float inspire_close_fingers_right[6] = { 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-    float inspire_close_hands_left[6]    = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-    float inspire_close_hands_right[6]   = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float inspire_open_hands_left[6]     = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float inspire_open_hands_right[6]    = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float inspire_close_fingers_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
+    float inspire_close_fingers_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
+    float inspire_close_hands_left[6]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 1.0f };
+    float inspire_close_hands_right[6]   = { 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 1.0f };
 
     float inspire_open_hands_left_normalize[6]     = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     float inspire_open_hands_right_normalize[6]    = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-    float inspire_close_fingers_left_normalize[6]  = { 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    float inspire_close_fingers_right_normalize[6] = { 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    float inspire_close_hands_left_normalize[6]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    float inspire_close_hands_right_normalize[6]   = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float inspire_close_fingers_left_normalize[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
+    float inspire_close_fingers_right_normalize[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
+    float inspire_close_hands_left_normalize[6]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 1.0f };
+    float inspire_close_hands_right_normalize[6]   = { 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 1.0f };
 };
