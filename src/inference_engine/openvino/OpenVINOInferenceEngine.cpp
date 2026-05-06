@@ -35,7 +35,7 @@ void OpenVINOInferenceEngine::loadModel() {
         DBG_INFO("[OpenVINOInferenceEngine] BIN: " << bin_path);
 
         auto model      = core_.read_model(openvino_path_);
-        compiled_model_ = core_.compile_model(model, device_, ov::hint::performance_mode(ov::hint::PerformanceMode::LATENCY));
+        compiled_model_ = core_.compile_model(model, device_, ov::hint::performance_mode(device_ == "NPU" ? ov::hint::PerformanceMode::THROUGHPUT : ov::hint::PerformanceMode::LATENCY));
         infer_request_  = compiled_model_.create_infer_request();
         input_tensor_   = infer_request_.get_input_tensor();
         output_tensor_  = infer_request_.get_output_tensor();

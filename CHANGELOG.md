@@ -1,5 +1,10 @@
 # Change log
 
+## [1.4.2] - 2026-05-06
+
+### Fixed
+- Fix model compile error when using NPU on intel NUC (use THROUGHPUT PerformanceMode instead)
+
 ## [1.4.1] - 2026-04-30
 
 ### Added
