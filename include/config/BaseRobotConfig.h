@@ -59,7 +59,7 @@ public:
     std::string lowcmd_topic, lowstate_topic;
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
-    std::string mocap_ue5_topic, mocap_ue5_hands_topic, mocap_ue5_cmd_topic, mujoco_keypoints_topic, body_pose_topic;
+    std::string mocap_ue5_topic, mocap_ue5_hands_topic, mocap_ue5_cmd_topic, robot_ue5_topic, mujoco_keypoints_topic, body_pose_topic;
 #ifdef USE_WEBCTRL
     std::string mocap_ue5_web_topic, mocap_ue5_hands_web_topic, web_cmds_topic, web_cmds_response_topic;
     std::string spec_cmds_topic, spec_cmds_response_topic;
@@ -68,7 +68,7 @@ public:
     bool enable_webctrl = false;
 #endif
     std::string gamepad_type;
-    std::vector<std::string> actor_joint_names, env_joint_names;
+    std::vector<std::string> actor_joint_names, env_joint_names, valid_gamepad_type;
     std::vector<int> actor2env, env2actor;
     int robot_id, domain_id, mocap_domain_id;
 
@@ -84,7 +84,7 @@ public:
     std::string log_path, log_name;
 
     // control related
-    bool enable_mocap_cmd_control, enable_sim2real_keyboard_control;
+    bool enable_mocap_cmd_control, enable_robot_ue5_control, enable_sim2real_keyboard_control;
 
 protected:
     YAML::Node root_;

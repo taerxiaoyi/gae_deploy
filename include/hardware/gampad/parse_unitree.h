@@ -19,24 +19,27 @@ inline void parseUnitree(const uint8_t* buf, size_t len, CommonGamepad& out)
     out.raw_lt = ug.l2;
     out.raw_rt = 0.f;
 
-    // Buttons
+    // Common Buttons
     out.A.update(ug.A.pressed);
     out.B.update(ug.B.pressed);
     out.X.update(ug.X.pressed);
     out.Y.update(ug.Y.pressed);
-
-    out.L1.update(ug.L1.pressed);
-    out.R1.update(ug.R1.pressed);
-    out.L2btn.update(ug.L2.pressed);
-    out.R2btn.update(ug.R2.pressed);
-
-    out.start.update(ug.start.pressed);
-    out.select.update(ug.select.pressed);
-
     out.up.update(ug.up.pressed);
     out.down.update(ug.down.pressed);
     out.left.update(ug.left.pressed);
     out.right.update(ug.right.pressed);
+    out.LB.update(ug.L1.pressed);
+    out.RB.update(ug.R1.pressed);
+    out.LT.update(ug.L2.pressed);
+    out.RT.update(ug.R2.pressed);
+    out.start.update(ug.start.pressed);
+    out.back.update(ug.select.pressed);
+
+    out.L1.update(ug.L1.pressed);
+    out.R1.update(ug.R1.pressed);
+    out.L2.update(ug.L2.pressed);
+    out.R2.update(ug.R2.pressed);
+    out.select.update(ug.select.pressed);
 
     // custom
     out.moveto_default_pos_btn.update( ug.start.pressed );  

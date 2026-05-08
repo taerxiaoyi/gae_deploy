@@ -4,43 +4,48 @@
 #include <cmath>
 
 struct CommonButton {
-    bool pressed = false;
-    bool on_press = false;
+    bool pressed    = false;
+    bool on_press   = false;
     bool on_release = false;
 
     inline void update(bool state) {
         on_press   = (state && !pressed);
         on_release = (!state && pressed);
-        pressed = state;
+        pressed    = state;
     }
 };
 
 struct CommonGamepad {
     float smooth    = 0.15f;
     float dead_zone = 0.02f;
-    float raw_lx = 0.f;
-    float raw_ly = 0.f;
-    float raw_rx = 0.f;
-    float raw_ry = 0.f;
-    float raw_lt = 0.f;
-    float raw_rt = 0.f;
+
+    float raw_lx    = 0.f;
+    float raw_ly    = 0.f;
+    float raw_rx    = 0.f;
+    float raw_ry    = 0.f;
+    float raw_lt    = 0.f;
+    float raw_rt    = 0.f;
     
     // Joysticks
-    float lx = 0.f;
+    float lx = 0.f; // left sticks
     float ly = 0.f;
-    float rx = 0.f;
+    float rx = 0.f; // right sticks
     float ry = 0.f;
-
     // Triggers (Axis)
-    float lt = 0.f;
-    float rt = 0.f;
+    float lt = 0.f; // left trigger
+    float rt = 0.f; // right trigger
 
     // Buttons
     CommonButton A, B, X, Y;
-    CommonButton L1, R1;
-    CommonButton L2btn, R2btn;
-    CommonButton start, select;
     CommonButton up, down, left, right;
+    CommonButton LB, RB;
+    CommonButton LT, RT;
+    CommonButton start, back;
+
+    // unitree related
+    CommonButton L1, R1;
+    CommonButton L2, R2;
+    CommonButton select;
 
     // Custom btn
     CommonButton emergency_btn;
@@ -73,6 +78,5 @@ struct CommonGamepad {
         lx = ly = rx = ry = lt = rt = 0.f;
         raw_lx = raw_ly = raw_rx = raw_ry = raw_lt = raw_rt = 0.f;
     }
-
 };
 

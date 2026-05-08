@@ -1,5 +1,11 @@
 # Change log
 
+## [1.4.3] - 2026-05-08
+
+### Added
+- Add Robot to UE5 data control flag (Use common gamepad to support all wireless remote and provide codec logic)
+
+
 ## [1.4.2] - 2026-05-06
 
 ### Fixed

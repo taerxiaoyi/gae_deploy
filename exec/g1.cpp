@@ -29,7 +29,14 @@ public:
              const std::string& precision)
   {
     state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, inference_engine_type, precision);
-    
+    listener_ = std::make_shared<Listener>(cfg);
+    if(mode == "sim2mujoco" || cfg->enable_sim2real_keyboard_control) listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
+    if(mode == "sim2real") listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
+#ifdef USE_WEBCTRL
+    listener_->setWebCommandCallback(std::bind(&StateMachine::handleWebCommandInput, state_machine_.get(), std::placeholders::_1));
+#endif
+    listener_->start();
+
 #ifdef USE_UNITREE_SDK
     if (mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(net, cfg, state_machine_);
 #endif
@@ -42,15 +49,6 @@ public:
       FRC_ERROR("[Controller.Const] Invalid or unsupported mode: " << mode);
       throw std::runtime_error("Invalid or unsupported mode: " + mode);
     }
-
-    listener_ = std::make_shared<Listener>(cfg);
-    listener_->setGamepadType(cfg->gamepad_type);
-    if(mode == "sim2mujoco" || cfg->enable_sim2real_keyboard_control) listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
-    if(mode == "sim2real") listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
-#ifdef USE_WEBCTRL
-    listener_->setWebCommandCallback(std::bind(&StateMachine::handleWebCommandInput, state_machine_.get(), std::placeholders::_1));
-#endif
-    listener_->start();
 
     hu_env_->setHeadless(headless); 
     hu_env_->setUserInputPtr(listener_);

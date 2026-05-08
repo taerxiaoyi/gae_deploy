@@ -1,0 +1,7 @@
+module RobotToUEData{
+	struct Msg{
+		uint64 timestamp;             
+		uint8 wireless_remote[40];    // 遥控器数据
+		uint8 resv[2];
+	};
+};

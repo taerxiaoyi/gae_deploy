@@ -1,23 +1,24 @@
 #pragma once
 
-#include <cstring>
 #include <atomic>
 #include <cstdint>
 #include <functional>
 #include <thread>
-#include <cctype>  
-#include <stdexcept>
+#include <cctype>
+#include "utility/cli.h"
 #include "hardware/conio.h"
-#include "utility/logger.h"
+#include "config/BaseRobotConfig.h"
 #include "hardware/common_gamepad.h"
+#include "hardware/common_gamepad_wireless_codec.h"
 #include "hardware/gampad/parse_logitech.h"
 #include "hardware/gampad/parse_unitree.h"
-#include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/MocapUECMDData.h"
+#include "tasks/utils/mocap/RobotToUEData.h"
 #ifdef USE_WEBCTRL
 #include "client/msg/WebCmdsMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #endif
+#include "custom/robot/channel/channel_publisher.hpp"
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
 
@@ -57,42 +58,16 @@ public:
 #endif
 
   // set gamepad type
-  void setGamepadType(const std::string& type) {
-    gamepad_type_ = type;
-    std::transform(gamepad_type_.begin(), gamepad_type_.end(), gamepad_type_.begin(), ::tolower);
-    if (gamepad_type_ != "unitree" && gamepad_type_ != "logitech") {
-      FRC_ERROR("[Listener.setGamepadType] Unknown gamepad type: " << type);
-      throw std::runtime_error("Unknown gamepad type: " + type);
-    }
-    DBG_INFO("[Listener.setGamepadType] Set Gamepad type: " << gamepad_type_);
-  }
-
+  void setGamepadType(const std::string& type);
   // update common gamepad value 
-  void updateGamepadFromLowState(const uint8_t* buf, size_t len) {
-    if (gamepad_type_ == "unitree"){
-      parseUnitree(buf, len, gamepad_);
-    }
-    
-    if(gamepad_type_ == "logitech"){
-      parseLogitech(buf, len, gamepad_);
-    }
-
-    if (gamepad_.emergency_btn.pressed) {
-      gamepad_.forceZero();
-    } else {
-      gamepad_.updateFilter();  
-    }
-
-    if(gamepad_callback_) gamepad_callback_(gamepad_);
-  }
-
+  void updateGamepadFromLowState(const uint8_t* buf, size_t len);
   void printGamepadStatus();
-
   CommonGamepad gamepad_;
 
 private:
   void listenKeyboard();  // keyboard listening loop
   void MocapUECommandHandler(const MocapUECMDData_Msg& msg);
+  void sendRobotUE5Control();
 
 private:
   std::shared_ptr<const BaseRobotConfig> cfg_; 
@@ -113,6 +88,9 @@ private:
   // mocap CMD control
   std::unique_ptr<custom::ChannelSubscriber<MocapUECMDData_Msg>> mocap_ue_cmd_subscriber_; 
   MocapUECMDData_Msg mocap_ue_cmd_msg_{};
+
+  // Robot UE5 control
+  std::unique_ptr<custom::ChannelPublisher<RobotToUEData_Msg>> robot_ue5_publisher_; 
 };
 
 
