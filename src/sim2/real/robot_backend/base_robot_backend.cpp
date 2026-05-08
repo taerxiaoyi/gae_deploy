@@ -130,6 +130,21 @@ bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out) {
   return true;
 }
 
+void BaseRobotBackend::initHandsStatePublisher() {
+  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+  hands_state_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_state_topic, &MocapUECMDData_Msg_desc);
+  hands_state_publisher_->InitChannel();
+
+  hands_state_msg_.dof    = hand_cfg.hands_num;
+  hands_state_msg_.handid = hand_cfg.hand_id;
+  DBG_INFO("[BaseRobotBackend.initHandsStatePublisher] init hands state publisher with hands type: " << hands_type_);
+}
+
+void BaseRobotBackend::publishHandsState() {
+  for (int i = 0; i < handsDim_; i ++) hands_state_msg_.joints[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
+  hands_state_publisher_->Write(hands_state_msg_);
+}
+
 bool BaseRobotBackend::getRawHandState(CustomTypes::RobotBackendRawHandState& out) {
   out = raw_hands_state_buffer_.GetCopy();
   return true;

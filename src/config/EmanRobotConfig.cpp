@@ -142,6 +142,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mocap_ue5_hands_topic           = root_["mocap_ue5_hands_topic"].as<std::string>();
     mocap_ue5_cmd_topic             = root_["mocap_ue5_cmd_topic"].as<std::string>();
     robot_ue5_topic                 = root_["robot_ue5_topic"].as<std::string>();
+    hands_state_topic               = root_["hands_state_topic"].as<std::string>();
     mujoco_keypoints_topic          = root_["mujoco_keypoints_topic"].as<std::string>();
 #ifdef USE_WEBCTRL
     mocap_ue5_web_topic             = root_["mocap_ue5_web_topic"].as<std::string>();
@@ -219,4 +220,5 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_mocap_cmd_control         = root_["enable_mocap_cmd_control"].as<bool>();
     enable_robot_ue5_control         = root_["enable_robot_ue5_control"].as<bool>();
     enable_sim2real_keyboard_control = root_["enable_sim2real_keyboard_control"].as<bool>();
+    enable_hands_state_publish       = root_["enable_hands_state_publish"].as<bool>();
 }

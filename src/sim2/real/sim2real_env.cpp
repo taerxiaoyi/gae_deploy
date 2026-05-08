@@ -240,11 +240,16 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
 void Sim2RealEnv::SendHandsAction(){
   robot_backend_->sendHandCmd(robot_backend_hands_);
+  if (cfg_->enable_hands_state_publish) robot_backend_->publishHandsState();
 }
 
 void Sim2RealEnv::run() {
   // split hand contorl logic here
-  if(handsDim_ > 0) hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
+  if (handsDim_ > 0 && cfg_->enable_hands_state_publish) {
+    robot_backend_->initHandsStatePublisher();
+    robot_backend_->initHandStateChannel();
+  }
+  if (handsDim_ > 0) hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
 
   BaseEnv::runControlLoop();
   if (is_crouch == true) moveToCrouch();

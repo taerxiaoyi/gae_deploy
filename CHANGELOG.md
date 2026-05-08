@@ -4,7 +4,7 @@
 
 ### Added
 - Add Robot to UE5 data control flag (Use common gamepad to support all wireless remote and provide codec logic)
-
+- Add Hands State publisher 
 
 ## [1.4.2] - 2026-05-06
 

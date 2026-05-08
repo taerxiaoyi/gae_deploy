@@ -92,7 +92,8 @@ public:
         robot_backend_hands_          = CustomTypes::RobotBackendHands(handsDim_);
         robot_backend_                = RobotBackendRegistry::instance().create(cfg_, "eth0");
         robot_backend_->initHandsChannel();
-
+        if (cfg_->enable_hands_state_publish) robot_backend_->initHandsStatePublisher();
+        
         hands_backend_ = std::make_unique<BaseHandsBackend>(cfg);
         hands_backend_->getRealHandsLimits(Lmin, Lmax, Rmin, Rmax);
         initHandPD();
@@ -107,6 +108,7 @@ public:
     }
 
     void printHandState() {
+        if (cfg_->enable_hands_state_publish) robot_backend_->publishHandsState();
         robot_backend_->getRawHandState(robot_backend_raw_hand_state_);
         FRC_INFO("========== Hand State ==========");
         std::ostringstream oss;
@@ -185,7 +187,6 @@ public:
 
         robot_backend_->sendHandCmd(robot_backend_hands_);
     }
-
 
     void stopMotors() {
         robot_backend_->stopHandsMotors();

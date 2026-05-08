@@ -244,7 +244,7 @@ valid_gamepad_type: ['unitree', 'logitech']
 # custom
 simulation_dt: 0.00125
 control_decimation: 16
-hands_control_hz: 300.0
+hands_control_hz: 200.0
 print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
@@ -252,6 +252,7 @@ mocap_ue5_topic: MocapUE5G115Topic
 mocap_ue5_hands_topic: MocapUEHand
 mocap_ue5_cmd_topic: UERobotCMD
 robot_ue5_topic: RobotUETopic
+hands_state_topic: WR/HandState
 robot_id: 0
 hands_type: box
 normalize_hands_input: false
@@ -260,6 +261,7 @@ enable_print_log: true
 enable_sim2real_keyboard_control: false
 enable_mocap_cmd_control: false
 enable_robot_ue5_control: false
+enable_hands_state_publish: true
 
 # web ctrl (client) 
 mocap_ue5_web_topic: WR/MocapUE

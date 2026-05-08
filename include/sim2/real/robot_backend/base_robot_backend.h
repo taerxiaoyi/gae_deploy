@@ -1,8 +1,9 @@
 #pragma once
 #include <thread>
 #include "sim2/base_hands_attribute.h"
-#include "tasks/utils/mocap/Keypoints.h" 
 #include "state_machine/StateMachine.h"
+#include "tasks/utils/mocap/Keypoints.h" 
+#include "tasks/utils/mocap/MocapUEHandData.h" 
 #include "sim2/real/hands_backend/base_hands_backend.h"
 
 #include <custom/robot/channel/channel_publisher.hpp>
@@ -54,6 +55,9 @@ public:
   virtual bool getRawHandState(CustomTypes::RobotBackendRawHandState& out);
   virtual void stopHandsMotors() {};
 
+  void initHandsStatePublisher();
+  void publishHandsState();
+  
 protected:
   // hands related
   Eigen::VectorXf left_hand_pos_, right_hand_pos_;
@@ -78,5 +82,8 @@ protected:
   
   CustomTypes::RobotBackendRawHandState raw_hand_state_;
   std::unique_ptr<BaseHandsBackend> hands_backend_;
+
+  MocapUEHandData_Msg hands_state_msg_{0};
+  std::unique_ptr<custom::ChannelPublisher<MocapUEHandData_Msg>> hands_state_publisher_; 
 };
 
