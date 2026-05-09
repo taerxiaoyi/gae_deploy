@@ -70,6 +70,14 @@ void UnitreeG1Backend::initSpireHandsCMDChannel(){
   inspireHand_cmd_.cmds().resize(hand_cfg.hands_num);
 }
 
+void UnitreeG1Backend::initRevo2HandsCMDChannel() {
+  brainCoLeftHandcmd_publisher_ = std::make_unique<ChannelPublisher<BrainCoHandCmd_>>(hand_cfg.left_cmd_topic);
+  brainCoLeftHandcmd_publisher_->InitChannel();
+
+  brainCoRightHandcmd_publisher_ = std::make_unique<ChannelPublisher<BrainCoHandCmd_>>(hand_cfg.right_cmd_topic);
+  brainCoRightHandcmd_publisher_->InitChannel();
+}
+
 void UnitreeG1Backend::LowStateHgHandler(const void *message) {
   const LowState_& msg = *(const LowState_ *)message;
 
@@ -148,6 +156,7 @@ void UnitreeG1Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) 
 
   if (hands_type_ == "dex3") sendDex3HandCmd(hands);
   if (hands_type_ == "inspire_dfx") sendInspireHandCmd(hands);
+  if (hands_type_ == "brainco_revo2") sendBrainCoHandCmd(hands);
 }
 
 void UnitreeG1Backend::sendDex3HandCmd(const CustomTypes::RobotBackendHands& hands) {
@@ -187,6 +196,16 @@ void UnitreeG1Backend::sendInspireHandCmd(const CustomTypes::RobotBackendHands& 
     inspireHand_cmd_.cmds()[i + left_hand_num_dof_].q() = left_hand_pos_[i];
   }
   inspireHandcmd_publisher_->Write(inspireHand_cmd_);
+}
+
+void UnitreeG1Backend::sendBrainCoHandCmd(const CustomTypes::RobotBackendHands& hands) {
+  for (int i = 0; i < handsDim_ / 2; ++i) {
+    brainCoLeftHand_cmd_.q().at(i)  = right_hand_pos_[i];
+    brainCoRightHand_cmd_.q().at(i) = left_hand_pos_[i];
+  }
+  
+  brainCoLeftHandcmd_publisher_->Write(brainCoLeftHand_cmd_);
+  brainCoRightHandcmd_publisher_->Write(brainCoRightHand_cmd_);
 }
 
 // for check real robot status
@@ -317,6 +336,38 @@ void UnitreeG1Backend::inspireHandStateHandler(const void *message) {
   for (int i = 0; i < hands_num; ++i) {
     int mapped_i = (i < hands_num / 2) ? (i + hands_num / 2) : (i - hands_num / 2); // swap left and right hand
     raw_hand_state_.hand_pos[i] = msg.states()[mapped_i].q();
+  }
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
+void UnitreeG1Backend::initRevo2StateChannel() {
+  brainCoLeftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg.left_state_topic);
+  brainCoLeftHandstate_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->revo2LeftHandStateHandler(message);
+    }, 1
+  );
+  
+  brainCoRightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg.right_state_topic);
+  brainCoRightHandstate_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->revo2RightHandStateHandler(message);
+    }, 1
+  );
+}
+
+void UnitreeG1Backend::revo2LeftHandStateHandler(const void *message) {
+  const BrainCoHandState_& msg = *(const BrainCoHandState_ *)message;
+  for (int i = 0; i < left_hand_num_dof_; ++i) {
+    raw_hand_state_.hand_pos[i] = msg.q().at(i);
+  }
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
+void UnitreeG1Backend::revo2RightHandStateHandler(const void *message) {
+  const BrainCoHandState_& msg = *(const BrainCoHandState_ *)message;
+  for (int i = 0; i < right_hand_num_dof_; ++i) {
+    raw_hand_state_.hand_pos[i + left_hand_num_dof_] = msg.q().at(i);
   }
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }

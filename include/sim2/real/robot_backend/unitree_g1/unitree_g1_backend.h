@@ -14,12 +14,14 @@ public:
     void initHgLowstateChannels() override; // robot sync
     void initDex3HandsCMDChannel() override;
     void initSpireHandsCMDChannel() override;
+    void initRevo2HandsCMDChannel() override;
     void LowStateHgHandler(const void *message);
 
     void sendCmd(LowCmd_& cmd);
     void sendHandCmd(const CustomTypes::RobotBackendHands& hands) override;
     void sendDex3HandCmd(const CustomTypes::RobotBackendHands& hands);
     void sendInspireHandCmd(const CustomTypes::RobotBackendHands& hands);
+    void sendBrainCoHandCmd(const CustomTypes::RobotBackendHands& hands);
     void sendAction(const CustomTypes::RobotBackendAction& action) override;
     
     // for simulate robot
@@ -34,6 +36,10 @@ public:
     void dex3LeftHandStateHandler(const void *message);
     void dex3RightHandStateHandler(const void *message);
     void inspireHandStateHandler(const void *message);
+    void initRevo2StateChannel() override;
+    void revo2LeftHandStateHandler(const void *message);
+    void revo2RightHandStateHandler(const void *message);
+
     void stopHandsMotors() override;
     
 private:
@@ -58,6 +64,17 @@ private:
     MotorCmds_ inspireHand_cmd_;
     std::unique_ptr<ChannelPublisher<MotorCmds_>> inspireHandcmd_publisher_;             // publisher
     std::unique_ptr<ChannelSubscriber<MotorStates_>> inspireHandstate_subscriber_;       // subscriber
+
+    // brainco hands related
+    BrainCoHandCmd_ brainCoLeftHand_cmd_;
+    BrainCoHandState_ brainCoLeftHand_state_;
+    std::unique_ptr<ChannelPublisher<BrainCoHandCmd_>> brainCoLeftHandcmd_publisher_;             // publisher
+    std::unique_ptr<ChannelSubscriber<BrainCoHandState_>> brainCoLeftHandstate_subscriber_;         // subscriber
+
+    BrainCoHandCmd_ brainCoRightHand_cmd_;
+    BrainCoHandState_ brainCoRightHand_state_;
+    std::unique_ptr<ChannelPublisher<BrainCoHandCmd_>> brainCoRightHandcmd_publisher_;             // publisher
+    std::unique_ptr<ChannelSubscriber<BrainCoHandState_>> brainCoRightHandstate_subscriber_;         // subscriber
 
     // for simulate robot
     std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             
