@@ -11,6 +11,7 @@ enum State {
     ROTATE,
     GRIP,
     CLOSE,
+    CLOSE_FINGERS,
     OPEN,
     STOP,
     PRINT,
@@ -27,6 +28,7 @@ const char* stateToString(State state) {
         case ROTATE: return "ROTATE";
         case GRIP: return "GRIP";
         case CLOSE: return "CLOSE";
+        case CLOSE_FINGERS: return "CLOSE_FINGERS";
         case OPEN: return "OPEN";
         case STOP: return "STOP";
         case PRINT: return "PRINT";
@@ -71,6 +73,8 @@ void userInputThread() {
             currentState = OPEN;
         } else if (ch == 'c') {
             currentState = CLOSE;
+        } else if (ch == 'f') {
+            currentState = CLOSE_FINGERS;
         } else if (ch == 'p') {
             currentState = PRINT;
         } else if (ch == 's') {
@@ -118,39 +122,30 @@ public:
         FRC_INFO("==================================");
     }
 
-    void gripHand(){
-        for (int i = 0; i < handsDim_ / 2; i++){
-            robot_backend_hands_.joint_pos[i] = (Lmin[i] + Lmax[i]) / 2.0f;
-            robot_backend_hands_.joint_pos[left_hand_num_dof_ + i] = (Rmin[i] + Rmax[i]) / 2.0f;
-        }
-        robot_backend_->sendHandCmd(robot_backend_hands_);
-        FRC_INFO("[HandManipulation.gripHand] gripHand...");
-    }
-
     void openHand(){
-        for (int i = 0; i < handsDim_ / 2; i++){
-            if(hand_cfg.reversed) {
-                robot_backend_hands_.joint_pos[i] = Lmin[i];
-                robot_backend_hands_.joint_pos[left_hand_num_dof_ + i] = Rmin[i];
-            } else {
-                robot_backend_hands_.joint_pos[i] = Lmax[i];
-                robot_backend_hands_.joint_pos[left_hand_num_dof_ + i] = Rmax[i];
-            }
-        }
+        hands_backend_->getMocapOpenHandsAction(robot_backend_hands_);
+        hands_backend_->processHandsAction(robot_backend_hands_);
         robot_backend_->sendHandCmd(robot_backend_hands_);
         FRC_INFO("[HandManipulation.openHand] openHand...");
     }
 
+    void gripHand(){
+        hands_backend_->getMocapGripHandsAction(robot_backend_hands_);
+        hands_backend_->processHandsAction(robot_backend_hands_);
+        robot_backend_->sendHandCmd(robot_backend_hands_);
+        FRC_INFO("[HandManipulation.gripHand] gripHand...");
+    }
+    
+    void closeFingers(){
+        hands_backend_->getMocapCloseFingersAction(robot_backend_hands_);
+        hands_backend_->processHandsAction(robot_backend_hands_);
+        robot_backend_->sendHandCmd(robot_backend_hands_);
+        FRC_INFO("[HandManipulation.closeFingers] closeFingers...");
+    }
+
     void closeHand(){
-        for (int i = 0; i < handsDim_ / 2; i++){
-            if(hand_cfg.reversed) {
-                robot_backend_hands_.joint_pos[i] = Lmax[i];
-                robot_backend_hands_.joint_pos[left_hand_num_dof_ + i] = Rmax[i];
-            } else {
-                robot_backend_hands_.joint_pos[i] = Lmin[i];
-                robot_backend_hands_.joint_pos[left_hand_num_dof_ + i] = Rmin[i];
-            }
-        }
+        hands_backend_->getMocapCloseHandsAction(robot_backend_hands_);
+        hands_backend_->processHandsAction(robot_backend_hands_);
         robot_backend_->sendHandCmd(robot_backend_hands_);
         FRC_INFO("[HandManipulation.closeHand] closeHand...");
     }
@@ -312,6 +307,9 @@ int main(int argc, char** argv) {
                     break;
                 case CLOSE:
                     manipulate.closeHand();
+                    break;
+                case CLOSE_FINGERS:
+                    manipulate.closeFingers();
                     break;
                 case OPEN:
                     manipulate.openHand();

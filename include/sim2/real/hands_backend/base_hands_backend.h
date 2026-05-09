@@ -6,7 +6,8 @@
 enum class CustomHandsActionType {
     Open,
     CloseFingers,
-    CloseHands
+    CloseHands,
+    GripHands
 };
 
 struct HandsActionSet {
@@ -18,11 +19,13 @@ struct HandsActionTable {
     HandsActionSet open[2];
     HandsActionSet close_fingers[2];
     HandsActionSet close_hands[2];
+    HandsActionSet grip_hands[2];
 };
 
 class BaseHandsBackend : public BaseHandsAttribute{
 public:
     BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg);
+    void initHandsGripAction();
     void getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void getCommonHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void getRealHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
@@ -31,6 +34,7 @@ public:
     void getMocapOpenHandsAction(CustomTypes::RobotBackendHands& hands);
     void getMocapCloseFingersAction(CustomTypes::RobotBackendHands& hands);
     void getMocapCloseHandsAction(CustomTypes::RobotBackendHands& hands);
+    void getMocapGripHandsAction(CustomTypes::RobotBackendHands& hands);
     void getHandsActionPrt(CustomHandsActionType type, const float*& L, const float*& R);
     void applyHandsAction(CustomTypes::RobotBackendHands& hands, const float*& L, const float*& R);
 
@@ -69,20 +73,26 @@ protected:
     std::unordered_map<std::string, HandsActionTable> hands_action_table_;
     float dex3_open_hands_left[7]     = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     float dex3_open_hands_right[7]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float dex3_grip_hands_left[7]     = { 0.0f };
+    float dex3_grip_hands_right[7]    = { 0.0f };
     float dex3_close_fingers_left[7]  = { 0.0f, 0.0f, 0.0f, -1.5708f, -1.7453f, -1.5708f, -1.7453f };
     float dex3_close_fingers_right[7] = { 0.0f, 0.0f, 0.0f, 1.5708f, 1.7453f, 1.5708f, 1.7453f };
     float dex3_close_hands_left[7]    = { 0.0f, 1.0472f, 1.3962f, -1.5708f, -1.7453f, -1.5708f, -1.7453f };
     float dex3_close_hands_right[7]   = { 0.0f, -1.0472f, -1.3962f, 1.5708f, 1.7453f, 1.5708f, 1.7453f };
-     
+
     float dex3_open_hands_left_normalize[7]     = { 0.5f, 0.3684f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     float dex3_open_hands_right_normalize[7]    = { 0.5f, 0.6316f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float dex3_grip_hands_left_normalize[7]     = { 0.0f };
+    float dex3_grip_hands_right_normalize[7]    = { 0.0f };
     float dex3_close_fingers_left_normalize[7]  = { 0.5f, 0.3684f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     float dex3_close_fingers_right_normalize[7] = { 0.5f, 0.6316f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     float dex3_close_hands_left_normalize[7]    = { 0.5f, 1.0f, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f };
     float dex3_close_hands_right_normalize[7]   = { 0.5f, 0.0f, 0.2f, 1.0f, 1.0f, 1.0f, 1.0f };
-    
+
     float revo2_open_hands_left[6]      = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     float revo2_open_hands_right[6]     = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float revo2_grip_hands_left[6]      = { 0.0f };
+    float revo2_grip_hands_right[6]     = { 0.0f };
     float revo2_close_fingers_left[6]   = { 0.0f, 0.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f };
     float revo2_close_fingers_right[6]  = { 0.0f, 0.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f };
     float revo2_close_hands_left[6]     = { 1000.0f, 763.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f };
@@ -90,6 +100,8 @@ protected:
 
     float revo2_open_hands_left_normalize[6]      = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     float revo2_open_hands_right_normalize[6]     = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float revo2_grip_hands_left_normalize[6]      = { 0.0f };
+    float revo2_grip_hands_right_normalize[6]     = { 0.0f };
     float revo2_close_fingers_left_normalize[6]   = { 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     float revo2_close_fingers_right_normalize[6]  = { 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     float revo2_close_hands_left_normalize[6]     = { 0.0f, 0.237f, 0.0f, 0.0f, 0.0f, 0.0f };
@@ -99,6 +111,8 @@ protected:
                                            0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     float wuji_open_hands_right[20]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 
                                            0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float wuji_grip_hands_left[20]     = { 0.0f };
+    float wuji_grip_hands_right[20]    = { 0.0f };
     float wuji_close_fingers_left[20]  = { 0.0000f, 0.0000f, 0.0000f, 0.0000f, 1.6406f, -0.1745f, 1.6232f, 1.6232f, 1.6406f, 0.0000f, 
                                            1.6232f, 1.6232f, 1.6406f, 0.0000f, 1.6232f, 1.6232f, 1.6404f, 0.0873f, 1.6232f, 1.6232f };
     float wuji_close_fingers_right[20] = { 0.0000f, 0.0000f, 0.0000f, 0.0000f, 1.6406f, 0.1745f, 1.6232f, 1.6232f, 1.6406f, 0.0000f, 
@@ -110,7 +124,9 @@ protected:
 
     float wuji_open_hands_left_normalize[20]     = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 
                                                      0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f };
-    float wuji_open_hands_right_normalize[20]    = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 
+    float wuji_open_hands_right_normalize[20]    = { 0.0f };
+    float wuji_grip_hands_left_normalize[20]     = { 0.0f };
+    float wuji_grip_hands_right_normalize[20]    = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 
                                                      0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f };
     float wuji_close_fingers_left_normalize[20]  = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.0000f, 0.6786f, 0.0000f, 0.0000f, 0.0000f, 0.5000f,
                                                      0.0000f, 0.0000f, 0.0000f, 0.5000f, 0.0000f, 0.0000f, 0.0000f, 0.4107f, 0.0000f, 0.0000f };
@@ -123,6 +139,8 @@ protected:
 
     float inspire_open_hands_left[6]     = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     float inspire_open_hands_right[6]    = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float inspire_grip_hands_left[6]     = { 0.0f };
+    float inspire_grip_hands_right[6]    = { 0.0f };
     float inspire_close_fingers_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
     float inspire_close_fingers_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
     float inspire_close_hands_left[6]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 1.0f };
@@ -130,6 +148,8 @@ protected:
 
     float inspire_open_hands_left_normalize[6]     = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     float inspire_open_hands_right_normalize[6]    = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float inspire_grip_hands_left_normalize[6]     = { 0.0f };
+    float inspire_grip_hands_right_normalize[6]    = { 0.0f };
     float inspire_close_fingers_left_normalize[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
     float inspire_close_fingers_right_normalize[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f };
     float inspire_close_hands_left_normalize[6]    = { 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 1.0f };

@@ -4,11 +4,12 @@
 BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
 : BaseHandsAttribute(cfg)
 {
+  initHandsGripAction();
   hands_action_table_["dex3"] = {
     {
       {dex3_open_hands_left, dex3_close_fingers_left},
       {dex3_open_hands_left_normalize, dex3_open_hands_right_normalize}
-    },
+    },    
     {
       {dex3_close_fingers_left, dex3_close_fingers_right},
       {dex3_close_fingers_left_normalize, dex3_close_fingers_right_normalize}
@@ -16,6 +17,10 @@ BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
     {
       {dex3_close_hands_left, dex3_close_hands_right},
       {dex3_close_hands_left_normalize, dex3_close_hands_right_normalize}
+    },
+    {
+      {dex3_grip_hands_left, dex3_grip_hands_right},
+      {dex3_grip_hands_left_normalize, dex3_grip_hands_right_normalize}
     }
   };
 
@@ -31,6 +36,10 @@ BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
     {
       {wuji_close_hands_left, wuji_close_hands_right},
       {wuji_close_hands_left_normalize, wuji_close_hands_right_normalize}
+    },
+    {
+      {wuji_grip_hands_left, wuji_grip_hands_right},
+      {wuji_grip_hands_left_normalize, wuji_grip_hands_right_normalize}
     }
   };
 
@@ -46,6 +55,10 @@ BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
     {
       {inspire_close_hands_left, inspire_close_hands_right},
       {inspire_close_hands_left_normalize, inspire_close_hands_right_normalize}
+    },
+    {
+      {inspire_grip_hands_left, inspire_grip_hands_right},
+      {inspire_grip_hands_left_normalize, inspire_grip_hands_right_normalize}
     }
   };
 
@@ -61,8 +74,76 @@ BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
     {
       {revo2_close_hands_left, revo2_close_hands_right},
       {revo2_close_hands_left_normalize, revo2_close_hands_right_normalize}
+    },
+    {
+      {revo2_grip_hands_left, revo2_grip_hands_right},
+      {revo2_grip_hands_left_normalize, revo2_grip_hands_right_normalize}
     }
   };
+}
+
+void BaseHandsBackend::initHandsGripAction(){
+  auto initGrip = [this](
+      float* grip_left,
+      float* grip_right,
+      float* grip_left_normalize,
+      float* grip_right_normalize,
+      const float* min_left,
+      const float* max_left,
+      const float* min_right,
+      const float* max_right
+  ){
+    for (int i = 0; i < handsDim_ / 2; ++i) {
+      grip_left[i]  = 0.5f * (min_left[i] + max_left[i]);
+      grip_right[i] = 0.5f * (min_right[i] + max_right[i]);
+      grip_left_normalize[i]  = 0.5f;
+      grip_right_normalize[i] = 0.5f;
+    }
+  };
+
+  initGrip(
+      dex3_grip_hands_left,
+      dex3_grip_hands_right,
+      dex3_grip_hands_left_normalize,
+      dex3_grip_hands_right_normalize,
+      dex3_minLimits_left,
+      dex3_maxLimits_left,
+      dex3_minLimits_right,
+      dex3_maxLimits_right
+  );
+
+  initGrip(
+      wuji_grip_hands_left,
+      wuji_grip_hands_right,
+      wuji_grip_hands_left_normalize,
+      wuji_grip_hands_right_normalize,
+      wuji_minLimits_left,
+      wuji_maxLimits_left,
+      wuji_minLimits_right,
+      wuji_maxLimits_right
+  );
+
+  initGrip(
+      inspire_grip_hands_left,
+      inspire_grip_hands_right,
+      inspire_grip_hands_left_normalize,
+      inspire_grip_hands_right_normalize,
+      inspire_minLimits_left,
+      inspire_maxLimits_left,
+      inspire_minLimits_right,
+      inspire_maxLimits_right
+  );
+
+  initGrip(
+      revo2_grip_hands_left,
+      revo2_grip_hands_right,
+      revo2_grip_hands_left_normalize,
+      revo2_grip_hands_right_normalize,
+      revo2_minLimits_left,
+      revo2_maxLimits_left,
+      revo2_minLimits_right,
+      revo2_maxLimits_right
+  );
 }
 
 void BaseHandsBackend::getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const {
@@ -143,6 +224,9 @@ void BaseHandsBackend::getHandsActionPrt(CustomHandsActionType type, const float
   } else if (type == CustomHandsActionType::CloseHands) {
     L = table.close_hands[idx].left;
     R = table.close_hands[idx].right;
+  } else if (type == CustomHandsActionType::GripHands) {
+    L = table.grip_hands[idx].left;
+    R = table.grip_hands[idx].right;
   }
 }
 
@@ -172,6 +256,12 @@ void BaseHandsBackend::getMocapCloseFingersAction(CustomTypes::RobotBackendHands
 void BaseHandsBackend::getMocapCloseHandsAction(CustomTypes::RobotBackendHands& hands){
   const float *L, *R;
   getHandsActionPrt(CustomHandsActionType::CloseHands, L, R);
+  applyHandsAction(hands, L, R);
+}
+
+void BaseHandsBackend::getMocapGripHandsAction(CustomTypes::RobotBackendHands& hands){
+  const float *L, *R;
+  getHandsActionPrt(CustomHandsActionType::GripHands, L, R);
   applyHandsAction(hands, L, R);
 }
 
