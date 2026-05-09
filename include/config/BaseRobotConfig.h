@@ -84,7 +84,7 @@ public:
     std::string log_path, log_name;
 
     // control related
-    bool enable_mocap_cmd_control, enable_robot_ue5_control, enable_sim2real_keyboard_control, enable_hands_state_publish;
+    bool enable_mocap_cmd_control, enable_robot_ue5_control, enable_sim2real_keyboard_control, enable_hands_state_publish, enable_zero_torque_state;
 
 protected:
     YAML::Node root_;

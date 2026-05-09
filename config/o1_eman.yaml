@@ -34,6 +34,7 @@ gamepad_type: logitech
 task_registers:
     - task: MocapTask
       key: '3'
+enable_zero_torque_state: true
 
 tasks:
     BaseTaskCfg:

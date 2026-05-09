@@ -6,6 +6,7 @@
 - Add close fingers test case for hands_manipulation and extract common action mode
 - Add brainco revo2 hands support for Unitree G1
 - Add hands moving to fist pose during init process
+- Enable enter zero_torque_state switch
 
 ## [1.4.3] - 2026-05-08
 
