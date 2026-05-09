@@ -1,5 +1,12 @@
 # Change log
 
+## [1.4.4] - 2026-05-09
+
+### Added
+- Add close fingers test case for hands_manipulation and extract common action mode
+- Add brainco revo2 hands support for Unitree G1
+- Add hands moving to fist pose during init process
+
 ## [1.4.3] - 2026-05-08
 
 ### Added

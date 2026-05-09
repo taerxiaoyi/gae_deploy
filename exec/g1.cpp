@@ -63,6 +63,10 @@ public:
     return hu_env_->zeroTorqueState();
   }
 
+  bool move_hands_to_default_pose(){
+    return hu_env_->moveHandsToClosePos();
+  }
+
   bool move_to_default_pose(){
     return hu_env_->moveToDefaultPos();
   }
@@ -268,6 +272,11 @@ int main(int argc, char** argv) {
                                                 
     // Enter the zero torque state, press the start key to continue executing
     if(!controller->zero_torque_state()){
+      close_all_threads(200);
+      return 0;
+    }
+    // Move hands to close pose 
+    if(!controller->move_hands_to_default_pose()){
       close_all_threads(200);
       return 0;
     }

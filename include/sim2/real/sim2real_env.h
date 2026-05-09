@@ -20,6 +20,7 @@ public:
   void updateRobotState();
   
   bool zeroTorqueState() override;
+  bool moveHandsToClosePos() override;
   bool moveToDefaultPos() override;
   bool defaultPosState() override;
   void run() override;

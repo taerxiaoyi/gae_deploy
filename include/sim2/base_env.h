@@ -24,6 +24,7 @@ public:
 
   virtual void run() {}
   virtual bool zeroTorqueState() { return true; }
+  virtual bool moveHandsToClosePos() { return true; }
   virtual bool moveToDefaultPos() { return true; }
   virtual bool defaultPosState() { return true; }
 

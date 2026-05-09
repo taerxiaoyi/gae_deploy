@@ -73,14 +73,6 @@ bool Sim2RealEnv::zeroTorqueState() {
   robot_backend_action_.kd.setConstant(SAFE_KD);
   robot_backend_action_.torque.setZero();
 
-  if (handsDim_ > 0) {
-    robot_backend_action_.hands.joint_pos.setZero();
-    robot_backend_action_.hands.joint_vel.setZero();
-    robot_backend_action_.hands.kp.setZero();
-    robot_backend_action_.hands.kd.setConstant(SAFE_KD);
-    robot_backend_action_.hands.torque.setZero();
-  }
-
   while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_moveto_default_pos_btn.pressed != 1 
 #ifdef USE_WEBCTRL
     && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE
@@ -89,10 +81,45 @@ bool Sim2RealEnv::zeroTorqueState() {
     if(!isRunning()) return false;
 
     robot_backend_->sendAction(robot_backend_action_);
-    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
     zeroTorqueStateTimer.wait();
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
+  return true;
+}
+
+bool Sim2RealEnv::moveHandsToClosePos() {
+  if (handsDim_ <= 0) return true;
+  
+  FRC_INFO("[Sim2RealEnv.moveHandsToClosePos] predefine:moving_hands_to_close_position");
+  Timer moveHandsToClosePosTimer(control_dt_);
+
+  // init hands 
+  robot_backend_action_.hands.joint_pos.setZero();
+  robot_backend_action_.hands.joint_vel.setZero();
+  robot_backend_action_.hands.kp = handsPGain;
+  robot_backend_action_.hands.kd = handsDGain;
+  robot_backend_action_.hands.torque.setZero();
+
+  const float total_time = 3.0f;
+  const int num_step     = static_cast<int>(total_time / control_dt_);
+  const int num_phase    = 3; 
+  const int phase_step   = num_step / num_phase;
+
+  // move hands to close pos
+  for (int i = 0; i < num_step; ++i) {
+    if(!isRunning()) return false;
+
+    int phase = i / phase_step;
+
+    if (phase == 0) hands_backend_->getMocapOpenHandsAction(robot_backend_action_.hands);
+    else if (phase == 1) hands_backend_->getMocapCloseFingersAction(robot_backend_action_.hands);
+    else hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
+    
+    hands_backend_->processHandsAction(robot_backend_action_.hands);
+    robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    moveHandsToClosePosTimer.wait();
+  }
+  FRC_INFO("[Sim2RealEnv.moveHandsToClosePos] predefine:hands_reached_close_position");
   return true;
 }
 
@@ -115,16 +142,13 @@ bool Sim2RealEnv::moveToDefaultPos() {
     robot_backend_action_.kp        = jointPGain;
     robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
-
-    if (handsDim_ > 0) {
-      robot_backend_action_.hands.joint_pos.setZero();
-      robot_backend_action_.hands.joint_vel.setZero();
-      robot_backend_action_.hands.kp = handsPGain;
-      robot_backend_action_.hands.kd = handsDGain;
-      robot_backend_action_.hands.torque.setZero();
-    }
     robot_backend_->sendAction(robot_backend_action_);
-    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
+
+    if (handsDim_ > 0){
+      hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
+      hands_backend_->processHandsAction(robot_backend_action_.hands);
+      robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    }
     moveToDefaultPosTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
@@ -149,15 +173,13 @@ bool Sim2RealEnv::defaultPosState() {
     robot_backend_action_.kp        = jointPGain;
     robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
-
-    if (handsDim_ > 0) {
-      robot_backend_action_.hands.joint_pos.setZero();
-      robot_backend_action_.hands.joint_vel.setZero();
-      robot_backend_action_.hands.kp = handsPGain;
-      robot_backend_action_.hands.kd = handsDGain;
-    }
     robot_backend_->sendAction(robot_backend_action_);
-    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
+
+    if (handsDim_ > 0){
+      hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
+      hands_backend_->processHandsAction(robot_backend_action_.hands);
+      robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    }
     BaseEnv::warmUpOnce();
     defaultPosStateTimer.wait();
   }
