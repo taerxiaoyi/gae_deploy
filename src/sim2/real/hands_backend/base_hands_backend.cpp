@@ -40,7 +40,7 @@ BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
       {inspire_open_hands_left_normalize, inspire_open_hands_right_normalize}
     },
     {
-      {inspire_close_fingers_left, inspire_close_hands_right},
+      {inspire_close_fingers_left, inspire_close_fingers_right},
       {inspire_close_fingers_left_normalize, inspire_close_fingers_right_normalize}
     },
     {
