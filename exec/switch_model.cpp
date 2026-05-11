@@ -11,6 +11,9 @@
 #include <thread>
 #include <chrono>
 #include <yaml-cpp/yaml.h>
+#include <pty.h>
+#include <termios.h>
+#include <sys/ioctl.h>
 
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
@@ -47,7 +50,8 @@ std::unique_ptr<custom::ChannelPublisher<WR_GAE_Inference_Msg>> inference_publis
 
 bool isRunning = false;
 pid_t model_pid = -1;
-int pipe_fd[2]; // pipe for parent process to read child logs
+int pty_master_fd = -1;
+int pty_slave_fd  = -1;
 
 // Execute command and return output
 std::string exec_cmd(const std::string &cmd) {
@@ -157,8 +161,10 @@ void ProcessLogLine(std::string& line) {
         kill(-model_pid, SIGKILL);
         int status;
         waitpid(model_pid, &status, 0);
-        close(pipe_fd[0]);
-
+        if (pty_master_fd >= 0) {
+            close(pty_master_fd);
+            pty_master_fd = -1;
+        }
         isRunning = false;
         model_pid = -1;
     }
@@ -295,9 +301,8 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     std::string cyclone_file = cyclone_path.string();
 
     // ======== 从命令行参数读取 ========
-    std::string mode        = g_result["mode"].as<std::string>();
     std::string config_name = name;
-    // std::string config_name = g_result["config"].as<std::string>();
+    std::string mode        = g_result["mode"].as<std::string>();
     std::string device      = g_result["device"].as<std::string>();
     std::string net_iface   = g_result["net"].as<std::string>();
     std::string engine      = g_result["engine"].as<std::string>();
@@ -329,8 +334,8 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     if (g_result.count("version")) model_cmd += " --version";
     if (g_result.count("webctrl")) model_cmd += " --webctrl";
 
-    if (pipe(pipe_fd) < 0) {
-        perror("pipe");
+    if (openpty(&pty_master_fd, &pty_slave_fd, nullptr, nullptr, nullptr) < 0) {
+        perror("openpty");
         return;
     }
 
@@ -341,19 +346,31 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     }
 
     if (model_pid == 0) {
+        // 子进程创建新 session，脱离父进程控制终端
         setsid();
-        close(pipe_fd[0]);
 
-        dup2(pipe_fd[1], STDOUT_FILENO);
-        dup2(pipe_fd[1], STDERR_FILENO);
-        close(pipe_fd[1]);
+        // 让 pty slave 成为当前 session 的 controlling terminal
+        ioctl(pty_slave_fd, TIOCSCTTY, 0);
 
+        // 把 stdin / stdout / stderr 都重定向到 pty slave
+        dup2(pty_slave_fd, STDIN_FILENO);
+        dup2(pty_slave_fd, STDOUT_FILENO);
+        dup2(pty_slave_fd, STDERR_FILENO);
+
+        // 子进程不再需要 master/slave 原 fd
+        close(pty_master_fd);
+        close(pty_slave_fd);
+
+        // 不再需要 stdbuf
         execl("/bin/bash", "bash", "-c", model_cmd.c_str(), nullptr);
+
         perror("execl failed");
-        exit(1);
+        _exit(1);
     }
 
-    close(pipe_fd[1]);
+    close(pty_slave_fd);
+    pty_slave_fd = -1;
+
     isRunning = true;
     FRC_INFO("[switch_model.StartProcess] model started as background daemon (PID = " << model_pid << ")");
     logGAE->publisher("model started as background daemon (PID = " + std::to_string(model_pid) + ")", 1);
@@ -362,7 +379,7 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
         char buffer[512];
         std::string line;
         while (isRunning) {
-            ssize_t n = read(pipe_fd[0], buffer, sizeof(buffer));
+            ssize_t n = read(pty_master_fd, buffer, sizeof(buffer));
             if (n <= 0) break;
             for (ssize_t i = 0; i < n; i++) {
                 if (buffer[i] == '\n') {
@@ -389,7 +406,10 @@ void StopProcess() {
     kill(-model_pid, SIGKILL);
     int status;
     waitpid(model_pid, &status, 0);
-    close(pipe_fd[0]);
+    if (pty_master_fd >= 0) {
+        close(pty_master_fd);
+        pty_master_fd = -1;
+    }
     FRC_INFO("[switch_model.StopProcess] model process stopped");
     logGAE->publisher("model process stopped", 1);
 
@@ -559,7 +579,7 @@ int main(int argc, char** argv) {
     spec_cmds_publisher_->InitChannel();
     
     model_list_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelList_Msg>>(
-        "WR/RobotModelsResponse", 
+        cfg->model_list_response_topic, 
         &WR_GAE_ModelList_Msg_desc
     );
     model_list_publisher_->InitChannel();
@@ -572,7 +592,7 @@ int main(int argc, char** argv) {
     model_switch_subscriber_->InitChannel(); 
 
     model_list_subscriber_ = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>>(
-        "WR/GetRobotModels", 
+        cfg->model_list_topic, 
         &WR_GAE_ModelList_Msg_desc,
         ModelListHandler
     );
