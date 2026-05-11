@@ -16,7 +16,7 @@ if(USE_WEBCTRL)
     )
 endif()
 
-if(USE_MUJOCO)
+if(USE_GLFW AND USE_MUJOCO)
     install(TARGETS
         simulate_robot_mujoco
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

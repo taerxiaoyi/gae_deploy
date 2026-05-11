@@ -10,9 +10,6 @@
 #endif
 #include "utility/cli.h"
 #include "utility/tools.h"
-#ifdef USE_BODYPOSE
-#include "utility/real/body_pose.h"
-#endif
 #ifdef USE_ENCRYPTION
 #include "hasp_watcher.h"
 #endif
@@ -53,10 +50,6 @@ public:
     hu_env_->setHeadless(headless); 
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
-    
-#ifdef USE_BODYPOSE
-    if(mode == "sim2real") body_pose_ = std::make_shared<BodyPose>(cfg);
-#endif
   }
 
   bool zero_torque_state(){
@@ -91,9 +84,6 @@ private:
   std::shared_ptr<Listener> listener_ = nullptr;
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
   std::shared_ptr<BaseEnv> hu_env_ = nullptr;
-#ifdef USE_BODYPOSE
-  std::shared_ptr<BodyPose> body_pose_ = nullptr;
-#endif
 };
 
 std::shared_ptr<BaseRobotConfig> config = nullptr;

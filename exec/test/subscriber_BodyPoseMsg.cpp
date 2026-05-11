@@ -3,7 +3,7 @@
 #include <thread>
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
-#include "tasks/utils/mocap/BodyPoseMsg.h"
+#include "client/msg/BodyPoseMsg.h"
 #include "utility/tools.h"
 
 #include "custom/robot/channel/channel_subscriber.hpp"

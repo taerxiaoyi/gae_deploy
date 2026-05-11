@@ -6,16 +6,19 @@
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
 #include "utility/logger.h"
+#include "client/body_pose.h"
 
 #include "client/msg/ModelSwitchMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
 #include "client/msg/ModelListMsg.h"
+#include "client/msg/BodyPoseMsg.h"
 
 #include "custom/robot/channel/channel_publisher.hpp"
 namespace custom = alan::robot::channel;
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BodyPose> body_pose_ = nullptr;
 
 static int32_t now_sec() {
     return static_cast<int32_t>(
@@ -36,27 +39,7 @@ int main(int argc, char** argv) {
     }
 
     cfg = tools::loadConfig(result["config"].as<std::string>());
-
-    FRC_INFO("[Publisher] Starting...");
-
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-
-    // ===== 创建两个 Publisher =====
-    custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg> model_switch_pub(
-        cfg->model_switch_topic, &WR_GAE_ModelSwitch_Msg_desc);
-    model_switch_pub.InitChannel();
-
-    custom::ChannelPublisher<WR_GAE_WebCmds_Msg> web_cmd_pub(
-        cfg->web_cmds_topic, &WR_GAE_WebCmds_Msg_desc);
-    web_cmd_pub.InitChannel();
-
-    custom::ChannelPublisher<WR_GAE_SpecCmds_Msg> spec_cmd_pub(
-        cfg->spec_cmds_topic, &WR_GAE_SpecCmds_Msg_desc);
-    spec_cmd_pub.InitChannel();
-
-    custom::ChannelPublisher<WR_GAE_ModelList_Msg> model_list_pub(
-        "WR/GetRobotModels", &WR_GAE_ModelList_Msg_desc);
-    model_list_pub.InitChannel();
 
     // ===== 主选择循环 =====
     while (true) {
@@ -66,6 +49,7 @@ int main(int argc, char** argv) {
             << "  2 -> WebCmds Publisher\n"
             << "  3 -> SpecCmds Publisher\n"
             << "  4 -> ModelList Publisher\n"
+            << "  5 -> BodyPose Publisher\n"
             << "====================================\n"
             << "Select: ";
         std::string sel;
@@ -73,6 +57,10 @@ int main(int argc, char** argv) {
 
         // ================= ModelSwitch =================
         if (sel == "1") {
+            custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg> model_switch_pub(
+                cfg->model_switch_topic, &WR_GAE_ModelSwitch_Msg_desc);
+            model_switch_pub.InitChannel();
+
             WR_GAE_ModelSwitch_Msg msg{};
             bool model_id = false;
             bool model_name = false;
@@ -177,6 +165,10 @@ int main(int argc, char** argv) {
 
         // ================= WebCmds =================
         else if (sel == "2") {
+            custom::ChannelPublisher<WR_GAE_WebCmds_Msg> web_cmd_pub(
+                cfg->web_cmds_topic, &WR_GAE_WebCmds_Msg_desc);
+            web_cmd_pub.InitChannel();
+
             WR_GAE_WebCmds_Msg msg{};
             while (true) {
                 FRC_INFO(
@@ -221,6 +213,10 @@ int main(int argc, char** argv) {
 
         // ================= SpecCmds =================
         else if (sel == "3") {
+            custom::ChannelPublisher<WR_GAE_SpecCmds_Msg> spec_cmd_pub(
+                cfg->spec_cmds_topic, &WR_GAE_SpecCmds_Msg_desc);
+            spec_cmd_pub.InitChannel();
+
             WR_GAE_SpecCmds_Msg msg{};
             while (true) {
                 FRC_INFO(
@@ -259,6 +255,10 @@ int main(int argc, char** argv) {
 
         // ================= ModelList =================
         else if (sel == "4") {
+            custom::ChannelPublisher<WR_GAE_ModelList_Msg> model_list_pub(
+                cfg->model_list_topic, &WR_GAE_ModelList_Msg_desc);
+            model_list_pub.InitChannel();
+
             while (true) {
                 FRC_INFO("input any value");
                 std::string key;
@@ -299,6 +299,11 @@ int main(int argc, char** argv) {
                 free(msg->model._buffer);
                 free(msg);
             }
+        }
+        else if (sel == "5") {
+            body_pose_ = std::make_shared<BodyPose>(cfg);
+
+            while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
         else {
             FRC_WARN("[Publisher] Unknown selection: " << sel);

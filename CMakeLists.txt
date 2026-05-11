@@ -216,10 +216,6 @@ if(USE_WEBCTRL)
     add_policy_exec(publisher_client exec/test/)
 endif()
 
-if(USE_BODYPOSE AND USE_MUJOCO)
-    add_policy_exec(subscriber_BodyPoseMsg exec/test/)
-endif()
-
 if (USE_GLFW AND USE_MUJOCO)
     add_policy_exec(simulate_robot_mujoco exec/robot/)
     add_policy_exec(check_robot_status exec/robot/)

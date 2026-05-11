@@ -64,6 +64,7 @@ public:
     std::string mocap_ue5_web_topic, mocap_ue5_hands_web_topic, web_cmds_topic, web_cmds_response_topic;
     std::string spec_cmds_topic, spec_cmds_response_topic;
     std::string model_switch_topic, model_switch_response_topic;
+    std::string model_list_topic, model_list_response_topic;
     std::string fault_code_topic, inference_topic, log_gae_topic;
     bool enable_webctrl = false;
 #endif

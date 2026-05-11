@@ -1,4 +1,4 @@
-#include "utility/real/body_pose.h"
+#include "client/body_pose.h"
 
 BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     :cfg_(cfg)
@@ -27,6 +27,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     bodypose_publisher_->InitChannel();
 
     // create subscriber
+    ChannelFactory::Instance()->Init(cfg_->domain_id);
     lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
     lowstate_subscriber_->InitChannel(
         [this](const void *message) {
@@ -70,12 +71,12 @@ BodyPose::~BodyPose() {
 void BodyPose::LowStateHgHandler(const void *message) {
     const LowState_& msg = *(const LowState_ *)message;
 
-    // CRC verify
-    if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
-        FRC_ERROR("[BodyPose.LowStateHgHandler] predefine:lowstate_crc_error");
-        std::exit(1);
-        return;
-    }
+    // // CRC verify
+    // if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
+    //     FRC_ERROR("[BodyPose.LowStateHgHandler] predefine:lowstate_crc_error");
+    //     std::exit(1);
+    //     return;
+    // }
     
     low_state_ = msg;
     publisherPose();

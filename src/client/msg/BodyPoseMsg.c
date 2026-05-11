@@ -6,7 +6,7 @@
   Cyclone DDS: V0.10.5
 
 *****************************************************************/
-#include "tasks/utils/mocap/BodyPoseMsg.h"
+#include "client/msg/BodyPoseMsg.h"
 
 static const uint32_t WR_GAE_BodyPose_Msg_ops [] =
 {

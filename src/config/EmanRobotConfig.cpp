@@ -153,6 +153,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     spec_cmds_response_topic        = root_["spec_cmds_response_topic"].as<std::string>();
     model_switch_topic              = root_["model_switch_topic"].as<std::string>();
     model_switch_response_topic     = root_["model_switch_response_topic"].as<std::string>();
+    model_list_topic                = root_["model_list_topic"].as<std::string>();
+    model_list_response_topic       = root_["model_list_response_topic"].as<std::string>();
     fault_code_topic                = root_["fault_code_topic"].as<std::string>();
     inference_topic                 = root_["inference_topic"].as<std::string>();
     log_gae_topic                   = root_["log_gae_topic"].as<std::string>();

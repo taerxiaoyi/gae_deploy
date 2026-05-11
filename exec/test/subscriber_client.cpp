@@ -15,6 +15,7 @@
 #include "client/msg/ModelListMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
+#include "client/msg/BodyPoseMsg.h"
 
 #include "custom/robot/channel/channel_subscriber.hpp"
 
@@ -73,10 +74,30 @@ void PrintModelList(const WR_GAE_ModelList_Msg& msg) {
 
 void PrintFaultCode(const WR_GAE_FaultCode_Msg& msg) {
     std::cout << "====== [FaultCode] ======\n";
-    std::cout << "warnlevel: " 
-              << (msg.warnlevel ? msg.warnlevel : "null") << "\n";
+    std::cout << "level    : " << (msg.level ? msg.level : 0) << "\n";
     std::cout << "code     : " << msg.code << "\n";
     std::cout << "reserve  : " << static_cast<int>(msg.reserve) << "\n";
+}
+
+void PrintBodyPose(const WR_GAE_BodyPose_Msg& msg) {
+    std::cout << "====== [Subscriber] Got WR_GAE_BodyPoseMsg ======\n";
+    std::cout << "qpos (29): " << std::endl;
+    for (int i = 0; i < 29; ++i)  {std::cout << msg.qpos[i] << " ";}
+    std::cout << std::endl;
+    std::cout << "xpos (29 * 3): " << std::endl;
+    for (int i = 0; i < 29 * 3; ++i) {
+        std::cout << msg.xpos[i] << " ";
+        if ((i + 1) % 3 == 0) std::cout << std::endl; // 每三个数换行
+    }
+    std::cout << "xquat (29 * 4): " << std::endl;
+    for (int i = 0; i < 29 * 4; ++i) { 
+        std::cout << msg.xquat[i] << " ";
+        if ((i + 1) % 4 == 0) std::cout << std::endl; // 每三个数换行
+    }
+    std::cout << "rootquat (4): " << std::endl;
+    for (int i = 0; i < 4; ++i) { std::cout << msg.rootquat[i] << " ";} 
+    std::cout << std::endl; 
+    std::cout << "timestamp: " << msg.timestamp << std::endl;
 }
 
 /* ================= 主程序 ================= */
@@ -98,13 +119,14 @@ int main(int argc, char** argv) {
 
     /* ===== 一级选择 ===== */
     std::cout << "===== Select Subscriber =====\n";
-    std::cout << "1 -> WR/Inference\n";
-    std::cout << "2 -> WR/LogGAE\n";
-    std::cout << "3 -> WR/ModelSwitch / ModelSwitchResponse\n";
-    std::cout << "4 -> WR/WebCmds / WebCmdsResponse\n";
-    std::cout << "5 -> WR/SpecCmds / SpecCmdsResponse\n";
-    std::cout << "6 -> WR/GetRobotModels / RobotModelsResponse\n";
-    std::cout << "7 -> WR/FaultCode\n";
+    std::cout << "1 -> Inference\n";
+    std::cout << "2 -> LogGAE\n";
+    std::cout << "3 -> ModelSwitch / Response\n";
+    std::cout << "4 -> WebCmds / Response\n";
+    std::cout << "5 -> SpecCmds / Response\n";
+    std::cout << "6 -> GetRobotModels / Response\n";
+    std::cout << "7 -> FaultCode\n";
+    std::cout << "8 -> BodyPose\n";
     std::cout << "Input: ";
 
     std::string choice;
@@ -131,8 +153,8 @@ int main(int argc, char** argv) {
     }
     else if (choice == "3") {
         std::cout << "Select topic:\n";
-        std::cout << "  0 -> WR/ModelSwitch\n";
-        std::cout << "  1 -> WR/ModelSwitchResponse\n";
+        std::cout << "  0 -> " << cfg->model_switch_topic << "\n";
+        std::cout << "  1 -> " << cfg->model_switch_response_topic << "\n";
         std::cout << "Input: ";
 
         int sub_choice = -1;
@@ -157,8 +179,8 @@ int main(int argc, char** argv) {
     }
     else if (choice == "4") {
         std::cout << "Select topic:\n";
-        std::cout << "  0 -> WR/WebCmds\n";
-        std::cout << "  1 -> WR/WebCmdsResponse\n";
+        std::cout << "  0 -> " << cfg->web_cmds_topic << "\n";
+        std::cout << "  1 -> " << cfg->web_cmds_response_topic << "\n";
         std::cout << "Input: ";
 
         int sub_choice = -1;
@@ -183,8 +205,8 @@ int main(int argc, char** argv) {
     }
     else if (choice == "5") {
         std::cout << "Select topic:\n";
-        std::cout << "  0 -> WR/SpecCmds\n";
-        std::cout << "  1 -> WR/SpecCmdsResponse\n";
+        std::cout << "  0 -> " << cfg->spec_cmds_topic << "\n";
+        std::cout << "  1 -> " << cfg->spec_cmds_response_topic << "\n";
         std::cout << "Input: ";
 
         int sub_choice = -1;
@@ -209,16 +231,16 @@ int main(int argc, char** argv) {
     }    
     else if (choice == "6") {
         std::cout << "Select topic:\n";
-        std::cout << "  0 -> WR/GetRobotModels\n";
-        std::cout << "  1 -> WR/RobotModelsResponse\n";
+        std::cout << "  0 -> " << cfg->model_list_topic << "\n";
+        std::cout << "  1 -> " << cfg->model_list_response_topic << "\n";
         std::cout << "Input: ";
 
         int sub_choice = -1;
         std::cin >> sub_choice;
 
         std::string topic =
-            (sub_choice == 0) ? "WR/GetRobotModels" :
-            (sub_choice == 1) ? "WR/RobotModelsResponse" : "";
+            (sub_choice == 0) ? cfg->model_list_topic :
+            (sub_choice == 1) ? cfg->model_list_response_topic : "";
 
         if (topic.empty()) {
             std::cerr << "Invalid input\n";
@@ -242,6 +264,15 @@ int main(int argc, char** argv) {
         );
         sub->InitChannel();
     }
+    else if (choice == "8") {
+        auto sub = std::make_unique<
+            custom::ChannelSubscriber<WR_GAE_BodyPose_Msg>>(
+            cfg->body_pose_topic,
+            &WR_GAE_BodyPose_Msg_desc,
+            PrintBodyPose
+        );
+        sub->InitChannel();
+    }
     else {
         std::cerr << "Invalid input\n";
         return -1;
@@ -250,9 +281,7 @@ int main(int argc, char** argv) {
     std::cout << "Subscriber started. Press Ctrl+C to exit.\n";
 
     /* ===== 保活主线程 ===== */
-    while (true) {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-    }
+    while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
 
     return 0;
 }

@@ -15,6 +15,7 @@
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
+#include "client/body_pose.h"
 
 #include "client/log_GAE.h"
 #include "client/msg/FaultCodeMsg.h"
@@ -33,6 +34,7 @@ namespace fs = std::filesystem;
 cxxopts::ParseResult g_result;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<LogGAE> logGAE = nullptr;
+std::shared_ptr<BodyPose> body_pose_ = nullptr;
 
 std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>> model_list_subscriber_;
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelList_Msg>> model_list_publisher_; 
@@ -170,7 +172,7 @@ void ProcessLogLine(std::string& line) {
         if (std::regex_search(line, match, code_regex)) {
             uint32_t code = std::stoul(match[1].str(), nullptr, 10);
             WR_GAE_FaultCode_Msg fault_code_msg_ = {};
-            fault_code_msg_.warnlevel = const_cast<char*>("FAULT");
+            fault_code_msg_.level = 3;
             fault_code_msg_.code = code;
             fault_code_publisher_->Write(fault_code_msg_);
         }
@@ -182,7 +184,7 @@ void ProcessLogLine(std::string& line) {
         if (std::regex_search(line, match, code_regex)) {
             uint32_t code = std::stoul(match[1].str(), nullptr, 10);
             WR_GAE_FaultCode_Msg fault_code_msg_ = {};
-            fault_code_msg_.warnlevel = const_cast<char*>("FAULT");
+            fault_code_msg_.level = 2;
             fault_code_msg_.code = code;
             fault_code_publisher_->Write(fault_code_msg_);
         }
@@ -194,7 +196,7 @@ void ProcessLogLine(std::string& line) {
         if (std::regex_search(line, match, code_regex)) {
             uint32_t code = std::stoul(match[1].str(), nullptr, 10);
             WR_GAE_FaultCode_Msg fault_code_msg_ = {};
-            fault_code_msg_.warnlevel = const_cast<char*>("WARNING");
+            fault_code_msg_.level = 1;
             fault_code_msg_.code = code;
             fault_code_publisher_->Write(fault_code_msg_);
         }
@@ -371,7 +373,7 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
             }
         }
         isRunning = false;
-        FRC_ERROR("[switch_model.StartProcess] Log thread exited, isRunning reset to false");
+        FRC_INFO("[switch_model.StartProcess] Log thread exited, isRunning reset to false");
     });
     log_thread.detach();
 }
@@ -523,7 +525,8 @@ int main(int argc, char** argv) {
     logGAE = std::make_shared<LogGAE>();
     logGAE->publisher("Program switch_model started.", 1);
     FRC_INFO("[switch_model.main] Program switch_model started ...");
-    
+    body_pose_ = std::make_shared<BodyPose>(cfg);
+
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     fault_code_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>>(
         cfg->fault_code_topic, 

@@ -5,7 +5,7 @@ module WR_GAE {
   module FaultCode{
         @final
         struct Msg {
-          string   warnlevel;    //告警等级  WARNING  FAULT  CRITICAL
+          uint8   level;    //告警等级  1-WARNING  2-FAULT  3-CRITICAL
           uint32   code ;         //错误码
           uint8   reserve;       //保留字段(针对电机，默认0XFF)
     };

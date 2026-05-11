@@ -8,7 +8,7 @@
 #include <mujoco/mujoco.h>
 #include "config/BaseRobotConfig.h"
 #include "utility/real/unitree_tools.h"
-#include "tasks/utils/mocap/BodyPoseMsg.h"
+#include "client/msg/BodyPoseMsg.h"
 
 #include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
 namespace custom = alan::robot::channel;

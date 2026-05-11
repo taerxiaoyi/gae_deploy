@@ -273,6 +273,8 @@ spec_cmds_topic: WR/SpecCmds
 spec_cmds_response_topic: WR/SpecCmdsResponse
 model_switch_topic: WR/ModelSwitch
 model_switch_response_topic: WR/ModelSwitchResponse
+model_list_topic: WR/GetRobotModels
+model_list_response_topic: WR/RobotModelsResponse
 fault_code_topic: WR/FaultCode
 inference_topic: WR/Inference
 log_gae_topic: WR/LogGAE
