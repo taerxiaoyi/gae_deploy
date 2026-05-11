@@ -132,7 +132,7 @@ bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out) {
 
 void BaseRobotBackend::initHandsStatePublisher() {
   custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
-  hands_state_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_state_topic, &MocapUECMDData_Msg_desc);
+  hands_state_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_state_topic, &MocapUEHandData_Msg_desc);
   hands_state_publisher_->InitChannel();
 
   hands_state_msg_.dof    = hand_cfg.hands_num;

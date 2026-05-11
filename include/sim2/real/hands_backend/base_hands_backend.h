@@ -25,7 +25,6 @@ struct HandsActionTable {
 class BaseHandsBackend : public BaseHandsAttribute{
 public:
     BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg);
-    void initHandsGripAction();
     void getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void getCommonHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void getRealHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
@@ -35,6 +34,9 @@ public:
     void getMocapCloseFingersAction(CustomTypes::RobotBackendHands& hands);
     void getMocapCloseHandsAction(CustomTypes::RobotBackendHands& hands);
     void getMocapGripHandsAction(CustomTypes::RobotBackendHands& hands);
+
+private:
+    void initHandsGripAction();
     void getHandsActionPrt(CustomHandsActionType type, const float*& L, const float*& R);
     void applyHandsAction(CustomTypes::RobotBackendHands& hands, const float*& L, const float*& R);
 

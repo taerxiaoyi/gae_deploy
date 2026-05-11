@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.4.4)
+project(policy_deploy VERSION 1.4.5)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -195,14 +195,15 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/pol
 include(ExecutableHelpers)
 
 add_policy_exec(g1 exec/)
-add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEMsg exec/test/)
+add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEHandMsg exec/test/)
+add_policy_exec(subscriber_MocapUEHandMsg exec/test/)
 add_policy_exec(subscriber_RobotUEData exec/test/)
 
 if (USE_HANDTEST)
     add_policy_exec(hands_manipulation exec/hand/)
-    add_policy_exec(subscriber_MocapUEHandMsg exec/test/)
+    add_policy_exec(subscriber_HandStateData exec/test/)
 endif()
 
 if (USE_LOWSTATETEST)

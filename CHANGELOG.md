@@ -1,5 +1,13 @@
 # Change log
 
+## [1.4.5] - 2026-05-11
+
+### Added
+- Add hands_manipulation test case to publish hand state data all the time
+
+### Fixed
+- Fix publish hand state data error
+
 ## [1.4.4] - 2026-05-09
 
 ### Added

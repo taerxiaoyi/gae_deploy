@@ -13,7 +13,6 @@ class BaseRobotBackend : public BaseHandsAttribute{
 public:
   BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& net_interface);
   virtual ~BaseRobotBackend();
-  void loadHandsConfig();
   void checkMsgType();
   void initRobotIO();
   virtual void shutdownMotionService() {};
@@ -22,6 +21,8 @@ public:
   void parseHandsCMD(const CustomTypes::RobotBackendHands& hands);
   virtual void initChannel() = 0;
   virtual void initHgLowstateChannels() = 0;
+
+  // keypoints visualization related
   void initKeypointsPublisher();
   void publishKeypoints(const Eigen::VectorXf& keypoints);
 
@@ -76,7 +77,7 @@ protected:
   DataBuffer<CustomTypes::RobotBackendAction> raw_action_buffer_;  // interface with simulate robot
   DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_;  // interface with hands related
   
-  // visualization 
+  // keypoints visualization related
   mujoco_visualization_KeypointsMsg keypoints_msg_;
   std::unique_ptr<custom::ChannelPublisher<mujoco_visualization_KeypointsMsg>> keypoints_publisher_; 
   

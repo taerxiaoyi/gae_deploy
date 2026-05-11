@@ -111,8 +111,11 @@ public:
         robot_backend_hands_.kd.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandDGain;
     }
 
-    void printHandState() {
+    void publishHandState() {
         if (cfg_->enable_hands_state_publish) robot_backend_->publishHandsState();
+    }
+
+    void printHandState() {
         robot_backend_->getRawHandState(robot_backend_raw_hand_state_);
         FRC_INFO("========== Hand State ==========");
         std::ostringstream oss;
@@ -294,6 +297,8 @@ int main(int argc, char** argv) {
                 lastState = state; 
             }
             bool first_mocap_connection = false;
+            manipulate.publishHandState();
+            
             switch (state) {
                 case INIT:
                     static int init_cnt = 0;
