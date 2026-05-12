@@ -75,7 +75,7 @@ public:
 
     // hands related
     std::unordered_map<std::string, HandConfig> hand_map;
-    bool normalize_hands_input;
+    bool normalize_hands_input, hands_order_reversed;
     // robot related
     std::unordered_map<std::string, RobotConfig> robot_map;
     std::vector<std::pair<std::string, char>> task_registers;

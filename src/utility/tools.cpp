@@ -279,6 +279,7 @@ namespace tools {
             ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
             ("l,lang", "Language Support: en | zh", cxxopts::value<std::string>()->default_value("en"))
             ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
+            ("hands_order_reversed", "Hand order reversed (default hands order first left and then right)", cxxopts::value<bool>()->default_value("false"))
             ("v,version", "Show version information")
             ("h,help", "Print usage");
     }

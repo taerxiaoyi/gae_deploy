@@ -194,7 +194,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
         hand_map[name]         = loadHandConfigFromNode(node);
     }
     normalize_hands_input      = root_["normalize_hands_input"].as<bool>();
-
+    hands_order_reversed       = root_["hands_order_reversed"].as<bool>();
+    
     // get robot config
     const YAML::Node& robots_node = root_["robots"];
     for (const auto& it : robots_node) {

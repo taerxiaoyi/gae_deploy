@@ -59,15 +59,27 @@ void BaseRobotBackend::initRobotIO() {
 }
 
 void BaseRobotBackend::parseHandsCMD(const CustomTypes::RobotBackendHands& hands) {
-  left_hand_pos_    = hands.joint_pos.segment(0, left_hand_num_dof_);
-  right_hand_pos_   = hands.joint_pos.segment(left_hand_num_dof_, right_hand_num_dof_);
-  left_hand_vel_    = hands.joint_vel.segment(0, left_hand_num_dof_);
-  right_hand_vel_   = hands.joint_vel.segment(left_hand_num_dof_, right_hand_num_dof_);
+  if(cfg_->hands_order_reversed){
+    right_hand_pos_   = hands.joint_pos.segment(0, left_hand_num_dof_);
+    left_hand_pos_    = hands.joint_pos.segment(left_hand_num_dof_, right_hand_num_dof_);
+    right_hand_vel_   = hands.joint_vel.segment(0, left_hand_num_dof_);
+    left_hand_vel_    = hands.joint_vel.segment(left_hand_num_dof_, right_hand_num_dof_);
 
-  left_hand_pGain_  = hands.kp.segment(0, left_hand_num_dof_);
-  right_hand_pGain_ = hands.kp.segment(left_hand_num_dof_, right_hand_num_dof_);
-  left_hand_dGain_  = hands.kd.segment(0, left_hand_num_dof_);
-  right_hand_dGain_ = hands.kd.segment(left_hand_num_dof_, right_hand_num_dof_);
+    right_hand_pGain_ = hands.kp.segment(0, left_hand_num_dof_);
+    left_hand_pGain_  = hands.kp.segment(left_hand_num_dof_, right_hand_num_dof_);
+    right_hand_dGain_ = hands.kd.segment(0, left_hand_num_dof_);
+    left_hand_dGain_  = hands.kd.segment(left_hand_num_dof_, right_hand_num_dof_);
+  } else {
+    left_hand_pos_    = hands.joint_pos.segment(0, left_hand_num_dof_);
+    right_hand_pos_   = hands.joint_pos.segment(left_hand_num_dof_, right_hand_num_dof_);
+    left_hand_vel_    = hands.joint_vel.segment(0, left_hand_num_dof_);
+    right_hand_vel_   = hands.joint_vel.segment(left_hand_num_dof_, right_hand_num_dof_);
+
+    left_hand_pGain_  = hands.kp.segment(0, left_hand_num_dof_);
+    right_hand_pGain_ = hands.kp.segment(left_hand_num_dof_, right_hand_num_dof_);
+    left_hand_dGain_  = hands.kd.segment(0, left_hand_num_dof_);
+    right_hand_dGain_ = hands.kd.segment(left_hand_num_dof_, right_hand_num_dof_);
+  }
 }
 
 void BaseRobotBackend::initHandStateChannel(){

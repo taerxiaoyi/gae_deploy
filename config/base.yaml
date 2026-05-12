@@ -256,6 +256,7 @@ hands_state_topic: WR/HandState
 robot_id: 0
 hands_type: box
 normalize_hands_input: false
+hands_order_reversed: false
 enable_log: false
 enable_print_log: true
 enable_sim2real_keyboard_control: false

@@ -119,6 +119,7 @@ int main(int argc, char** argv) {
     std::string lang;  
     bool headless;
     bool enable_log;
+    bool hands_order_reversed;
     std::string log_name;
     bool enable_webctrl;
   };
@@ -167,6 +168,7 @@ int main(int argc, char** argv) {
     opts.lang                   = result["lang"].as<std::string>();
     opts.enable_log             = result["log"].as<bool>();
     opts.log_name               = result["log_name"].as<std::string>();
+    opts.hands_order_reversed   = result["hands_order_reversed"].as<bool>();
 #ifdef USE_WEBCTRL
     opts.enable_webctrl         = result["webctrl"].as<bool>();
 #endif
@@ -241,6 +243,7 @@ int main(int argc, char** argv) {
     if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
+    if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
 #ifdef USE_WEBCTRL
     if (opts.enable_webctrl){
       config->mocap_ue5_topic = config->mocap_ue5_web_topic;

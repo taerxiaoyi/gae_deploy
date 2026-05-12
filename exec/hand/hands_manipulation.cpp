@@ -231,6 +231,7 @@ int main(int argc, char** argv) {
         std::string config_name;
         std::string hands_type;
         std::string topic_name;
+        bool hands_order_reversed;
     };
     ProgramOptions opts;
 
@@ -244,10 +245,11 @@ int main(int argc, char** argv) {
             return 0;
         }
 
-        opts.config_name = result["config"].as<std::string>();
-        opts.hands_type  = result["hands_type"].as<std::string>();
-        opts.topic_name  = result["topic_name"].as<std::string>();
-
+        opts.config_name            = result["config"].as<std::string>();
+        opts.hands_type             = result["hands_type"].as<std::string>();
+        opts.topic_name             = result["topic_name"].as<std::string>();
+        opts.hands_order_reversed   = result["hands_order_reversed"].as<bool>();
+        
         cli::to_lower(opts.hands_type);
         cli::to_lower(opts.topic_name);
         
@@ -270,6 +272,7 @@ int main(int argc, char** argv) {
             config->lowstate_topic = config->mujoco_lowstate_topic;
         }  
         if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
+        if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
         
         HandManipulation manipulate(config);
         std::thread inputThread(userInputThread);

@@ -4,6 +4,7 @@
 
 ### Added
 - Add hands_manipulation test case to publish hand state data all the time
+- Add hands_order_reversed parameters
 
 ### Fixed
 - Fix publish hand state data error
