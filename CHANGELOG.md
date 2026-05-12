@@ -7,6 +7,7 @@
 
 ### Fixed
 - Fix publish hand state data error
+- Fix Brainco Revo2 hands cmd order error
 
 ## [1.4.4] - 2026-05-09
 

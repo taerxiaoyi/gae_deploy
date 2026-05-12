@@ -138,8 +138,8 @@ void WlrobotO1Backend::sendWujiHandCmd(const CustomTypes::RobotBackendHands& han
 
 void WlrobotO1Backend::sendBrainCoHandCmd(const CustomTypes::RobotBackendHands& hands) {
   for (int i = 0; i < handsDim_ / 2; ++i) {
-    brainCoLeftHand_cmd_.q().at(i)  = right_hand_pos_[i];
-    brainCoRightHand_cmd_.q().at(i) = left_hand_pos_[i];
+    brainCoLeftHand_cmd_.q().at(i)  = left_hand_pos_[i];
+    brainCoRightHand_cmd_.q().at(i) = right_hand_pos_[i];
   }
   
   brainCoLeftHandcmd_publisher_->Write(brainCoLeftHand_cmd_);
