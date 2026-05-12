@@ -241,27 +241,27 @@ void BaseHandsBackend::applyHandsAction(CustomTypes::RobotBackendHands& hands, c
   }
 }
 
-void BaseHandsBackend::getMocapOpenHandsAction(CustomTypes::RobotBackendHands& hands){
-  const float *L, *R;
-  getHandsActionPrt(CustomHandsActionType::Open, L, R);
+void BaseHandsBackend::setMocapHandsAction(CustomTypes::RobotBackendHands& hands, CustomHandsActionType type){
+  const float *L = nullptr;
+  const float *R = nullptr;
+
+  getHandsActionPrt(type, L, R);
   applyHandsAction(hands, L, R);
+}
+
+void BaseHandsBackend::getMocapOpenHandsAction(CustomTypes::RobotBackendHands& hands){
+  setMocapHandsAction(hands, CustomHandsActionType::Open);
 }
 
 void BaseHandsBackend::getMocapCloseFingersAction(CustomTypes::RobotBackendHands& hands){
-  const float *L, *R;
-  getHandsActionPrt(CustomHandsActionType::CloseFingers, L, R);
-  applyHandsAction(hands, L, R);
+  setMocapHandsAction(hands, CustomHandsActionType::CloseFingers);
 }
 
 void BaseHandsBackend::getMocapCloseHandsAction(CustomTypes::RobotBackendHands& hands){
-  const float *L, *R;
-  getHandsActionPrt(CustomHandsActionType::CloseHands, L, R);
-  applyHandsAction(hands, L, R);
+  setMocapHandsAction(hands, CustomHandsActionType::CloseHands);
 }
 
 void BaseHandsBackend::getMocapGripHandsAction(CustomTypes::RobotBackendHands& hands){
-  const float *L, *R;
-  getHandsActionPrt(CustomHandsActionType::GripHands, L, R);
-  applyHandsAction(hands, L, R);
+  setMocapHandsAction(hands, CustomHandsActionType::GripHands);
 }
 

@@ -39,6 +39,7 @@ private:
     void initHandsGripAction();
     void getHandsActionPrt(CustomHandsActionType type, const float*& L, const float*& R);
     void applyHandsAction(CustomTypes::RobotBackendHands& hands, const float*& L, const float*& R);
+    void setMocapHandsAction(CustomTypes::RobotBackendHands& hands, CustomHandsActionType type);
 
 protected:
     static constexpr float common_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };

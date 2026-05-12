@@ -291,10 +291,11 @@ int main(int argc, char** argv) {
                 std::cout << "Commands:\n";
                 std::cout << "  r - Rotate\n";
                 std::cout << "  g - Grip\n";
+                std::cout << "  f - Close Fingers Only\n";
                 std::cout << "  c - Close\n";
                 std::cout << "  o - Open\n";
-                std::cout << "  p - Print_state\n";
-                std::cout << "  m - Mocap_control\n";
+                std::cout << "  p - Print Hands State\n";
+                std::cout << "  m - Mocap Hands Control\n";
                 std::cout << "  s - Stop\n";
                 std::cout << "  q - Quit\n";
                 lastState = state; 

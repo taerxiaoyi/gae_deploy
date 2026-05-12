@@ -4,7 +4,8 @@
 WlrobotO1Backend::WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
                                    const std::string& net_interface,
                                    const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface) {
+    : BaseRobotBackend(cfg, net_interface) 
+{
 
 }
 
@@ -99,7 +100,6 @@ void WlrobotO1Backend::sendAction(const CustomTypes::RobotBackendAction& action)
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
   sendCmd(low_cmd_);
-  // if (hands_type_ == "wuji") sendHandCmd(action.hands);
 }
 
 void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {

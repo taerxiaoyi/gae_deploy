@@ -52,7 +52,7 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        base_dir_path: "resources/policies/o1/0303_o1"
+        base_dir_path: "resources/policies/o1/0417-o1-2"
         override_yaml_path: "teleopTask.yaml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
