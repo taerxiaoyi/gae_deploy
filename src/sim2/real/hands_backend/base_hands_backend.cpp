@@ -265,3 +265,47 @@ void BaseHandsBackend::getMocapGripHandsAction(CustomTypes::RobotBackendHands& h
   setMocapHandsAction(hands, CustomHandsActionType::GripHands);
 }
 
+void BaseHandsBackend::parseHandsCMD(const CustomTypes::RobotBackendHands& hands) {
+  const int left_offset  = cfg_->hands_order_reversed ? right_hand_num_dof_ : 0;
+  const int right_offset = cfg_->hands_order_reversed ? 0 : left_hand_num_dof_;
+
+  left_hand_pos_    = hands.joint_pos.segment(left_offset, left_hand_num_dof_);
+  right_hand_pos_   = hands.joint_pos.segment(right_offset, right_hand_num_dof_);
+
+  left_hand_vel_    = hands.joint_vel.segment(left_offset, left_hand_num_dof_);
+  right_hand_vel_   = hands.joint_vel.segment(right_offset, right_hand_num_dof_);
+
+  left_hand_pGain_  = hands.kp.segment(left_offset, left_hand_num_dof_);
+  right_hand_pGain_ = hands.kp.segment(right_offset, right_hand_num_dof_);
+
+  left_hand_dGain_  = hands.kd.segment(left_offset, left_hand_num_dof_);
+  right_hand_dGain_ = hands.kd.segment(right_offset, right_hand_num_dof_);
+}
+
+void BaseHandsBackend::initHandState(){
+  raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
+void BaseHandsBackend::initHandsStatePublisher() {
+  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+  hands_state_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_state_topic, &MocapUEHandData_Msg_desc);
+  hands_state_publisher_->InitChannel();
+
+  hands_state_msg_.dof    = hand_cfg.hands_num;
+  hands_state_msg_.handid = hand_cfg.hand_id;
+  
+  initHandState();
+  DBG_INFO("[BaseHandsBackend.initHandsStatePublisher] init hands state publisher with hands type: " << hands_type_);
+}
+
+void BaseHandsBackend::publishHandsState() {
+  for (int i = 0; i < handsDim_; i ++) hands_state_msg_.joints[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
+  hands_state_publisher_->Write(hands_state_msg_);
+}
+
+bool BaseHandsBackend::getRawHandState(CustomTypes::RobotBackendRawHandState& out) {
+  out = raw_hands_state_buffer_.GetCopy();
+  return true;
+}
+

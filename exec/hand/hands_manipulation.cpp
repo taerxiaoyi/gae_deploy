@@ -1,10 +1,11 @@
 #include <stdexcept>
 #include "utility/cli.h"
 #include "utility/timer.h"
+#include "hardware/listener.h"
 #include "utility/cxxopts.hpp"
 #include "sim2/base_env_attribute.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
-#include "sim2/real/robot_backend/robot_backend_registry.h"
+#include "sim2/real/hands_backend/hands_backend_registry.h"
 
 enum State {
     INIT,
@@ -92,64 +93,63 @@ public:
     HandManipulation(std::shared_ptr<BaseRobotConfig> cfg)
                     : BaseEnvAttribute(cfg)
     {   
-        robot_backend_raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
-        robot_backend_hands_          = CustomTypes::RobotBackendHands(handsDim_);
-        robot_backend_                = RobotBackendRegistry::instance().create(cfg_, "eth0");
-        robot_backend_->initHandsChannel();
-        if (cfg_->enable_hands_state_publish) robot_backend_->initHandsStatePublisher();
+        raw_hands_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
+        hands_           = CustomTypes::RobotBackendHands(handsDim_);
         
-        hands_backend_ = std::make_unique<BaseHandsBackend>(cfg);
+        hands_backend_ = HandsBackendRegistry::instance().create(cfg);
+        hands_backend_->initHandsChannel();
+        if (cfg_->enable_hands_state_publish) hands_backend_->initHandsStatePublisher();
         hands_backend_->getRealHandsLimits(Lmin, Lmax, Rmin, Rmax);
         initHandPD();
     }
 
     void initHandPD(){
         BaseEnvAttribute::initAttribute();
-        robot_backend_hands_.kp.segment(0, left_hand_num_dof_) = leftHandPGain;
-        robot_backend_hands_.kp.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandPGain;
-        robot_backend_hands_.kd.segment(0, left_hand_num_dof_) = leftHandDGain;
-        robot_backend_hands_.kd.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandDGain;
+        hands_.kp.segment(0, left_hand_num_dof_) = leftHandPGain;
+        hands_.kp.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandPGain;
+        hands_.kd.segment(0, left_hand_num_dof_) = leftHandDGain;
+        hands_.kd.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandDGain;
     }
 
     void publishHandState() {
-        if (cfg_->enable_hands_state_publish) robot_backend_->publishHandsState();
+        if (cfg_->enable_hands_state_publish) hands_backend_->publishHandsState();
     }
 
     void printHandState() {
-        robot_backend_->getRawHandState(robot_backend_raw_hand_state_);
+        hands_backend_->getRawHandState(raw_hands_state_);
         FRC_INFO("========== Hand State ==========");
         std::ostringstream oss;
         oss << "Hand Pos: ";
-        for (float v : robot_backend_raw_hand_state_.hand_pos) oss << v << " ";
+        for (float v : raw_hands_state_.hand_pos) oss << v << " ";
         FRC_INFO(oss.str());
         FRC_INFO("==================================");
     }
 
     void openHand(){
-        hands_backend_->getMocapOpenHandsAction(robot_backend_hands_);
-        hands_backend_->processHandsAction(robot_backend_hands_);
-        robot_backend_->sendHandCmd(robot_backend_hands_);
+        hands_backend_->getMocapOpenHandsAction(hands_);
+        hands_backend_->processHandsAction(hands_);
+        hands_backend_->sendHandCmd(hands_);
         FRC_INFO("[HandManipulation.openHand] openHand...");
     }
 
     void gripHand(){
-        hands_backend_->getMocapGripHandsAction(robot_backend_hands_);
-        hands_backend_->processHandsAction(robot_backend_hands_);
-        robot_backend_->sendHandCmd(robot_backend_hands_);
+        hands_backend_->getMocapGripHandsAction(hands_);
+        hands_backend_->processHandsAction(hands_);
+        hands_backend_->sendHandCmd(hands_);
         FRC_INFO("[HandManipulation.gripHand] gripHand...");
     }
     
     void closeFingers(){
-        hands_backend_->getMocapCloseFingersAction(robot_backend_hands_);
-        hands_backend_->processHandsAction(robot_backend_hands_);
-        robot_backend_->sendHandCmd(robot_backend_hands_);
+        hands_backend_->getMocapCloseFingersAction(hands_);
+        hands_backend_->processHandsAction(hands_);
+        hands_backend_->sendHandCmd(hands_);
         FRC_INFO("[HandManipulation.closeFingers] closeFingers...");
     }
 
     void closeHand(){
-        hands_backend_->getMocapCloseHandsAction(robot_backend_hands_);
-        hands_backend_->processHandsAction(robot_backend_hands_);
-        robot_backend_->sendHandCmd(robot_backend_hands_);
+        hands_backend_->getMocapCloseHandsAction(hands_);
+        hands_backend_->processHandsAction(hands_);
+        hands_backend_->sendHandCmd(hands_);
         FRC_INFO("[HandManipulation.closeHand] closeHand...");
     }
 
@@ -171,7 +171,7 @@ public:
             float mid   = (Lmax[i] + Lmin[i]) * 0.5f;
             float amp   = range * 0.5f;
 
-            robot_backend_hands_.joint_pos[i] = mid + amp * sin(omega * t);
+            hands_.joint_pos[i] = mid + amp * sin(omega * t);
         }
 
         // right
@@ -180,14 +180,14 @@ public:
             float mid   = (Rmax[i] + Rmin[i]) * 0.5f;
             float amp   = range * 0.5f;
 
-            robot_backend_hands_.joint_pos[L + i] = mid + amp * sin(omega * t);
+            hands_.joint_pos[L + i] = mid + amp * sin(omega * t);
         }
 
-        robot_backend_->sendHandCmd(robot_backend_hands_);
+        hands_backend_->sendHandCmd(hands_);
     }
 
     void stopMotors() {
-        robot_backend_->stopHandsMotors();
+        hands_backend_->stopHandsMotors();
     }
 
     void mocapMotors() {
@@ -200,21 +200,20 @@ public:
         }
 
         auto msg = mocap_subscriber_->subscribeHand();
-        if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
-        hands_backend_->processHandsAction(robot_backend_hands_);
-        robot_backend_->sendHandCmd(robot_backend_hands_);
+        if (msg.enable) for (int i = 0; i < handsDim_; ++i) hands_.joint_pos[i] = msg.joints[i];
+        hands_backend_->processHandsAction(hands_);
+        hands_backend_->sendHandCmd(hands_);
         std::ostringstream oss;
         oss << "Mocap hand pos: ";
-        for (float v : robot_backend_hands_.joint_pos) oss << v << " ";
+        for (float v : hands_.joint_pos) oss << v << " ";
         FRC_INFO(oss.str());
     }
 
 private:
     std::shared_ptr<Listener> listener_ = nullptr;
-    std::unique_ptr<BaseRobotBackend> robot_backend_;
     std::unique_ptr<BaseHandsBackend> hands_backend_;
-    CustomTypes::RobotBackendRawHandState robot_backend_raw_hand_state_;
-    CustomTypes::RobotBackendHands robot_backend_hands_;
+    CustomTypes::RobotBackendRawHandState raw_hands_state_;
+    CustomTypes::RobotBackendHands hands_;
     std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
     
     bool mocap_inited_ = false;

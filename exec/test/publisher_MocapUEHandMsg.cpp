@@ -7,7 +7,7 @@
 #include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/MocapUEHandData.h"
 #include "custom/robot/channel/channel_publisher.hpp"
-#include "sim2/real/hands_backend/base_hands_backend.h"
+#include "sim2/real/hands_backend/hands_backend_registry.h"
 namespace custom = alan::robot::channel;
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
@@ -58,7 +58,7 @@ int main(int argc, char** argv)
         std::exit(0);
     }
 
-    std::unique_ptr<BaseHandsBackend> hands_backend = std::make_unique<BaseHandsBackend>(cfg);
+    std::unique_ptr<BaseHandsBackend> hands_backend = HandsBackendRegistry::instance().create(cfg);
     CustomTypes::RobotBackendHands robot_backend_hands {hand_cfg.hands_num};
     
     MocapUEHandData_Msg msg = {0};

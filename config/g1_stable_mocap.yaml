@@ -30,6 +30,8 @@ enable_mocap_cmd_control: false
 xml_variants:
     box: resources/robots/g1/scene_29dof.xml
     dex3: resources/robots/g1/scene_29dof_dex3.xml
+    inspire_dfx: resources/robots/g1_inspire_hand/scene_29dof_inspire_hand.xml
+    brainco_revo2: resources/robots/g1_inspire_hand/scene_29dof_inspire_hand.xml
 gamepad_type: unitree
 task_registers:
     - task: StableMocapTask

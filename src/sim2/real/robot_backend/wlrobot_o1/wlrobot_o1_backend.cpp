@@ -13,7 +13,7 @@ void WlrobotO1Backend::initChannel() {
   BaseRobotBackend::initChannel();
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
   shutdownMotionService();
-  BaseRobotBackend::initRobotIO();
+  BaseRobotBackend::checkMsgType();
   wlrobot_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);  
 }
 
@@ -36,22 +36,6 @@ void WlrobotO1Backend::initHgChannels() {
       this->LowStateHgHandler(message);
     }, 1
   );
-}
-
-void WlrobotO1Backend::initWujiHandsCMDChannel() {
-  leftHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.left_cmd_topic);
-  leftHandcmd_publisher_->InitChannel();
-
-  rightHandcmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.right_cmd_topic);
-  rightHandcmd_publisher_->InitChannel();
-}
-
-void WlrobotO1Backend::initRevo2HandsCMDChannel() {
-  brainCoLeftHandcmd_publisher_ = std::make_unique<ChannelPublisher<BrainCoHandCmd_>>(hand_cfg.left_cmd_topic);
-  brainCoLeftHandcmd_publisher_->InitChannel();
-
-  brainCoRightHandcmd_publisher_ = std::make_unique<ChannelPublisher<BrainCoHandCmd_>>(hand_cfg.right_cmd_topic);
-  brainCoRightHandcmd_publisher_->InitChannel();
 }
 
 void WlrobotO1Backend::LowStateHgHandler(const void *message) {
@@ -119,33 +103,6 @@ void WlrobotO1Backend::sendCmd(LowCmd_& cmd) {
   lowcmd_publisher_->Write(dds_low_command);
 }
 
-void WlrobotO1Backend::sendHandCmd(const CustomTypes::RobotBackendHands& hands) {
-  BaseRobotBackend::parseHandsCMD(hands);
-
-  if (hands_type_ == "wuji") sendWujiHandCmd(hands);
-  if (hands_type_ == "brainco_revo2") sendBrainCoHandCmd(hands);
-}
-
-void WlrobotO1Backend::sendWujiHandCmd(const CustomTypes::RobotBackendHands& hands) {
-  for (int i = 0; i < handsDim_ / 2; ++i) {
-    leftHand_cmd_.q().at(i)  = left_hand_pos_[i];
-    rightHand_cmd_.q().at(i) = right_hand_pos_[i];
-  }
-  
-  leftHandcmd_publisher_->Write(leftHand_cmd_);
-  rightHandcmd_publisher_->Write(rightHand_cmd_);
-}
-
-void WlrobotO1Backend::sendBrainCoHandCmd(const CustomTypes::RobotBackendHands& hands) {
-  for (int i = 0; i < handsDim_ / 2; ++i) {
-    brainCoLeftHand_cmd_.q().at(i)  = left_hand_pos_[i];
-    brainCoRightHand_cmd_.q().at(i) = right_hand_pos_[i];
-  }
-  
-  brainCoLeftHandcmd_publisher_->Write(brainCoLeftHand_cmd_);
-  brainCoRightHandcmd_publisher_->Write(brainCoRightHand_cmd_);
-}
-
 // for check real robot status
 void WlrobotO1Backend::initHgLowstateChannels() {
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
@@ -210,76 +167,4 @@ void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
 
   // dds_low_state.crc() = unitree_tools::Crc32Core((uint32_t *)&dds_low_state,(sizeof(dds_low_state) >> 2) - 1);
   lowstate_publisher_->Write(dds_low_state);
-}
-
-// hands related
-void WlrobotO1Backend::initHandsChannel() {
-  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
-
-  initHandsCMDChannel();
-  initHandStateChannel();
-}
-
-void WlrobotO1Backend::initWujiStateChannel() {
-  leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg.left_state_topic);
-  leftHandstate_subscriber_->InitChannel(
-    [this](const void *message) {
-      this->wujiLeftHandStateHandler(message);
-    }, 1
-  );
-  
-  rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg.right_state_topic);
-  rightHandstate_subscriber_->InitChannel(
-    [this](const void *message) {
-      this->wujiRightHandStateHandler(message);
-    }, 1
-  );
-}
-
-void WlrobotO1Backend::wujiLeftHandStateHandler(const void *message) {
-  const HandState_& msg = *(const HandState_ *)message;
-  for (int i = 0; i < left_hand_num_dof_; ++i) {
-    raw_hand_state_.hand_pos[i] = msg.q().at(i);
-  }
-  raw_hands_state_buffer_.SetData(raw_hand_state_);
-}
-
-void WlrobotO1Backend::wujiRightHandStateHandler(const void *message) {
-  const HandState_& msg = *(const HandState_ *)message;
-  for (int i = 0; i < right_hand_num_dof_; ++i) {
-    raw_hand_state_.hand_pos[i + left_hand_num_dof_] = msg.q().at(i);
-  }
-  raw_hands_state_buffer_.SetData(raw_hand_state_);
-}
-
-void WlrobotO1Backend::initRevo2StateChannel() {
-  brainCoLeftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg.left_state_topic);
-  brainCoLeftHandstate_subscriber_->InitChannel(
-    [this](const void *message) {
-      this->revo2LeftHandStateHandler(message);
-    }, 1
-  );
-  
-  brainCoRightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg.right_state_topic);
-  brainCoRightHandstate_subscriber_->InitChannel(
-    [this](const void *message) {
-      this->revo2RightHandStateHandler(message);
-    }, 1
-  );
-}
-
-void WlrobotO1Backend::revo2LeftHandStateHandler(const void *message) {
-  const BrainCoHandState_& msg = *(const BrainCoHandState_ *)message;
-  for (int i = 0; i < left_hand_num_dof_; ++i) {
-    raw_hand_state_.hand_pos[i] = msg.q().at(i);
-  }
-  raw_hands_state_buffer_.SetData(raw_hand_state_);
-}
-
-void WlrobotO1Backend::revo2RightHandStateHandler(const void *message) {
-  const BrainCoHandState_& msg = *(const BrainCoHandState_ *)message;
-  for (int i = 0; i < right_hand_num_dof_; ++i) {
-    raw_hand_state_.hand_pos[i + left_hand_num_dof_] = msg.q().at(i);
-  }
-  raw_hands_state_buffer_.SetData(raw_hand_state_);
 }

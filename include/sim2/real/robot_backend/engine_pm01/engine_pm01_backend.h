@@ -1,5 +1,5 @@
 #pragma once
-#include "utility/data_buffer.h"
+
 #include "utility/real/kepler_tools.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 
@@ -11,12 +11,9 @@ public:
     void initChannel() override;
     void initHgChannels() override;
     void initHgLowstateChannels() override; // robot sync
-    void initDex3HandsCMDChannel() override;
     void LowStateHgHandler(const void *message);
 
     void sendCmd(LowCmd_& cmd);
-    void sendHandCmd(const CustomTypes::RobotBackendHands& hands) override;    
-    void sendDex3HandCmd(const CustomTypes::RobotBackendHands& hands);
     void sendAction(const CustomTypes::RobotBackendAction& action) override;
     
     // for simulate robot
@@ -24,13 +21,6 @@ public:
     void LowCmdHgHandler(const void *message);
     void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) override;
 
-    // hands related
-    void initHandsChannel() override;
-    void initDex3HandStateChannel() override;
-    void dex3LeftHandStateHandler(const void *message);
-    void dex3RightHandStateHandler(const void *message);
-    void stopHandsMotors() override;
-    
 private:
     uint8_t mode_machine_;
     Mode mode_pr_;
@@ -40,17 +30,6 @@ private:
     std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;        // subscriber
     std::shared_ptr<unitree::robot::b2::MotionSwitcherClient> msc_;            // shut down motion related service
     
-    // hands related
-    HandCmd_ leftHand_cmd_;
-    HandState_ leftHand_state_;
-    std::unique_ptr<ChannelPublisher<HandCmd_>> leftHandcmd_publisher_;             // publisher
-    std::unique_ptr<ChannelSubscriber<HandState_>> leftHandstate_subscriber_;         // subscriber
-    
-    HandCmd_ rightHand_cmd_;
-    HandState_ rightHand_state_;
-    std::unique_ptr<ChannelPublisher<HandCmd_>> rightHandcmd_publisher_;              // publisher
-    std::unique_ptr<ChannelSubscriber<HandState_>> rightHandstate_subscriber_;          // subscriber
-
     // for simulate robot
     std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             
     std::unique_ptr<ChannelPublisher<LowState_>> lowstate_publisher_;    

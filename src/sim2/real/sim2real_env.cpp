@@ -19,6 +19,7 @@ void Sim2RealEnv::initWorld() {
   robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
   robot_backend_           = RobotBackendRegistry::instance().create(cfg_, net_interface_);
   robot_backend_->initChannel();
+  hands_backend_->initHandsCMDChannel();
 }
 
 void Sim2RealEnv::updateRobotState() {
@@ -116,7 +117,7 @@ bool Sim2RealEnv::moveHandsToClosePos() {
     else hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
     
     hands_backend_->processHandsAction(robot_backend_action_.hands);
-    robot_backend_->sendHandCmd(robot_backend_action_.hands);
+    hands_backend_->sendHandCmd(robot_backend_action_.hands);
     moveHandsToClosePosTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveHandsToClosePos] predefine:hands_reached_close_position");
@@ -147,7 +148,7 @@ bool Sim2RealEnv::moveToDefaultPos() {
     if (handsDim_ > 0){
       hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
       hands_backend_->processHandsAction(robot_backend_action_.hands);
-      robot_backend_->sendHandCmd(robot_backend_action_.hands);
+      hands_backend_->sendHandCmd(robot_backend_action_.hands);
     }
     moveToDefaultPosTimer.wait();
   }
@@ -178,7 +179,7 @@ bool Sim2RealEnv::defaultPosState() {
     if (handsDim_ > 0){
       hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
       hands_backend_->processHandsAction(robot_backend_action_.hands);
-      robot_backend_->sendHandCmd(robot_backend_action_.hands);
+      hands_backend_->sendHandCmd(robot_backend_action_.hands);
     }
     BaseEnv::warmUpOnce();
     defaultPosStateTimer.wait();
@@ -261,15 +262,15 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 }
 
 void Sim2RealEnv::SendHandsAction(){
-  robot_backend_->sendHandCmd(robot_backend_hands_);
-  if (cfg_->enable_hands_state_publish) robot_backend_->publishHandsState();
+  hands_backend_->sendHandCmd(robot_backend_hands_);
+  if (cfg_->enable_hands_state_publish) hands_backend_->publishHandsState();
 }
 
 void Sim2RealEnv::run() {
   // split hand contorl logic here
   if (handsDim_ > 0 && cfg_->enable_hands_state_publish) {
-    robot_backend_->initHandsStatePublisher();
-    robot_backend_->initHandStateChannel();
+    hands_backend_->initHandsStatePublisher();
+    hands_backend_->initHandStateChannel();
   }
   if (handsDim_ > 0) hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
 
@@ -305,6 +306,7 @@ void Sim2RealEnv::moveToCrouch() {
     robot_backend_action_.kp            = jointPGain * (1.0f - alpha);
     robot_backend_action_.kd            = jointDGain * (1.0f - alpha);
     robot_backend_action_.torque.setZero();
+    robot_backend_->sendAction(robot_backend_action_);
 
     if (handsDim_ > 0) {
       robot_backend_action_.hands.joint_pos.setZero();
@@ -312,9 +314,9 @@ void Sim2RealEnv::moveToCrouch() {
       robot_backend_action_.hands.kp = handsPGain;
       robot_backend_action_.hands.kd = handsDGain;
       robot_backend_action_.hands.torque.setZero();
+
+      hands_backend_->sendHandCmd(robot_backend_action_.hands);
     }
-    robot_backend_->sendAction(robot_backend_action_);
-    if (handsDim_ > 0) robot_backend_->sendHandCmd(robot_backend_action_.hands);
     moveToCrouchTimer.wait();
   }
   // TODO

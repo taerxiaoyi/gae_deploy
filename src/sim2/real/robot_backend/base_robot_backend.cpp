@@ -13,7 +13,6 @@ BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, c
     ).count(),
     std::memory_order_relaxed
   );
-  hands_backend_ = std::make_unique<BaseHandsBackend>(cfg);
 }
 
 void BaseRobotBackend::initChannel() {
@@ -44,45 +43,6 @@ void BaseRobotBackend::checkMsgType() {
     FRC_ERROR("[BaseRobotBackend.checkMsgType] Invalid msg_type" << cfg_->msg_type);
     throw std::invalid_argument("Invalid msg_type: " + cfg_->msg_type);
   }
-}
-
-void BaseRobotBackend::initHandsCMDChannel() {
-  if (hands_type_ == "dex3") initDex3HandsCMDChannel();
-  if (hands_type_ == "inspire_dfx") initSpireHandsCMDChannel();
-  if (hands_type_ == "wuji") initWujiHandsCMDChannel();
-  if (hands_type_ == "brainco_revo2") initRevo2HandsCMDChannel();
-}
-
-void BaseRobotBackend::initRobotIO() {
-  checkMsgType();
-  initHandsCMDChannel();
-}
-
-void BaseRobotBackend::parseHandsCMD(const CustomTypes::RobotBackendHands& hands) {
-  const int left_offset  = cfg_->hands_order_reversed ? right_hand_num_dof_ : 0;
-  const int right_offset = cfg_->hands_order_reversed ? 0 : left_hand_num_dof_;
-
-  left_hand_pos_    = hands.joint_pos.segment(left_offset, left_hand_num_dof_);
-  right_hand_pos_   = hands.joint_pos.segment(right_offset, right_hand_num_dof_);
-
-  left_hand_vel_    = hands.joint_vel.segment(left_offset, left_hand_num_dof_);
-  right_hand_vel_   = hands.joint_vel.segment(right_offset, right_hand_num_dof_);
-
-  left_hand_pGain_  = hands.kp.segment(left_offset, left_hand_num_dof_);
-  right_hand_pGain_ = hands.kp.segment(right_offset, right_hand_num_dof_);
-
-  left_hand_dGain_  = hands.kd.segment(left_offset, left_hand_num_dof_);
-  right_hand_dGain_ = hands.kd.segment(right_offset, right_hand_num_dof_);
-}
-
-void BaseRobotBackend::initHandStateChannel(){
-  raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
-  raw_hands_state_buffer_.SetData(raw_hand_state_);
-
-  if (hands_type_ == "dex3") initDex3HandStateChannel();
-  if (hands_type_ == "inspire_dfx") initInspireHandStateChannel();
-  if (hands_type_ == "wuji") initWujiStateChannel();
-  if (hands_type_ == "brainco_revo2") initRevo2StateChannel();
 }
 
 void BaseRobotBackend::updateLastMsgTime() {
@@ -132,26 +92,6 @@ void BaseRobotBackend::setUserInputPtr(std::shared_ptr<Listener> listener) {
 
 bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out) {
   out = raw_action_buffer_.GetCopy();
-  return true;
-}
-
-void BaseRobotBackend::initHandsStatePublisher() {
-  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
-  hands_state_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_state_topic, &MocapUEHandData_Msg_desc);
-  hands_state_publisher_->InitChannel();
-
-  hands_state_msg_.dof    = hand_cfg.hands_num;
-  hands_state_msg_.handid = hand_cfg.hand_id;
-  DBG_INFO("[BaseRobotBackend.initHandsStatePublisher] init hands state publisher with hands type: " << hands_type_);
-}
-
-void BaseRobotBackend::publishHandsState() {
-  for (int i = 0; i < handsDim_; i ++) hands_state_msg_.joints[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
-  hands_state_publisher_->Write(hands_state_msg_);
-}
-
-bool BaseRobotBackend::getRawHandState(CustomTypes::RobotBackendRawHandState& out) {
-  out = raw_hands_state_buffer_.GetCopy();
   return true;
 }
 

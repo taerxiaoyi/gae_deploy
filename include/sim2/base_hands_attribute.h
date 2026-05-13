@@ -1,12 +1,13 @@
 // ===== include/sim2/base_hands_attribute.h =====
 #pragma once
 
-#include "config/BaseRobotConfig.h"
 #include "utility/tools.h"
+#include "config/BaseRobotConfig.h"
 
 class BaseHandsAttribute {
 public:
   BaseHandsAttribute(std::shared_ptr<const BaseRobotConfig> cfg);
+  virtual ~BaseHandsAttribute() = default;
 
 protected:
   std::shared_ptr<const BaseRobotConfig> cfg_;

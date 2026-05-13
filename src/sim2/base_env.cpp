@@ -8,7 +8,7 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
      jointCMDBufferPtr_(state_machine->getJointCMDBufferPtr()),
      robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
 {
-    hands_backend_ = std::make_unique<BaseHandsBackend>(cfg);
+    hands_backend_ = HandsBackendRegistry::instance().create(cfg);
 }
 
 void BaseEnv::initWorld() {

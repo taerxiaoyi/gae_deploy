@@ -1,7 +1,11 @@
 #pragma once
 
 #include "types/CustomTypes.h"
+#include "utility/data_buffer.h"
 #include "sim2/base_hands_attribute.h"
+#include "tasks/utils/mocap/MocapUEHandData.h" 
+#include <custom/robot/channel/channel_publisher.hpp>
+namespace custom = alan::robot::channel;
 
 enum class CustomHandsActionType {
     Open,
@@ -25,6 +29,7 @@ struct HandsActionTable {
 class BaseHandsBackend : public BaseHandsAttribute{
 public:
     BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg);
+    virtual ~BaseHandsBackend() = default;
     void getHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void getCommonHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void getRealHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
@@ -40,6 +45,34 @@ private:
     void getHandsActionPrt(CustomHandsActionType type, const float*& L, const float*& R);
     void applyHandsAction(CustomTypes::RobotBackendHands& hands, const float*& L, const float*& R);
     void setMocapHandsAction(CustomTypes::RobotBackendHands& hands, CustomHandsActionType type);
+
+public: 
+    void initHandState();
+    virtual void initHandsChannel() = 0;
+    virtual void initHandsCMDChannel() = 0;
+    virtual void initHandStateChannel() = 0;
+    virtual bool getRawHandState(CustomTypes::RobotBackendRawHandState& out);
+    virtual void sendHandCmd(const CustomTypes::RobotBackendHands& hands) = 0;
+    virtual void stopHandsMotors() {};
+    
+    void initHandsStatePublisher();
+    void publishHandsState();
+    
+protected:
+    void parseHandsCMD(const CustomTypes::RobotBackendHands& hands);
+    
+protected:
+    Eigen::VectorXf left_hand_pos_, right_hand_pos_;
+    Eigen::VectorXf left_hand_vel_, right_hand_vel_;
+    Eigen::VectorXf left_hand_pGain_, right_hand_pGain_;
+    Eigen::VectorXf left_hand_dGain_, right_hand_dGain_;
+
+    DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_;  // interface with hands related
+    CustomTypes::RobotBackendRawHandState raw_hand_state_;
+
+private:
+    MocapUEHandData_Msg hands_state_msg_{0};
+    std::unique_ptr<custom::ChannelPublisher<MocapUEHandData_Msg>> hands_state_publisher_; 
 
 protected:
     static constexpr float common_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };

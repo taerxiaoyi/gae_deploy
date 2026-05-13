@@ -32,7 +32,7 @@ public:
 
         auto it = creators_.find(name);
         if (it == creators_.end()) {
-            FRC_ERROR("[RobotBackendRegistry.create] predefine:unknown_robot_backend_type" << name);
+            FRC_ERROR("[RobotBackendRegistry.create] predefine:unknown_robot_backend_type: " << name);
             throw std::runtime_error("Unknown robot backend type: " + name);
         }
         DBG_INFO("[RobotBackendRegistry.create] create robot backend type: " << name);

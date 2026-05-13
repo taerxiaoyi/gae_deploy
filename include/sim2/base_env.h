@@ -1,15 +1,15 @@
 // ===== include/sim2/base_env.h =====
 #pragma once
 
-#include "config/BaseRobotConfig.h"
-#include "utility/data_buffer.h"
 #include "hardware/listener.h"
 #include "types/CustomTypes.h"
-#include "state_machine/StateMachine.h"
+#include "utility/data_buffer.h"
 #include "types/system_defined.h"
+#include "config/BaseRobotConfig.h"
 #include "sim2/base_env_attribute.h"
+#include "state_machine/StateMachine.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
-#include "sim2/real/hands_backend/base_hands_backend.h"
+#include "sim2/real/hands_backend/hands_backend_registry.h"
 
 class BaseEnv : public BaseEnvAttribute{
 public:
@@ -55,9 +55,9 @@ protected:
 
   // hands logic
   std::thread hands_thread_;
+  std::unique_ptr<BaseHandsBackend> hands_backend_;
   CustomTypes::RobotBackendHands robot_backend_hands_;
   std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
-  std::unique_ptr<BaseHandsBackend> hands_backend_;
 };
 
 
