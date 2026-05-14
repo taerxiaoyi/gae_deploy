@@ -39,7 +39,7 @@ class BodyPose {
     mjModel* model_;
     mjData* data_;
     char error[1000] = "Could not load model";
-    const double target_fps_ = 60.0; // 每秒60帧
+    const double target_fps_ = 30.0; // 每秒30帧
     std::chrono::steady_clock::time_point last_time_;
     std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>> bodypose_publisher_;
 

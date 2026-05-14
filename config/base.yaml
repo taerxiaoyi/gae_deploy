@@ -106,6 +106,7 @@ hands:
     
 robots: 
     unitree_g1: 
+        id: 0
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link","waist_yaw_link",
@@ -138,6 +139,7 @@ robots:
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
 
     wlrobot_o1: 
+        id: 1
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link","waist_yaw_link",
@@ -170,6 +172,7 @@ robots:
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
 
     kepler_k2: 
+        id: 2
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link","waist_roll_link",
@@ -199,6 +202,7 @@ robots:
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
 
     engine_pm01: 
+        id: 3
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link", "waist_yaw_link",

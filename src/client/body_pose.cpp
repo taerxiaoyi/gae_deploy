@@ -99,7 +99,7 @@ void BodyPose::publisherPose() {
             data_->qvel[i] = state.motor_state()[i-6].dq(); 
             // std::cout << "data_->qvel[" << i << "]: " << data_->qvel[i] << std::endl;
         }
-        // FRC_INFO("model_->nv: " << model_->nv);  //29
+        // FRC_INFO("model_->nv: " << model_->nv);  //35
 
         // 设置关节加速度 qacc
         for (int i = 6; i < model_->nv; i++) {
@@ -125,23 +125,30 @@ void BodyPose::publisherPose() {
         }
 
         WR_GAE_BodyPose_Msg bodypose_msg_;
-        // // 5.输出imu的值
-        bodypose_msg_.rootquat[0] = state.imu_state().quaternion()[0];
-        bodypose_msg_.rootquat[1] = state.imu_state().quaternion()[1];
-        bodypose_msg_.rootquat[2] = state.imu_state().quaternion()[2];
-        bodypose_msg_.rootquat[3] = state.imu_state().quaternion()[3];
-        //   std::cout << "IMU wxyz: " 
-        //             << bodypoints_msg_.rootquat[0] << " "
-        //             << bodypoints_msg_.rootquat[1] << " "
-        //             << bodypoints_msg_.rootquat[2] << " "
-        //             << bodypoints_msg_.rootquat[3] << std::endl;
+        bodypose_msg_.fps = target_fps_;
+        bodypose_msg_.timestamp = static_cast<int64_t>(state.tick());
+        bodypose_msg_.robot_id = cfg_->getRobotConfig(cfg_->robot_name).id;
+        bodypose_msg_.robot_joint_num = model_->nq - 7;
+        // std::cout << "robot_id: " << bodypose_msg_.robot_id << std::endl;
+        // std::cout << "robot_name: " << cfg_->robot_name << std::endl;
 
         // 5.输出关节角度q的值
-        for (int i = 0; i < 29; i++) {bodypose_msg_.qpos[i] = state.motor_state()[i].q(); }
-        for (int i = 0; i < 29 * 3; i++) {bodypose_msg_.xpos[i] = (float)data_->xpos[i + 6]; }
-        for (int i = 0; i < 29 * 4; i++) {bodypose_msg_.xquat[i] = (float)data_->xquat[i + 8]; }
+        for (int i = 0; i < bodypose_msg_.robot_joint_num; i++) {bodypose_msg_.robot_qpos[i] = state.motor_state()[i].q(); }
+        for (int i = 0; i < bodypose_msg_.robot_joint_num * 3; i++) {bodypose_msg_.robot_xpos[i] = (float)data_->xpos[i + 6]; }
+        for (int i = 0; i < bodypose_msg_.robot_joint_num * 4; i++) {bodypose_msg_.robot_xquat[i] = (float)data_->xquat[i + 8]; }
 
-        // // 6. 输出关节坐标xyz的值
+        // // 6.输出imu的值
+        bodypose_msg_.robot_rootquat[0] = state.imu_state().quaternion()[0];
+        bodypose_msg_.robot_rootquat[1] = state.imu_state().quaternion()[1];
+        bodypose_msg_.robot_rootquat[2] = state.imu_state().quaternion()[2];
+        bodypose_msg_.robot_rootquat[3] = state.imu_state().quaternion()[3];
+        //   std::cout << "IMU wxyz: "
+        //             << bodypose_msg_.robot_rootquat[0] << " "
+        //             << bodypose_msg_.robot_rootquat[1] << " "
+        //             << bodypose_msg_.robot_rootquat[2] << " "
+        //             << bodypose_msg_.robot_rootquat[3] << std::endl;
+
+        // // 7. 输出关节坐标xyz的值
         // std::vector<float>  bodypose_;
         // for (int i = 1; i < model_->nbody; i++) {
         //     const char* name = mj_id2name(model_, mjOBJ_BODY, i);
@@ -159,9 +166,6 @@ void BodyPose::publisherPose() {
         //     bodypose_msg_.xyz[3*i+1] =  bodypose_[3 * mapping[i] + 1];
         //     bodypose_msg_.xyz[3*i+2] =  bodypose_[3 * mapping[i] + 2];
         // }
-
-        bodypose_msg_.timestamp = static_cast<int64_t>(state.tick());
-        bodypose_msg_.fps = target_fps_;
         
         // 7. 发布bodypoints_msg_
         bodypose_publisher_->Write(bodypose_msg_);

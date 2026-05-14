@@ -86,6 +86,7 @@ RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node) {
     config.track_keypoints_names = node["track_keypoints_names"].as<std::vector<std::string>>();
     config.left_wrist_names      = node["left_wrist_names"].as<std::vector<std::string>>();
     config.right_wrist_names     = node["right_wrist_names"].as<std::vector<std::string>>();
+    config.id                    = node["id"].as<int>();
 
     // ---------- int list -> Eigen ----------
     auto dst_vec = node["dst_idx"].as<std::vector<int>>();

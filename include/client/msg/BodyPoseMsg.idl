@@ -5,10 +5,16 @@ module WR_GAE {
         	@final
 		struct Msg {
 			float fps;
-			float qpos[29];  // 关节角度(29)
-			float xquat[116];  // 关节四元数(29*4)
-			float xpos[87];  // 关节坐标(29*3)
-			float rootquat[4];  // root四元数(4)
+			int32 robot_id;  // 1:g1; 2: o1; 3:kepler; 4:engine
+			int32 robot_joint_num;  // 关节数量
+			float robot_qpos[50];  // 关节角度(50)
+			float robot_xquat[200];  // 关节四元数(50*4),wxyz
+			float robot_xpos[150];  // 关节坐标(50*3),xyz
+			float robot_rootquat[4];  // root四元数(4),wxyz
+			int32 hand_id;  // 0:box; 1:dex3; 2:wuji; 3:inspire_dfx; 4:brainco_revo2;
+			int32 hand_joint_num;  // 关节数量
+			float hand_qpos[60];  // 关节角度(60)
+			float reserve[100];
 			int64 timestamp;  // 时间戳
 		};
 	};
