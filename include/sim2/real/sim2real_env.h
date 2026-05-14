@@ -5,6 +5,7 @@
 #ifdef USE_WEBCTRL
 #include "client/msg/WebCmdsMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
+#include "client/model_heart.h"
 #endif
 
 class Sim2RealEnv : public BaseEnv {
@@ -38,4 +39,5 @@ private:
   std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction   robot_backend_action_;
+  std::unique_ptr<ModelHeart> model_heart_;
 };

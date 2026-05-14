@@ -66,6 +66,7 @@ public:
     std::string model_switch_topic, model_switch_response_topic;
     std::string model_list_topic, model_list_response_topic;
     std::string fault_code_topic, inference_topic, log_gae_topic;
+    std::string model_heart_topic;
     bool enable_webctrl = false;
 #endif
     std::string gamepad_type;

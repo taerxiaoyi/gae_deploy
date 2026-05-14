@@ -280,6 +280,7 @@ fault_code_topic: WR/FaultCode
 inference_topic: WR/Inference
 log_gae_topic: WR/LogGAE
 body_pose_topic: WR/BodyPose
+model_heart_topic: WR/ModelHeart
 
 __required_fields__:
     kps

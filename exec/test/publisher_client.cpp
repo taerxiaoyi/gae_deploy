@@ -7,18 +7,21 @@
 #include "utility/tools.h"
 #include "utility/logger.h"
 #include "client/body_pose.h"
+#include "client/model_heart.h"
 
 #include "client/msg/ModelSwitchMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
 #include "client/msg/ModelListMsg.h"
 #include "client/msg/BodyPoseMsg.h"
+#include "client/msg/ModelHeartMsg.h"
 
 #include "custom/robot/channel/channel_publisher.hpp"
 namespace custom = alan::robot::channel;
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<BodyPose> body_pose_ = nullptr;
+std::shared_ptr<ModelHeart> model_heart_ = nullptr;
 
 static int32_t now_sec() {
     return static_cast<int32_t>(
@@ -50,6 +53,7 @@ int main(int argc, char** argv) {
             << "  3 -> SpecCmds Publisher\n"
             << "  4 -> ModelList Publisher\n"
             << "  5 -> BodyPose Publisher\n"
+            << "  6 -> ModelHeart Publisher\n"
             << "====================================\n"
             << "Select: ";
         std::string sel;
@@ -302,6 +306,11 @@ int main(int argc, char** argv) {
         }
         else if (sel == "5") {
             body_pose_ = std::make_shared<BodyPose>(cfg);
+
+            while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
+        }
+        else if (sel == "6") {
+            model_heart_ = std::make_shared<ModelHeart>(cfg);
 
             while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }

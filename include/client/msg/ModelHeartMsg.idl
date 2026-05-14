@@ -1,0 +1,21 @@
+// ModelHeartMsg.idl
+// topic: WR/ModelHeart
+
+module WR_GAE {
+    module ModelHeart {
+        enum Heart {
+            STANDBY,    // 待机
+            READY,      // 准备
+            RUN,        // 运行
+            DEAD,       // 结束
+            RESERVE     // 备用字符
+        };
+
+        @final
+        struct Msg {
+            Heart heart;
+            long timestamp;
+        };
+    };
+};
+

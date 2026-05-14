@@ -158,6 +158,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     fault_code_topic                = root_["fault_code_topic"].as<std::string>();
     inference_topic                 = root_["inference_topic"].as<std::string>();
     log_gae_topic                   = root_["log_gae_topic"].as<std::string>();
+    model_heart_topic               = root_["model_heart_topic"].as<std::string>();
 #endif
     body_pose_topic                 = root_["body_pose_topic"].as<std::string>();
     actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();

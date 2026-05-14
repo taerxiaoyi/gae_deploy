@@ -16,6 +16,7 @@
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
 #include "client/msg/BodyPoseMsg.h"
+#include "client/msg/ModelHeartMsg.h"
 
 #include "custom/robot/channel/channel_subscriber.hpp"
 
@@ -100,6 +101,12 @@ void PrintBodyPose(const WR_GAE_BodyPose_Msg& msg) {
     std::cout << "timestamp: " << msg.timestamp << std::endl;
 }
 
+void PrintModelHeart(const WR_GAE_ModelHeart_Msg& msg) {
+    std::cout << "====== [ModelHeart] ======\n";
+    std::cout << "heart: " << msg.heart << "\n";
+    std::cout << "timestamp: " << msg.timestamp << "\n";
+}
+
 /* ================= 主程序 ================= */
 
 int main(int argc, char** argv) {
@@ -127,6 +134,7 @@ int main(int argc, char** argv) {
     std::cout << "6 -> GetRobotModels / Response\n";
     std::cout << "7 -> FaultCode\n";
     std::cout << "8 -> BodyPose\n";
+    std::cout << "9 -> ModelHeart\n";
     std::cout << "Input: ";
 
     std::string choice;
@@ -270,6 +278,15 @@ int main(int argc, char** argv) {
             cfg->body_pose_topic,
             &WR_GAE_BodyPose_Msg_desc,
             PrintBodyPose
+        );
+        sub->InitChannel();
+    }
+    else if (choice == "9") {
+        auto sub = std::make_unique<
+            custom::ChannelSubscriber<WR_GAE_ModelHeart_Msg>>(
+            cfg->model_heart_topic,
+            &WR_GAE_ModelHeart_Msg_desc,
+            PrintModelHeart
         );
         sub->InitChannel();
     }
