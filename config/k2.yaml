@@ -59,8 +59,8 @@ xml_variants:
     box: resources/robots/k2/scene_28dof.xml
 gamepad_type: unitree
 task_registers:
-    - task: CmdTask
-      key: '1'
+    # - task: CmdTask
+    #   key: '1'
     - task: MocapTask
       key: '3'
 
@@ -80,7 +80,7 @@ tasks:
             action: 0.25
 
     CmdTaskCfg:
-        base_dir_path: "resources/policies/k2/k2_cmd_0228_wxy"
+        base_dir_path: "resources/policies/k2/cmd/k2_cmd_0228_wxy"
         override_yaml_path: "cmdTask.yaml"
         policy_path: "cmdTask.pt"
         engine_path: "cmdTask.engine"
@@ -97,7 +97,7 @@ tasks:
         obs_scale_cmd: [2.0, 2.0, 0.25]
 
     MocapTaskCfg:
-        base_dir_path: "resources/policies/k2/0428_k2_gae_zhc"
+        base_dir_path: "resources/policies/k2/teleop/0428_k2_gae_zhc"
         override_yaml_path: "teleopTask.yaml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
