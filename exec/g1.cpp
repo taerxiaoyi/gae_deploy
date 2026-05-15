@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
     bool hands_order_reversed;
     std::string log_name;
     bool enable_webctrl;
+    bool no_default_pose;
   };
   ProgramOptions opts;
   
@@ -141,8 +142,9 @@ int main(int argc, char** argv) {
       ("engine", "Inference engine type: libtorch | tensorrt | openvino", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
 #ifdef USE_WEBCTRL
-      ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"))
+      ("webctrl", "Run in web control mode", cxxopts::value<bool>()->default_value("false"))
 #endif
+      ("no_default_pose", "disable move to default pose", cxxopts::value<bool>()->default_value("false"))
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
       ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
 
@@ -169,6 +171,7 @@ int main(int argc, char** argv) {
     opts.enable_log             = result["log"].as<bool>();
     opts.log_name               = result["log_name"].as<std::string>();
     opts.hands_order_reversed   = result["hands_order_reversed"].as<bool>();
+    opts.no_default_pose        = result["no_default_pose"].as<bool>();
 #ifdef USE_WEBCTRL
     opts.enable_webctrl         = result["webctrl"].as<bool>();
 #endif
@@ -248,9 +251,14 @@ int main(int argc, char** argv) {
     if (opts.enable_webctrl){
       config->mocap_ue5_topic = config->mocap_ue5_web_topic;
       config->mocap_ue5_hands_topic = config->mocap_ue5_hands_web_topic;
+      config->robot_ue5_topic = config->robot_ue5_web_topic;
       config->enable_webctrl = true;
     }
 #endif
+    if (opts.no_default_pose) {
+      config->enable_zero_torque_state = false;
+      config->enable_move_to_default_pose = false;
+    }
     config->checkHandTypeValidity(config->hands_type);
     if(config->robot_id > 0) FRC_HIGHLIGHT("[Main] Create Robot with id: "<< config->robot_id);
     // save log path
@@ -275,10 +283,12 @@ int main(int argc, char** argv) {
       close_all_threads(200);
       return 0;
     }
-    // Move to the default position
-    if(!controller->move_to_default_pose()){
-      close_all_threads(200);
-      return 0;
+    if(config->enable_move_to_default_pose){
+      // Move to the default position
+      if(!controller->move_to_default_pose()){
+        close_all_threads(200);
+        return 0;
+      }
     }
     // Enter the default position state, press the A key to continue executing
     if(!controller->default_pos_state()){

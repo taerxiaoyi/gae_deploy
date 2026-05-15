@@ -160,7 +160,14 @@ bool Sim2RealEnv::defaultPosState() {
   DBG_INFO("[Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
   Timer defaultPosStateTimer(control_dt_);
-  const auto& default_joint_pos = cfg_->default_angles;
+
+  Eigen::VectorXf init_dof_pos;
+  if(cfg_->enable_move_to_default_pose) {
+    init_dof_pos = cfg_->default_angles;
+  } else {
+    updateRobotState();
+    init_dof_pos = robot_backend_raw_state_.joint_pos;
+  }
 
   while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_start_policy_btn.pressed != 1
 #ifdef USE_WEBCTRL
@@ -169,7 +176,7 @@ bool Sim2RealEnv::defaultPosState() {
   ) {
     if(!isRunning()) return false;
     
-    robot_backend_action_.joint_pos = cfg_->default_angles;
+    robot_backend_action_.joint_pos = init_dof_pos;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain;
     robot_backend_action_.kd        = jointDGain;
@@ -205,17 +212,20 @@ bool Sim2RealEnv::isRunning() const {
   
 #ifdef USE_WEBCTRL
   // model stop from webctrl
-  if (listenerPtr_ && ( listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM || listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Stop || listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch)){
-    if (listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM)
-      FRC_INFO("[Sim2RealEnv.isRunning] predefine:kill_model" << run_count << " count");
-    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Stop){
-      is_zero = true;
-      FRC_INFO("[Sim2RealEnv.isRunning] predefine:zero_stop" << run_count << " count");
-    }
-    if (listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch){
-      is_crouch = true;
-      FRC_INFO("[Sim2RealEnv.isRunning] predefine:crouch_stop" << run_count << " count");
-    }
+  if (listenerPtr_ && listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM) {
+    FRC_INFO("[Sim2RealEnv.isRunning] predefine:kill_model" << run_count << " count");
+    return false;
+  }
+
+  if (listenerPtr_ && listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Stop) {
+    is_zero = true;
+    FRC_INFO("[Sim2RealEnv.isRunning] predefine:zero_stop" << run_count << " count");
+    return false;
+  }
+
+  if (listenerPtr_ && listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch){
+    is_crouch = true;
+    FRC_INFO("[Sim2RealEnv.isRunning] predefine:crouch_stop" << run_count << " count");
     return false;
   }
 #endif

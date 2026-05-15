@@ -272,6 +272,7 @@ enable_zero_torque_state: true
 # web ctrl (client) 
 mocap_ue5_web_topic: WR/MocapUE
 mocap_ue5_hands_web_topic: WR/MocapUEHand
+robot_ue5_web_topic: WR/RobotUE
 web_cmds_topic: WR/WebCmds
 web_cmds_response_topic: WR/WebCmdsResponse
 spec_cmds_topic: WR/SpecCmds

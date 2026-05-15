@@ -68,6 +68,7 @@ public:
     std::string fault_code_topic, inference_topic, log_gae_topic;
     std::string model_heart_topic;
     std::string body_pose_topic;
+    std::string robot_ue5_web_topic;
     bool enable_webctrl = false;
 #endif
     std::string gamepad_type;
@@ -88,6 +89,7 @@ public:
 
     // control related
     bool enable_mocap_cmd_control, enable_robot_ue5_control, enable_sim2real_keyboard_control, enable_hands_state_publish, enable_zero_torque_state;
+    bool enable_move_to_default_pose = true;
 
 protected:
     YAML::Node root_;
