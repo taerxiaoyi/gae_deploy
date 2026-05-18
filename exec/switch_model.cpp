@@ -53,6 +53,16 @@ pid_t model_pid = -1;
 int pty_master_fd = -1;
 int pty_slave_fd  = -1;
 
+struct ModelTmp {
+    std::int32_t id;
+    std::string name;
+    std::string publish_name;
+    std::string document_name;
+    std::string version;
+    std::string description;
+};
+std::vector<ModelTmp> models;
+
 // Execute command and return output
 std::string exec_cmd(const std::string &cmd) {
     std::array<char, 256> buffer{};
@@ -442,14 +452,8 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
 
 void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
     const std::string config_dir = getPath("config/");
-
-    struct ModelTmp {
-        std::string name;
-        std::string version;
-        std::string description;
-    };
-
-    std::vector<ModelTmp> models;
+    std::int32_t id_counter = 0;
+    models.clear(); // 每次接收到请求时清空旧数据，重新加载
 
     // 1. 遍历 config 目录
     for (const auto& entry : fs::directory_iterator(config_dir)) {
@@ -465,7 +469,9 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
 
             // 3. 读取字段
             ModelTmp tmp;
-            tmp.name = yaml["publish_name"] ? yaml["publish_name"].as<std::string>() : "";
+            tmp.id = id_counter++;
+            tmp.publish_name = yaml["publish_name"] ? yaml["publish_name"].as<std::string>() : "";
+            tmp.document_name = entry.path().stem().string();
             tmp.version = yaml["publish_version"] ? yaml["publish_version"].as<std::string>() : "";
             tmp.description = yaml["publish_description"] ? yaml["publish_description"].as<std::string>() : "";
 
@@ -487,8 +493,8 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
 
     // 5. 填充数据（id 按顺序）
     for (uint32_t i = 0; i < model_count; ++i) {
-        msg->model._buffer[i].id = i;  // 顺序编号
-        msg->model._buffer[i].name = strdup(models[i].name.c_str());
+        msg->model._buffer[i].id = models[i].id;  // 顺序编号
+        msg->model._buffer[i].name = strdup(models[i].publish_name.c_str());
         msg->model._buffer[i].version = strdup(models[i].version.c_str());
         msg->model._buffer[i].description = strdup(models[i].description.c_str());
     }

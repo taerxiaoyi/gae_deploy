@@ -69,6 +69,6 @@ tasks:
 
 # publish
 is_published: true
-publish_name: g1_eman
+publish_name: AgileModel
 publish_version: 1.0.0
 publish_description: More agile. Lower latency. Always in sync with you.
