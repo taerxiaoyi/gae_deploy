@@ -207,7 +207,7 @@ if (USE_HANDTEST)
 endif()
 
 if (USE_LOWSTATETEST)
-    add_policy_exec(lowstate_parser exec/test/)
+    add_policy_exec(lowstate_parser exec/robot/)
 endif()
 
 if(USE_WEBCTRL)

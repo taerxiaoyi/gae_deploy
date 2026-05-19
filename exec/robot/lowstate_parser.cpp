@@ -13,7 +13,6 @@ public:
                     : BaseEnvAttribute(cfg)
     {
         listener_ = std::make_shared<Listener>(cfg_);
-        listener_->setGamepadType(cfg_->gamepad_type);
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
         robot_backend_           = RobotBackendRegistry::instance().create(cfg_, "eth0");
@@ -101,8 +100,8 @@ int main(int argc, char** argv) {
         }
         // parse arguments
         opts.config_name = result["config"].as<std::string>();
-        opts.hands_type = result["hands_type"].as<std::string>();
-        opts.topic_name = result["topic_name"].as<std::string>();
+        opts.hands_type  = result["hands_type"].as<std::string>();
+        opts.topic_name  = result["topic_name"].as<std::string>();
 
         // lowercase string args
         cli::to_lower(opts.hands_type);
