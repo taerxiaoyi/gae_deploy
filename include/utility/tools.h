@@ -62,6 +62,7 @@ namespace tools {
     void addCommonRobotOptions(cxxopts::Options& options);
     bool handleCommonCliFlow(const cxxopts::ParseResult& result, cxxopts::Options& options);
     std::string createLogFolder(const std::string& parent_folder = std::string("log"), const std::string& log_name = std::string());
+    void changeToWebCtrlModeTopic(std::shared_ptr<BaseRobotConfig> config);
 }
 
 

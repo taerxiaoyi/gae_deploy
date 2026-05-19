@@ -228,5 +228,6 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_robot_ue5_control         = root_["enable_robot_ue5_control"].as<bool>();
     enable_sim2real_keyboard_control = root_["enable_sim2real_keyboard_control"].as<bool>();
     enable_hands_state_publish       = root_["enable_hands_state_publish"].as<bool>();
+    enable_hands_cmd_publish         = root_["enable_hands_cmd_publish"].as<bool>();
     enable_zero_torque_state         = root_["enable_zero_torque_state"].as<bool>();
 }

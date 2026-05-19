@@ -58,6 +58,8 @@ public:
     void initHandsStatePublisher();
     void publishHandsState();
     
+    void initHandsCmdPublisher();
+    void publishHandsCmd(const CustomTypes::RobotBackendHands& hands);
 protected:
     void parseHandsCMD(const CustomTypes::RobotBackendHands& hands);
     
@@ -72,7 +74,9 @@ protected:
 
 private:
     MocapUEHandData_Msg hands_state_msg_{0};
+    MocapUEHandData_Msg hands_cmd_msg_{0};
     std::unique_ptr<custom::ChannelPublisher<MocapUEHandData_Msg>> hands_state_publisher_; 
+    std::unique_ptr<custom::ChannelPublisher<MocapUEHandData_Msg>> hands_cmd_publisher_; 
 
 protected:
     static constexpr float common_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };

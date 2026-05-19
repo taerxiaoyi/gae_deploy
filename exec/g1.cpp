@@ -141,9 +141,6 @@ int main(int argc, char** argv) {
       ("d,device", "Device to use: cpu | cuda | gpu | npu", cxxopts::value<std::string>()->default_value("cpu"))
       ("engine", "Inference engine type: libtorch | tensorrt | openvino", cxxopts::value<std::string>()->default_value("libtorch"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
-#ifdef USE_WEBCTRL
-      ("webctrl", "Run in web control mode", cxxopts::value<bool>()->default_value("false"))
-#endif
       ("no_default_pose", "disable move to default pose", cxxopts::value<bool>()->default_value("false"))
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
       ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
@@ -172,9 +169,7 @@ int main(int argc, char** argv) {
     opts.log_name               = result["log_name"].as<std::string>();
     opts.hands_order_reversed   = result["hands_order_reversed"].as<bool>();
     opts.no_default_pose        = result["no_default_pose"].as<bool>();
-#ifdef USE_WEBCTRL
     opts.enable_webctrl         = result["webctrl"].as<bool>();
-#endif
 
     // lowercase string args
     cli::to_lower(opts.mode);
@@ -247,18 +242,15 @@ int main(int argc, char** argv) {
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
     if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
-#ifdef USE_WEBCTRL
-    if (opts.enable_webctrl){
-      config->mocap_ue5_topic = config->mocap_ue5_web_topic;
-      config->mocap_ue5_hands_topic = config->mocap_ue5_hands_web_topic;
-      config->robot_ue5_topic = config->robot_ue5_web_topic;
-      config->enable_webctrl = true;
-    }
-#endif
+    
+    // resolve webctrl topic
+    if (opts.enable_webctrl) tools::changeToWebCtrlModeTopic(config);
+
     if (opts.no_default_pose) {
       config->enable_zero_torque_state = false;
       config->enable_move_to_default_pose = false;
     }
+
     config->checkHandTypeValidity(config->hands_type);
     if(config->robot_id > 0) FRC_HIGHLIGHT("[Main] Create Robot with id: "<< config->robot_id);
     // save log path

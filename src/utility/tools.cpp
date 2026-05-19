@@ -280,6 +280,7 @@ namespace tools {
             ("l,lang", "Language Support: en | zh", cxxopts::value<std::string>()->default_value("en"))
             ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
             ("hands_order_reversed", "Hand order reversed (default hands order first left and then right)", cxxopts::value<bool>()->default_value("false"))
+            ("webctrl", "Run in web control mode", cxxopts::value<bool>()->default_value("false"))
             ("v,version", "Show version information")
             ("h,help", "Print usage");
     }
@@ -313,5 +314,14 @@ namespace tools {
         if (!log_name.empty()) session_dir_ += std::string("_") + log_name;
         std::filesystem::create_directories(session_dir_);
         return session_dir_;
+    }
+    
+    void changeToWebCtrlModeTopic(std::shared_ptr<BaseRobotConfig> config) {
+        config->enable_webctrl        = true;
+        config->mocap_ue5_topic       = config->mocap_ue5_web_topic;
+        config->mocap_ue5_hands_topic = config->mocap_ue5_hands_web_topic;
+        config->hands_state_topic     = config->hands_state_web_topic;
+        config->hands_cmd_topic       = config->hands_cmd_web_topic;
+        config->robot_ue5_topic       = config->robot_ue5_web_topic;
     }
 }
