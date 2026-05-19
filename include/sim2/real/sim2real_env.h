@@ -39,5 +39,7 @@ private:
   std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction   robot_backend_action_;
+#ifdef USE_WEBCTRL
   std::unique_ptr<ModelHeart> model_heart_;
+#endif
 };

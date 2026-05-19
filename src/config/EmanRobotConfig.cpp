@@ -161,8 +161,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     log_gae_topic                   = root_["log_gae_topic"].as<std::string>();
     model_heart_topic               = root_["model_heart_topic"].as<std::string>();
     robot_ue5_web_topic             = root_["robot_ue5_web_topic"].as<std::string>();
-#endif
     body_pose_topic                 = root_["body_pose_topic"].as<std::string>();
+#endif
     actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();
     env_joint_names                 = root_["env_joint_names"].as<std::vector<std::string>>();
     valid_gamepad_type              = root_["valid_gamepad_type"].as<std::vector<std::string>>();
