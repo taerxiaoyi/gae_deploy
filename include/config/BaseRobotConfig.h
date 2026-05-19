@@ -56,6 +56,7 @@ public:
 
     // eman
     std::string msg_type, imu_type;
+    std::string personal_topic;
     std::string lowcmd_topic, lowstate_topic;
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
