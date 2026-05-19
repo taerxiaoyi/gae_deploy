@@ -111,9 +111,11 @@ void PrintBodyPose(const WR_GAE_BodyPose_Msg& msg) {
     std::cout << "hand_id: " << msg.hand_id << std::endl;
     std::cout << "hand_joint_num: " << msg.hand_joint_num << std::endl;
 
-    std::cout << "hand_qpos (" << msg.hand_joint_num << "):" << std::endl;
-    for (int i = 0; i < msg.hand_joint_num; ++i) { std::cout << msg.hand_qpos[i] << " "; }
-    std::cout << std::endl;
+    if (msg.hand_joint_num > 0 && msg.hand_joint_num <= 60) {
+        std::cout << "hand_qpos (" << msg.hand_joint_num << "):" << std::endl;
+        for (int i = 0; i < msg.hand_joint_num; ++i) { std::cout << msg.hand_qpos[i] << " "; }
+        std::cout << std::endl;
+    }
 
     std::cout << "reserve (100):" << std::endl;
     for (int i = 0; i < 100; ++i) {

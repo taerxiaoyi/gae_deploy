@@ -85,7 +85,7 @@ void BodyPose::LowStateHgHandler(const void *message) {
 
 void BodyPose::publisherPose() {
     LowState_ state = low_state_;
-        try{
+    try{
         // 2. 设置mjData
         // 设置机器人的世界坐标
         for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; }
@@ -167,15 +167,27 @@ void BodyPose::publisherPose() {
         //     bodypose_msg_.xyz[3*i+1] =  bodypose_[3 * mapping[i] + 1];
         //     bodypose_msg_.xyz[3*i+2] =  bodypose_[3 * mapping[i] + 2];
         // }
+
+        // 手部信息
+        bodypose_msg_.hand_id = 0;
+        bodypose_msg_.hand_joint_num = 0;
+        for (int i = 0; i < bodypose_msg_.hand_joint_num; i++) {
+            bodypose_msg_.hand_qpos[i] = 0;
+        }
+
+        // 8. 预留字段
+        for (int i = 0; i < 100; i++) {
+            bodypose_msg_.reserve[i] = 0;
+        }
         
         // 7. 发布bodypoints_msg_
         bodypose_publisher_->Write(bodypose_msg_);
-        }
+    }
         catch(const std::exception& e)
-        {
+    {
         FRC_ERROR("[BodyPose.publisherPose] " << e.what());
         return;
-        }
+    }
 }
 
 void BodyPose::appendData(
