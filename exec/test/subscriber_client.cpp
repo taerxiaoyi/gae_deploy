@@ -27,21 +27,21 @@ std::shared_ptr<BaseRobotConfig> cfg;
 /* ================= 回调函数 ================= */
 
 void PrintInference(const WR_GAE_Inference_Msg& msg) {
-    std::cout << "====== [Inference] ======\n";
+    std::cout << "====== [InferenceMsg] ======\n";
     std::cout << "latency: " << msg.latency << "\n";
     std::cout << "stddev : " << msg.stddev << "\n";
     std::cout << "timestamp: " << msg.timestamp << "\n";
 }
 
 void PrintLogGAE(const WR_GAE_LogGAE_Msg& msg) {
-    std::cout << "====== [LogGAE] ======\n";
+    std::cout << "====== [LogGAEMsg] ======\n";
     std::cout << "level: " << msg.level << "\n";
     std::cout << msg.log_info << "\n";
     std::cout << "timestamp: " << msg.timestamp << "\n";
 }
 
 void PrintModelSwitch(const WR_GAE_ModelSwitch_Msg& msg) {
-    std::cout << "====== [ModelSwitch / Response] ======\n";
+    std::cout << "====== [ModelSwitchMsg] ======\n";
     std::cout << "id: "   << msg.id << "\n";
     std::cout << "name: " << msg.name << "\n";
     std::cout << "cmds: " << msg.cmds << "\n";
@@ -50,19 +50,19 @@ void PrintModelSwitch(const WR_GAE_ModelSwitch_Msg& msg) {
 }
 
 void PrintWebCmds(const WR_GAE_WebCmds_Msg& msg) {
-    std::cout << "====== [WebCmds / Response] ======\n";
+    std::cout << "====== [WebCmdsMsg] ======\n";
     std::cout << "cmds: " << msg.cmds << "\n";
     std::cout << "timestamp: " << msg.timestamp << "\n";
 }
 
 void PrintSpecCmds(const WR_GAE_SpecCmds_Msg& msg) {
-    std::cout << "====== [SpecCmds / Response] ======\n";
+    std::cout << "====== [SpecCmdsMsg] ======\n";
     std::cout << "cmds: " << msg.cmds << "\n";
     std::cout << "timestamp: " << msg.timestamp << "\n";
 }
 
 void PrintModelList(const WR_GAE_ModelList_Msg& msg) {
-    std::cout << "====== [GetRobotModels / Response] ======\n";
+    std::cout << "====== [ModelListMsg] ======\n";
     for (uint32_t i = 0; i < msg.model._length; ++i) {
         const WR_GAE_ModelList_Model& m = msg.model._buffer[i];
         std::cout << "id: " << m.id 
@@ -74,80 +74,54 @@ void PrintModelList(const WR_GAE_ModelList_Msg& msg) {
 }
 
 void PrintFaultCode(const WR_GAE_FaultCode_Msg& msg) {
-    std::cout << "====== [FaultCode] ======\n";
+    std::cout << "====== [FaultCodeMsg] ======\n";
     std::cout << "level    : " << (msg.level ? msg.level : 0) << "\n";
     std::cout << "code     : " << msg.code << "\n";
     std::cout << "reserve  : " << static_cast<int>(msg.reserve) << "\n";
 }
 
 void PrintBodyPose(const WR_GAE_BodyPose_Msg& msg) {
-    std::cout << "====== [Subscriber] Got WR_GAE_BodyPoseMsg ======" << std::endl;
-
-    // fps
+    std::cout << "====== [BodyPoseMsg] ======\n";
     std::cout << "fps: " << msg.fps << std::endl;
 
-    // robot info
     std::cout << "robot_id: " << msg.robot_id << std::endl;
+
     std::cout << "robot_joint_num: " << msg.robot_joint_num << std::endl;
 
-    // robot qpos
     std::cout << "robot_qpos (" << msg.robot_joint_num << "):" << std::endl;
-    for (int i = 0; i < msg.robot_joint_num; ++i) {
-        std::cout << msg.robot_qpos[i] << " ";
-    }
+    for (int i = 0; i < msg.robot_joint_num; ++i) { std::cout << msg.robot_qpos[i] << " "; }
     std::cout << std::endl;
 
-    // robot xpos
     std::cout << "robot_xpos (" << msg.robot_joint_num << " * 3):" << std::endl;
     for (int i = 0; i < msg.robot_joint_num * 3; ++i) {
         std::cout << msg.robot_xpos[i] << " ";
-
-        if ((i + 1) % 3 == 0) {
-            std::cout << std::endl;
-        }
+        if ((i + 1) % 3 == 0) { std::cout << std::endl; }
     }
 
-    // robot xquat
     std::cout << "robot_xquat (" << msg.robot_joint_num << " * 4):" << std::endl;
     for (int i = 0; i < msg.robot_joint_num * 4; ++i) {
         std::cout << msg.robot_xquat[i] << " ";
-
-        if ((i + 1) % 4 == 0) {
-            std::cout << std::endl;
-        }
+        if ((i + 1) % 4 == 0) { std::cout << std::endl; }
     }
 
-    // robot rootquat
     std::cout << "robot_rootquat (4):" << std::endl;
-    for (int i = 0; i < 4; ++i) {
-        std::cout << msg.robot_rootquat[i] << " ";
-    }
+    for (int i = 0; i < 4; ++i) { std::cout << msg.robot_rootquat[i] << " "; }
     std::cout << std::endl;
 
-    // hand info
     std::cout << "hand_id: " << msg.hand_id << std::endl;
     std::cout << "hand_joint_num: " << msg.hand_joint_num << std::endl;
 
-    // hand qpos
     std::cout << "hand_qpos (" << msg.hand_joint_num << "):" << std::endl;
-    for (int i = 0; i < msg.hand_joint_num; ++i) {
-        std::cout << msg.hand_qpos[i] << " ";
-    }
+    for (int i = 0; i < msg.hand_joint_num; ++i) { std::cout << msg.hand_qpos[i] << " "; }
     std::cout << std::endl;
 
-    // reserve
     std::cout << "reserve (100):" << std::endl;
     for (int i = 0; i < 100; ++i) {
         std::cout << msg.reserve[i] << " ";
-
-        if ((i + 1) % 10 == 0) {
-            std::cout << std::endl;
-        }
+        if ((i + 1) % 10 == 0) { std::cout << std::endl; }
     }
 
-    // timestamp
     std::cout << "timestamp: " << msg.timestamp << std::endl;
-
     std::cout << "=================================================" << std::endl;
 }
 

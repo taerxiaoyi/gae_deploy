@@ -1,9 +1,9 @@
 #include "client/log_GAE.h"
 
-LogGAE::LogGAE()
+LogGAE::LogGAE(std::shared_ptr<const BaseRobotConfig> cfg)
 {
-    custom::ChannelFactory::Instance()->Init(1);
-    log_GAE_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_LogGAE_Msg>>("WR/LogGAE", &WR_GAE_LogGAE_Msg_desc);
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+    log_GAE_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_LogGAE_Msg>>(cfg->log_gae_topic, &WR_GAE_LogGAE_Msg_desc);
     log_GAE_publisher_->InitChannel();
 }
 

@@ -2,7 +2,7 @@
 
 ModelHeart::ModelHeart(std::shared_ptr<const BaseRobotConfig> cfg)
 {
-    custom::ChannelFactory::Instance()->Init(1);
+    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     model_heart_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelHeart_Msg>>(cfg->model_heart_topic, &WR_GAE_ModelHeart_Msg_desc);
     model_heart_publisher_->InitChannel();
 

@@ -1,13 +1,14 @@
 #pragma once
 #include <chrono>
 #include "client/msg/LogGAEMsg.h"
+#include "config/BaseRobotConfig.h"
 
 #include <custom/robot/channel/channel_publisher.hpp>
 namespace custom = alan::robot::channel;
 
 class LogGAE {
  public:
-  LogGAE();
+  LogGAE(std::shared_ptr<const BaseRobotConfig> cfg);
   ~LogGAE();
   void publisher(const std::string& log_info, const int16_t level);
 

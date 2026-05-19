@@ -548,7 +548,7 @@ int main(int argc, char** argv) {
 
     if (!update_cyclone_interface()) return -1;
 
-    logGAE = std::make_shared<LogGAE>();
+    logGAE = std::make_shared<LogGAE>(cfg);
     logGAE->publisher("Program switch_model started.", 1);
     FRC_INFO("[switch_model.main] Program switch_model started ...");
     body_pose_ = std::make_shared<BodyPose>(cfg);
