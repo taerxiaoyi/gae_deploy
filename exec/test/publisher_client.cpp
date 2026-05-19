@@ -5,7 +5,6 @@
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
-#include "utility/logger.h"
 #include "client/body_pose.h"
 #include "client/model_heart.h"
 
@@ -72,29 +71,23 @@ int main(int argc, char** argv) {
 
             while (true) {
                 if (!model_id) {
-                    FRC_INFO(
-                        "[ModelSwitch] Commands:\n"
-                        " model id:"
-                    );
+                    std::cout << " model id:";
                     std::cin >> msg.id;
                     model_id = true;
                 }else if (!model_name) {
-                    FRC_INFO(
-                        "[ModelSwitch] Commands:\n"
-                        " model name:"
-                    );
+                    std::cout << " model name:";
                     std::string key;
                     std::cin >> key;
                     msg.name = strdup(key.c_str());
                     model_name = true;
                 }else if (!model_switch) {
-                FRC_INFO(
-                    "[ModelSwitch] Commands:\n"
-                    "  cmds:\n"
-                    "    0 -> LOAD_MODEL\n"
-                    "    1 -> KILL_MODEL\n"
-                    "    2 -> NONE"
-                );
+                    std::cout
+                        << "[ModelSwitch] Commands:\n"
+                        << "  cmds:\n"
+                        << "    0 -> LOAD_MODEL\n"
+                        << "    1 -> KILL_MODEL\n"
+                        << "    2 -> NONE\n"
+                        << "Input: ";
                     std::string key;
                     std::cin >> key;
                     // 第一阶段：设置 cmds
@@ -105,24 +98,23 @@ int main(int argc, char** argv) {
                     } else if (key == "2") {
                         msg.cmds = WR_GAE_ModelSwitch_NONE;
                     } else {
-                        FRC_WARN("[ModelSwitch] Invalid cmds input: " << key);
+                        std::cerr << "Invalid cmds input: " << key << std::endl;
                         continue;
                     }
                     model_switch = true;
-                    FRC_INFO("[ModelSwitch] cmds set. Please input hand type.");
+                    std::cout << "[ModelSwitch] cmds set. Please input hand type." << std::endl;
                 } else {
-                    FRC_INFO(
-                        "[ModelSwitch] Commands:\n"
-                        "  hand:\n"
-                        "    0 -> NOFINGER\n"
-                        "    1 -> DEX3\n"
-                        "    2 -> WUJI\n"
-                        "    3 -> RESERVE1\n"
-                        "    4 -> RESERVE2\n"
-                        "    5 -> RESERVE3\n"
-                        "    6 -> RESERVE4\n"
-                        "    7 -> RESERVE5"
-                    );
+                    std::cout << "[ModelSwitch] Commands:\n"
+                              << "  hand:\n"
+                              << "    0 -> NOFINGER\n"
+                              << "    1 -> DEX3\n"
+                              << "    2 -> WUJI\n"
+                              << "    3 -> RESERVE1\n"
+                              << "    4 -> RESERVE2\n"
+                              << "    5 -> RESERVE3\n"
+                              << "    6 -> RESERVE4\n"
+                              << "    7 -> RESERVE5\n"
+                              << "Input: ";
                     std::string key;
                     std::cin >> key;
                     // 第二阶段：设置 hand
@@ -143,7 +135,7 @@ int main(int argc, char** argv) {
                     } else if (key == "7") {
                         msg.hand = WR_GAE_ModelSwitch_RESERVE5;
                     } else {
-                        FRC_WARN("[ModelSwitch] Invalid hand input: " << key);
+                        std::cerr << "[ModelSwitch] Invalid hand input: " << key << std::endl;
                         continue;
                     }
 
@@ -175,15 +167,15 @@ int main(int argc, char** argv) {
 
             WR_GAE_WebCmds_Msg msg{};
             while (true) {
-                FRC_INFO(
-                    "[WebCmds] Commands:\n"
-                    "  0 -> READY_POSE\n"
-                    "  1 -> FOLLOW_START\n"
-                    "  2 -> HOLD_POSITION\n"
-                    "  3 -> RELEASE_POSITION\n"
-                    "  4 -> KILL_PROGRAM\n"
-                    "  5 -> NONE\n"
-                );
+                std::cout << "[WebCmds] Commands:\n"
+                          << "  0 -> READY_POSE\n"
+                          << "  1 -> FOLLOW_START\n"
+                          << "  2 -> HOLD_POSITION\n"
+                          << "  3 -> RELEASE_POSITION\n"
+                          << "  4 -> KILL_PROGRAM\n"
+                          << "  5 -> NONE\n"
+                          << "Input: ";
+
                 std::string key;
                 std::cin >> key;
 
@@ -200,7 +192,7 @@ int main(int argc, char** argv) {
                 } else if (key == "5") {
                     msg.cmds = WR_GAE_WebCmds_NONE;
                 } else {
-                    FRC_WARN("[WebCmds] Invalid input: " << key);
+                    std::cerr << "[WebCmds] Invalid input: " << key << std::endl;
                     continue;
                 }
 
@@ -223,13 +215,12 @@ int main(int argc, char** argv) {
 
             WR_GAE_SpecCmds_Msg msg{};
             while (true) {
-                FRC_INFO(
-                    "[SpecCmds] Commands:\n"
-                    "  0 -> Stop\n"
-                    "  1 -> Crouch\n"
-                    "  2 -> Sit\n"
-                    "  3 -> NONE"
-                );
+                std::cout << "[SpecCmds] Commands:\n"
+                          << "  0 -> Stop\n"
+                          << "  1 -> Crouch\n"
+                          << "  2 -> Sit\n"
+                          << "  3 -> NONE\n"
+                          << "Input: ";
                 std::string key;
                 std::cin >> key;
 
@@ -242,7 +233,7 @@ int main(int argc, char** argv) {
                 } else if (key == "3") {
                     msg.cmds = WR_GAE_SpecCmds_NONE;
                 } else {
-                    FRC_WARN("[SpecCmds] Invalid input: " << key);
+                    std::cerr << "[SpecCmds] Invalid input: " << key << std::endl;
                     continue;
                 }
 
@@ -264,7 +255,7 @@ int main(int argc, char** argv) {
             model_list_pub.InitChannel();
 
             while (true) {
-                FRC_INFO("input any value");
+                std::cout << "input any value";
                 std::string key;
                 std::cin >> key;
 
@@ -277,7 +268,7 @@ int main(int argc, char** argv) {
 
                 for (uint32_t i = 0; i < model_count; ++i) {
                     msg->model._buffer[i].id = 1;
-                    std::string name_ = "SportModel1";
+                    std::string name_ = "SportModel";
                     msg->model._buffer[i].name = strdup(name_.c_str());
                     std::string version_ = "1.0.0";
                     msg->model._buffer[i].version = strdup(version_.c_str());
@@ -315,7 +306,7 @@ int main(int argc, char** argv) {
             while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
         else {
-            FRC_WARN("[Publisher] Unknown selection: " << sel);
+            std::cerr << "[Publisher] Unknown selection: " << sel << std::endl;
         }
     }
 

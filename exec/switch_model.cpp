@@ -166,6 +166,7 @@ bool update_cyclone_interface() {
 }
 
 void ProcessLogLine(std::string& line) {
+    bool is_pub_log = true;
     // ========== 1. 杀死程序指令解析 ==========
     if (line.find("[60100032]") != std::string::npos || line.find("[60100033]") != std::string::npos || line.find("[60100035]") != std::string::npos) {
         kill(-model_pid, SIGKILL);
@@ -224,6 +225,7 @@ void ProcessLogLine(std::string& line) {
     const auto now_ts = static_cast<int32_t>(std::chrono::system_clock::to_time_t(
             std::chrono::system_clock::now()));
     if (line.find("[60110010]") != std::string::npos) {
+        is_pub_log = false;
         WR_GAE_Inference_Msg inference_msg;
         line.erase(line.find("[60110010]"), 10);
         std::regex rgx(
@@ -280,7 +282,7 @@ void ProcessLogLine(std::string& line) {
     }
 
     // ========== 4. 日志输出 ==========
-    logGAE->publisher(line, level);
+    if (is_pub_log && logGAE) { logGAE->publisher(line, level); }
     std::cout << line << std::endl;
     line.clear();
 }

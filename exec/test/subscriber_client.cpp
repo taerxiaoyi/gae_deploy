@@ -117,12 +117,6 @@ void PrintBodyPose(const WR_GAE_BodyPose_Msg& msg) {
         std::cout << std::endl;
     }
 
-    std::cout << "reserve (100):" << std::endl;
-    for (int i = 0; i < 100; ++i) {
-        std::cout << msg.reserve[i] << " ";
-        if ((i + 1) % 10 == 0) { std::cout << std::endl; }
-    }
-
     std::cout << "timestamp: " << msg.timestamp << std::endl;
     std::cout << "=================================================" << std::endl;
 }

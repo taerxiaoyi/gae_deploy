@@ -7,6 +7,7 @@ ModelHeart::ModelHeart(std::shared_ptr<const BaseRobotConfig> cfg)
     model_heart_publisher_->InitChannel();
 
     pub_thread_ = std::thread(&ModelHeart::publisherLoop, this);
+    FRC_INFO("[ModelHeart] ModelHeart publisher started.");
     pub_thread_.detach();
 }
 
@@ -24,7 +25,6 @@ void ModelHeart::publisherLoop() {
     const int fps = 1;
     const auto frame_duration = std::chrono::milliseconds(1000 / fps);
 
-    // while (running_) {   // 你自己的运行标志
     while (true) {   // 你自己的运行标志
         auto start = std::chrono::steady_clock::now();
 
@@ -43,7 +43,7 @@ void ModelHeart::publisherLoop() {
             model_heart_publisher_->Write(msg);
         }
 
-        // 控制30帧
+        // 控制消息发布频率
         auto end = std::chrono::steady_clock::now();
         auto elapsed = end - start;
 

@@ -174,11 +174,6 @@ void BodyPose::publisherPose() {
         for (int i = 0; i < bodypose_msg_.hand_joint_num; i++) {
             bodypose_msg_.hand_qpos[i] = 0;
         }
-
-        // 8. 预留字段
-        for (int i = 0; i < 100; i++) {
-            bodypose_msg_.reserve[i] = 0;
-        }
         
         // 7. 发布bodypoints_msg_
         bodypose_publisher_->Write(bodypose_msg_);
