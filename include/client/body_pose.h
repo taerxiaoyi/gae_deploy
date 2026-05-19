@@ -44,6 +44,7 @@ class BodyPose {
     std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>> bodypose_publisher_;
 
     bool is_logfile;
+    bool is_first_pub = true;
     std::string bodylog_filename_;
     std::vector<std::vector<mjtNum>> qpos_log_;
     std::vector<std::vector<mjtNum>> qvel_log_;

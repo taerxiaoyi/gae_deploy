@@ -21,7 +21,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
         bodylog_filename_ = "bodylog_data_" + oss.str() + ".log";
     }
 
-    DBG_INFO("[BodyPose.Const] Bodypose Publisher Starting ...");
+    FRC_INFO("[BodyPose.Const] Waiting for lowstate...");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     bodypose_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>>(cfg->body_pose_topic, &WR_GAE_BodyPose_Msg_desc);
     bodypose_publisher_->InitChannel();
@@ -33,6 +33,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
         [this](const void *message) {
           auto now = std::chrono::steady_clock::now();
           double elapsed = std::chrono::duration<double>(now - last_time_).count();
+          if (is_first_pub) { FRC_HIGHLIGHT("[BodyPose.Const] Bodypose Publisher Starting ..."); is_first_pub = false; } 
           if (elapsed >= 1.0 / target_fps_) {
               last_time_ = now;
               this->LowStateHgHandler(message);
