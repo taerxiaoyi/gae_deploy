@@ -133,37 +133,46 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     gamepad_type                    = root_["gamepad_type"].as<std::string>();
     msg_type                        = root_["msg_type"].as<std::string>();
     imu_type                        = root_["imu_type"].as<std::string>();
-    personal_topic                  = root_["personal_topic"].as<std::string>();
-    lowcmd_topic                    = root_["lowcmd_topic"].as<std::string>() + personal_topic;
-    lowstate_topic                  = root_["lowstate_topic"].as<std::string>() + personal_topic;
+
+    // topic related
+    personal_topic_prefix           = root_["personal_topic_prefix"].as<std::string>();
+    auto withPrefix = [&](const std::string& key) -> std::string {
+        return personal_topic_prefix + root_[key].as<std::string>();
+    };
+    lowcmd_topic                    = withPrefix("lowcmd_topic");
+    lowstate_topic                  = withPrefix("lowstate_topic");
     unitree_lowcmd_topic            = root_["unitree_lowcmd_topic"].as<std::string>();
     unitree_lowstate_topic          = root_["unitree_lowstate_topic"].as<std::string>();
-    mujoco_lowcmd_topic             = root_["mujoco_lowcmd_topic"].as<std::string>() + personal_topic;
-    mujoco_lowstate_topic           = root_["mujoco_lowstate_topic"].as<std::string>() + personal_topic;
-    mocap_ue5_topic                 = root_["mocap_ue5_topic"].as<std::string>() + personal_topic;
-    mocap_ue5_hands_topic           = root_["mocap_ue5_hands_topic"].as<std::string>() + personal_topic;
-    mocap_ue5_cmd_topic             = root_["mocap_ue5_cmd_topic"].as<std::string>() + personal_topic;
-    robot_ue5_topic                 = root_["robot_ue5_topic"].as<std::string>() + personal_topic;
-    hands_state_topic               = root_["hands_state_topic"].as<std::string>() + personal_topic;
-    mujoco_keypoints_topic          = root_["mujoco_keypoints_topic"].as<std::string>() + personal_topic;
-#ifdef USE_WEBCTRL
-    mocap_ue5_web_topic             = root_["mocap_ue5_web_topic"].as<std::string>() + personal_topic;
-    mocap_ue5_hands_web_topic       = root_["mocap_ue5_hands_web_topic"].as<std::string>() + personal_topic;
-    web_cmds_topic                  = root_["web_cmds_topic"].as<std::string>() + personal_topic;
-    web_cmds_response_topic         = root_["web_cmds_response_topic"].as<std::string>() + personal_topic;
-    spec_cmds_topic                 = root_["spec_cmds_topic"].as<std::string>() + personal_topic;
-    spec_cmds_response_topic        = root_["spec_cmds_response_topic"].as<std::string>() + personal_topic;
-    model_switch_topic              = root_["model_switch_topic"].as<std::string>() + personal_topic;
-    model_switch_response_topic     = root_["model_switch_response_topic"].as<std::string>() + personal_topic;
-    model_list_topic                = root_["model_list_topic"].as<std::string>() + personal_topic;
-    model_list_response_topic       = root_["model_list_response_topic"].as<std::string>() + personal_topic;
-    fault_code_topic                = root_["fault_code_topic"].as<std::string>() + personal_topic;
-    inference_topic                 = root_["inference_topic"].as<std::string>() + personal_topic;
-    log_gae_topic                   = root_["log_gae_topic"].as<std::string>() + personal_topic;
-    model_heart_topic               = root_["model_heart_topic"].as<std::string>() + personal_topic;
-    robot_ue5_web_topic             = root_["robot_ue5_web_topic"].as<std::string>() + personal_topic;
-    body_pose_topic                 = root_["body_pose_topic"].as<std::string>() + personal_topic;
-#endif
+    mujoco_lowcmd_topic             = withPrefix("mujoco_lowcmd_topic");
+    mujoco_lowstate_topic           = withPrefix("mujoco_lowstate_topic");
+    mocap_ue5_topic                 = withPrefix("mocap_ue5_topic");
+    mocap_ue5_hands_topic           = withPrefix("mocap_ue5_hands_topic");
+    mocap_ue5_cmd_topic             = withPrefix("mocap_ue5_cmd_topic");
+    robot_ue5_topic                 = withPrefix("robot_ue5_topic");
+    hands_state_topic               = withPrefix("hands_state_topic");
+    hands_cmd_topic                 = withPrefix("hands_cmd_topic");
+    mujoco_keypoints_topic          = withPrefix("mujoco_keypoints_topic");
+
+    // webctrl related
+    mocap_ue5_web_topic             = withPrefix("mocap_ue5_web_topic");
+    mocap_ue5_hands_web_topic       = withPrefix("mocap_ue5_hands_web_topic");
+    hands_state_web_topic           = withPrefix("hands_state_web_topic");
+    hands_cmd_web_topic             = withPrefix("hands_cmd_web_topic");
+    web_cmds_topic                  = withPrefix("web_cmds_topic");
+    web_cmds_response_topic         = withPrefix("web_cmds_response_topic");
+    spec_cmds_topic                 = withPrefix("spec_cmds_topic");
+    spec_cmds_response_topic        = withPrefix("spec_cmds_response_topic");
+    model_switch_topic              = withPrefix("model_switch_topic");
+    model_switch_response_topic     = withPrefix("model_switch_response_topic");
+    model_list_topic                = withPrefix("model_list_topic");
+    model_list_response_topic       = withPrefix("model_list_response_topic");
+    fault_code_topic                = withPrefix("fault_code_topic");
+    inference_topic                 = withPrefix("inference_topic");
+    log_gae_topic                   = withPrefix("log_gae_topic");
+    model_heart_topic               = withPrefix("model_heart_topic");
+    robot_ue5_web_topic             = withPrefix("robot_ue5_web_topic");
+    body_pose_topic                 = withPrefix("body_pose_topic");
+
     actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();
     env_joint_names                 = root_["env_joint_names"].as<std::vector<std::string>>();
     valid_gamepad_type              = root_["valid_gamepad_type"].as<std::vector<std::string>>();
@@ -231,3 +240,4 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_hands_cmd_publish         = root_["enable_hands_cmd_publish"].as<bool>();
     enable_zero_torque_state         = root_["enable_zero_torque_state"].as<bool>();
 }
+
