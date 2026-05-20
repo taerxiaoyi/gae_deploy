@@ -533,7 +533,6 @@ int main(int argc, char** argv) {
       ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cuda"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("tensorrt"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
-      ("webctrl", "Run in web contrl mode", cxxopts::value<bool>()->default_value("false"))
       ("interface", "Interface of cyclonedds", cxxopts::value<std::string>())
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
       ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
