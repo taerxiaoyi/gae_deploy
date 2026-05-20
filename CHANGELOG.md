@@ -1,5 +1,11 @@
 # Change log
 
+## [1.4.7] - 2026-05-20
+
+### Added
+- Add register_build_option to simplify build option logic
+- Add gimbal general framework for compatibility
+
 ## [1.4.6] - 2026-05-13
 
 ### Added

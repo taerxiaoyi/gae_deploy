@@ -37,7 +37,6 @@ public:
         BaseEnvAttribute::initAttribute();
 
         listener_ = std::make_shared<Listener>(cfg_);
-        listener_->setGamepadType(cfg_->gamepad_type);
 
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);

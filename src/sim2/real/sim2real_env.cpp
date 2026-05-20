@@ -292,6 +292,7 @@ void Sim2RealEnv::run() {
 
     hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
   }
+  if(cfg_->enable_head_gimbal_control) head_gimbal_thread_  = std::thread(&BaseEnv::headGimbalControlLoop, this);
 
   BaseEnv::runControlLoop();
   if (is_crouch == true) moveToCrouch();
@@ -370,12 +371,5 @@ void Sim2RealEnv::moveToZero() {
     moveToZeroTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveToZero] Reached zero position.");
-}
-
-void Sim2RealEnv::stop() {
-  running_ = false;
-  if (hands_thread_.joinable()) {
-    hands_thread_.join(); 
-  }
 }
 

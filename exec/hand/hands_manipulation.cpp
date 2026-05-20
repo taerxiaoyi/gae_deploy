@@ -193,13 +193,13 @@ public:
     void mocapMotors() {
         if (!mocap_inited_) {
             FRC_INFO("[HandManipulation.mocapMotors] Initializing Mocap subscriber...");
-            mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, true, false);
+            hands_mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, true, false);
             mocap_inited_ = true;
             FRC_INFO("[HandManipulation.mocapMotors] Mocap subscriber ready");
             return;  
         }
 
-        auto msg = mocap_subscriber_->subscribeHand();
+        auto msg = hands_mocap_subscriber_->subscribeHand();
         if (msg.enable) for (int i = 0; i < handsDim_; ++i) hands_.joint_pos[i] = msg.joints[i];
         hands_backend_->processHandsAction(hands_);
         hands_backend_->sendHandCmd(hands_);
@@ -214,7 +214,7 @@ private:
     std::unique_ptr<BaseHandsBackend> hands_backend_;
     CustomTypes::RobotBackendRawHandState raw_hands_state_;
     CustomTypes::RobotBackendHands hands_;
-    std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
+    std::unique_ptr<MocapMsgSubscriber> hands_mocap_subscriber_;
     
     bool mocap_inited_ = false;
     const float* Lmin = nullptr;

@@ -12,13 +12,15 @@
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapUEHandData.h"
 #include "tasks/utils/mocap/MocapUECMDData.h"
+#include "tasks/utils/mocap/MocapUEHeadGimbalData.h"
 
 class MocapMsgSubscriber {
 public:
     MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cfg,
                        bool enable_body = true,
                        bool enable_hand = true,
-                       bool enable_cmd  = false);
+                       bool enable_cmd  = false,
+                       bool enable_head_gimbal  = false);
     ~MocapMsgSubscriber();
 
     // --- UE body pose subscribe ---
@@ -32,6 +34,10 @@ public:
     // --- UE CMD subscribe ---
     MocapUECMDData_Msg subscribeCmd() const;
     bool cmdReady() const { return has_cmd_msg_.load(std::memory_order_acquire); }
+
+    // --- UE Head Gimbal subscribe ---
+    MocapUEHeadGimbalData_MocapUEHeadGimbalMsg scribeHeadGimbal() const;
+    bool headGimbalReady() const { return has_head_gimbal_msg_.load(std::memory_order_acquire); }
 
     // freeze
     void setFreezeMocap(bool enable){
@@ -53,9 +59,10 @@ private:
     static void onDataAvailable(dds_entity_t reader, void* arg);
     static void onHandAvailable(dds_entity_t reader, void* arg);
     static void onCmdAvailable(dds_entity_t reader, void* arg);
+    static void onHeadGimbalAvailable(dds_entity_t reader, void* arg);
 
 private:
-    bool enable_body_, enable_hand_, enable_cmd_;
+    bool enable_body_, enable_hand_, enable_cmd_, enable_head_gimbal_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
 
     // body
@@ -84,6 +91,13 @@ private:
     dds_entity_t cmd_reader_{0};
     MocapUECMDData_Msg last_cmd_msg_{};
     std::atomic<bool> has_cmd_msg_{false};
+
+
+    // head_gimbal
+    dds_entity_t head_gimbal_topic_{0};
+    dds_entity_t head_gimbal_reader_{0};
+    MocapUEHeadGimbalData_MocapUEHeadGimbalMsg last_head_gimbal_msg_{};
+    std::atomic<bool> has_head_gimbal_msg_{false};
 
     // if static mode
     std::atomic<bool> freeze_mocap_{false};

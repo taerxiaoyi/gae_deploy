@@ -1,7 +1,7 @@
 msg_type: "hg"   
 imu_type: "pelvis"  
 
-personal_topic_prefix: ""
+personal_topic_prefix: "custom/"
 unitree_lowcmd_topic: "rt/lowcmd"
 unitree_lowstate_topic: "rt/lowstate"
 mujoco_lowcmd_topic: "mujoco/rt/lowcmd"
@@ -222,7 +222,12 @@ robots:
         right_wrist_names:  []
         dst_idx: [0, 4, 6, 10, 12, 15, 17, 18, 20, 22, 23]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
-  
+
+gimbals:
+    xianfei: 
+        id: 0
+        head_gimbal_cmd_topic: gimbal/control
+
 actor_joint_names: [
     'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 
     'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint', 
@@ -250,11 +255,13 @@ valid_gamepad_type: ['unitree', 'logitech']
 simulation_dt: 0.00125
 control_decimation: 16
 hands_control_hz: 150.0
+head_gimbal_control_hz: 100.0
 print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
 mocap_ue5_topic: MocapUE5G115Topic
 mocap_ue5_hands_topic: MocapUEHand
+mocap_ue5_head_gimbal_topic: MocapUEHeadGimbal
 mocap_ue5_cmd_topic: UERobotCMD
 robot_ue5_topic: RobotUETopic
 hands_state_topic: HandState
@@ -262,6 +269,7 @@ hands_cmd_topic: MocapHandsCmd
 
 robot_id: 0
 hands_type: box
+head_gimbal_type: xianfei
 normalize_hands_input: true
 hands_order_reversed: false
 enable_log: false
@@ -269,6 +277,7 @@ enable_print_log: true
 enable_sim2real_keyboard_control: false
 enable_mocap_cmd_control: false
 enable_robot_ue5_control: false
+enable_head_gimbal_control: false
 enable_hands_state_publish: true
 enable_hands_cmd_publish: true
 enable_zero_torque_state: true

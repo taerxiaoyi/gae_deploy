@@ -100,6 +100,16 @@ RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node) {
     return config;  
 }
 
+GimbalConfig EmanRobotConfig::loadGimbalConfigFromNode(const YAML::Node& node) {
+    GimbalConfig config;
+
+    // ---------- string list ----------
+    config.id                    = node["id"].as<int>();
+    config.head_gimbal_cmd_topic = get_optional_string(node, "head_gimbal_cmd_topic");
+
+    return config;  
+}
+
 EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     : BaseRobotConfig(yaml_path)
 {   
@@ -108,12 +118,14 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     simulation_dt               = root_["simulation_dt"].as<float>();
     control_decimation          = root_["control_decimation"].as<int>();
     hands_control_hz            = root_["hands_control_hz"].as<float>();
+    head_gimbal_control_hz      = root_["head_gimbal_control_hz"].as<float>();
     print_interval              = root_["print_interval"].as<int>();
     policy_dt                   = simulation_dt * control_decimation;
     robot_id                    = root_["robot_id"].as<int>();
     domain_id                   = root_["domain_id"].as<int>();
     mocap_domain_id             = root_["mocap_domain_id"].as<int>();
     hands_type                  = root_["hands_type"].as<std::string>();
+    head_gimbal_type            = root_["head_gimbal_type"].as<std::string>();
     root_height                 = root_["root_height"].as<float>();
     
     // kp kd
@@ -146,12 +158,13 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mujoco_lowcmd_topic             = withPrefix("mujoco_lowcmd_topic");
     mujoco_lowstate_topic           = withPrefix("mujoco_lowstate_topic");
     mocap_ue5_topic                 = withPrefix("mocap_ue5_topic");
-    mocap_ue5_hands_topic           = withPrefix("mocap_ue5_hands_topic");
     mocap_ue5_cmd_topic             = withPrefix("mocap_ue5_cmd_topic");
     robot_ue5_topic                 = withPrefix("robot_ue5_topic");
+    mujoco_keypoints_topic          = withPrefix("mujoco_keypoints_topic");
+    mocap_ue5_hands_topic           = withPrefix("mocap_ue5_hands_topic");
     hands_state_topic               = withPrefix("hands_state_topic");
     hands_cmd_topic                 = withPrefix("hands_cmd_topic");
-    mujoco_keypoints_topic          = withPrefix("mujoco_keypoints_topic");
+    mocap_ue5_head_gimbal_topic     = withPrefix("mocap_ue5_head_gimbal_topic");
 
     // webctrl related
     mocap_ue5_web_topic             = withPrefix("mocap_ue5_web_topic");
@@ -209,12 +222,20 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     normalize_hands_input      = root_["normalize_hands_input"].as<bool>();
     hands_order_reversed       = root_["hands_order_reversed"].as<bool>();
     
-    // get robot config
+    // get robots config
     const YAML::Node& robots_node = root_["robots"];
     for (const auto& it : robots_node) {
         const std::string name = it.first.as<std::string>();
         const auto& node       = it.second;
         robot_map[name]        = loadRobotConfigFromNode(node);
+    }
+
+    // get gimbals config
+    const YAML::Node& gimbals_node = root_["gimbals"];
+    for (const auto& it : gimbals_node) {
+        const std::string name = it.first.as<std::string>();
+        const auto& node       = it.second;
+        gimbal_map[name]       = loadGimbalConfigFromNode(node);
     }
 
     // task registers
@@ -233,9 +254,10 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     log_name          = root_["log_name"].as<std::string>();
     log_path          = std::string("");
 
+    enable_sim2real_keyboard_control = root_["enable_sim2real_keyboard_control"].as<bool>();
     enable_mocap_cmd_control         = root_["enable_mocap_cmd_control"].as<bool>();
     enable_robot_ue5_control         = root_["enable_robot_ue5_control"].as<bool>();
-    enable_sim2real_keyboard_control = root_["enable_sim2real_keyboard_control"].as<bool>();
+    enable_head_gimbal_control       = root_["enable_head_gimbal_control"].as<bool>();
     enable_hands_state_publish       = root_["enable_hands_state_publish"].as<bool>();
     enable_hands_cmd_publish         = root_["enable_hands_cmd_publish"].as<bool>();
     enable_zero_torque_state         = root_["enable_zero_torque_state"].as<bool>();

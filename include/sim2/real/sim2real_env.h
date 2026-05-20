@@ -17,7 +17,6 @@ public:
   void initWorld() override;
   void setUserInputPtr(std::shared_ptr<Listener> listener) override; 
   
-  void stop() override;
   void updateRobotState();
   
   bool zeroTorqueState() override;

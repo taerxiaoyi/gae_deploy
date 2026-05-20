@@ -43,11 +43,13 @@ dds_entity_t MocapMsgSubscriber::createReader(dds_entity_t participant, dds_enti
 MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cfg,
                                        bool enable_body,
                                        bool enable_hand,
-                                       bool enable_cmd)
+                                       bool enable_cmd,
+                                       bool enable_head_gimbal)
     :cfg_(cfg),
      enable_body_(enable_body),
      enable_hand_(enable_hand),
-     enable_cmd_(enable_cmd)
+     enable_cmd_(enable_cmd),
+     enable_head_gimbal_(enable_head_gimbal)
 {
     std::string error_msg;
     error_msg = "predefine:failed_create_dds_participant";
@@ -77,6 +79,14 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
         cmd_topic_   = createTopic(participant_, &MocapUECMDData_Msg_desc, cfg_->mocap_ue5_cmd_topic, error_msg);
         error_msg    = "predefine:failed_create_dds_cmd_reader";
         cmd_reader_  = createReader(participant_, cmd_topic_, &MocapMsgSubscriber::onCmdAvailable, error_msg);
+    }
+
+    // Head gimbal Topic
+    if(enable_head_gimbal_) {
+        error_msg           = "predefine:failed_create_dds_head_gimbal_topic";
+        head_gimbal_topic_  = createTopic(participant_, &MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_desc, cfg_->mocap_ue5_head_gimbal_topic, error_msg);
+        error_msg           = "predefine:failed_create_dds_head_gimbal_reader";
+        head_gimbal_reader_ = createReader(participant_, head_gimbal_topic_, &MocapMsgSubscriber::onHeadGimbalAvailable, error_msg);
     }
 
     waitForInit();
@@ -181,6 +191,21 @@ void MocapMsgSubscriber::onCmdAvailable(dds_entity_t reader, void* arg)
     }
 }
 
+void MocapMsgSubscriber::onHeadGimbalAvailable(dds_entity_t reader, void* arg)
+{
+    auto* self = static_cast<MocapMsgSubscriber*>(arg);
+
+    MocapUEHeadGimbalData_MocapUEHeadGimbalMsg sample;
+    void* samples[1] = { &sample };
+    dds_sample_info_t info;
+
+    int ret = dds_take(reader, samples, &info, 1, 1);
+    if (ret > 0 && info.valid_data) {
+        self->last_head_gimbal_msg_ = sample;
+        self->has_head_gimbal_msg_.store(true, std::memory_order_release);
+    }
+}
+
 WR_GAE_MocapUE_Msg MocapMsgSubscriber::subscribe() const
 {
     if(ready()){
@@ -207,6 +232,16 @@ MocapUECMDData_Msg MocapMsgSubscriber::subscribeCmd() const
         return last_cmd_msg_;
     } else {
         MocapUECMDData_Msg empty{};
+        return empty;
+    }
+}
+
+MocapUEHeadGimbalData_MocapUEHeadGimbalMsg MocapMsgSubscriber::scribeHeadGimbal() const
+{
+    if (headGimbalReady()) {
+        return last_head_gimbal_msg_;
+    } else {
+        MocapUEHeadGimbalData_MocapUEHeadGimbalMsg empty{};
         return empty;
     }
 }

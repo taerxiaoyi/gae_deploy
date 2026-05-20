@@ -8,7 +8,8 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
      jointCMDBufferPtr_(state_machine->getJointCMDBufferPtr()),
      robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
 {
-    hands_backend_ = HandsBackendRegistry::instance().create(cfg);
+    hands_backend_       = HandsBackendRegistry::instance().create(cfg);
+    head_gimbal_backend_ = HeadGimbalBackendRegistry::instance().create(cfg);
 }
 
 void BaseEnv::initWorld() {
@@ -100,12 +101,31 @@ void BaseEnv::handsControlLoop(){
     robot_backend_hands_.kd.head(left_hand_num_dof_)  = leftHandDGain;
     robot_backend_hands_.kd.tail(right_hand_num_dof_) = rightHandDGain;
 
-    mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, true, false);
+    hands_mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, true, false);
     while (isRunning()) {
-        auto msg = mocap_subscriber_->subscribeHand();
+        auto msg = hands_mocap_subscriber_->subscribeHand();
         if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
         hands_backend_->processHandsAction(robot_backend_hands_);
         SendHandsAction();
         handsControlTimer.wait();
     }
 }
+
+void BaseEnv::headGimbalControlLoop(){
+    RateLimiter headGimbalControlTimer(cfg_->head_gimbal_control_hz, "head gimbal control loop");
+    DBG_INFO("[BaseEnv.headGimbalControlLoop] Head gimbal control loop started with frequency: " << cfg_->head_gimbal_control_hz << " Hz");
+
+    head_gimbal_mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, false, false, true);
+    while (isRunning()) {
+        auto msg = head_gimbal_mocap_subscriber_->scribeHeadGimbal();
+        for (int i =0; i < 3; ++i) head_gimbal_backend_raw_cmd_.RPY[i] = msg.op_value[i];
+        head_gimbal_backend_->sendGimbalCmd(head_gimbal_backend_raw_cmd_);
+        headGimbalControlTimer.wait();
+    }
+}
+
+void BaseEnv::stop() { 
+    running_ = false;
+    if (hands_thread_.joinable()) hands_thread_.join();
+    if (head_gimbal_thread_.joinable()) head_gimbal_thread_.join();
+}  

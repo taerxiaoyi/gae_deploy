@@ -189,6 +189,15 @@ RobotConfig BaseRobotConfig::getRobotConfig(const std::string& robot_type) const
     return it->second;
 }
 
+GimbalConfig BaseRobotConfig::getHeadGimbalConfig(const std::string& head_gimbal_type) const {
+    auto it = gimbal_map.find(head_gimbal_type);
+    if (it == gimbal_map.end()) {
+        FRC_ERROR("[BaseRobotConfig.getHeadGimbalConfig] gimbal type `" << head_gimbal_type << "` not found in gimbal_map");
+        throw std::runtime_error("gimbal type `" + head_gimbal_type + "` not found in gimbal_map");
+    }
+    return it->second;
+}
+
 YAML::Node BaseRobotConfig::getBodyPartsDofNode() const {
     if (!root_["body_parts_dof"]) {
         FRC_ERROR("[BaseRobotConfig.getBodyPartsDofNode] no 'body_parts_dof' section in yaml" );

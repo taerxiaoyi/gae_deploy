@@ -34,6 +34,12 @@ struct RobotConfig {
     int body_size, id;
 };
 
+struct GimbalConfig {
+    int id;
+    std::string head_gimbal_cmd_topic = "";
+};
+
+
 class BaseRobotConfig {
 public:
     BaseRobotConfig(const std::string& yaml_path);
@@ -46,13 +52,14 @@ public:
     void checkHandTypeValidity(const std::string& hands_type) const;
     HandConfig getHandsConfig(const std::string& hands_type) const;
     RobotConfig getRobotConfig(const std::string& robot_type) const;
+    GimbalConfig getHeadGimbalConfig(const std::string& head_gimbal_type) const;
     YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child) const;
     YAML::Node getBodyPartsDofNode() const;
 
     int num_actions, control_decimation, print_interval;
-    float simulation_dt, policy_dt, root_height, hands_control_hz;
+    float simulation_dt, policy_dt, root_height, hands_control_hz, head_gimbal_control_hz;
     Eigen::VectorXf kP, kD, default_angles, crouch_angles;
-    std::string robot_name, hands_type;
+    std::string robot_name, hands_type, head_gimbal_type;
 
     // eman
     std::string msg_type, imu_type;
@@ -62,6 +69,7 @@ public:
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
     std::string mocap_ue5_topic, mocap_ue5_cmd_topic, robot_ue5_topic, mujoco_keypoints_topic;
     std::string mocap_ue5_hands_topic, hands_state_topic, hands_cmd_topic;
+    std::string mocap_ue5_head_gimbal_topic;
     
     // webctrl related
     std::string mocap_ue5_web_topic, web_cmds_topic, web_cmds_response_topic;
@@ -86,13 +94,15 @@ public:
     // robot related
     std::unordered_map<std::string, RobotConfig> robot_map;
     std::vector<std::pair<std::string, char>> task_registers;
+    // robot related
+    std::unordered_map<std::string, GimbalConfig> gimbal_map;
 
     // log related
     bool enable_log, enable_print_log;
     std::string log_path, log_name;
 
     // control related
-    bool enable_mocap_cmd_control, enable_robot_ue5_control, enable_sim2real_keyboard_control, enable_zero_torque_state;
+    bool enable_sim2real_keyboard_control, enable_mocap_cmd_control, enable_robot_ue5_control, enable_head_gimbal_control, enable_zero_torque_state;
     bool enable_hands_state_publish, enable_hands_cmd_publish;
     bool enable_move_to_default_pose = true;
 

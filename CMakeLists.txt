@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.4.6)
+project(policy_deploy VERSION 1.4.7)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -203,11 +203,18 @@ add_policy_exec(subscriber_RobotUEData exec/test/)
 
 if (USE_HANDTEST)
     add_policy_exec(hands_manipulation exec/hand/)
-    add_policy_exec(subscriber_HandStateData exec/test/)
+    add_policy_exec(subscriber_HandStateData exec/test/hand/)
 endif()
 
 if (USE_LOWSTATETEST)
     add_policy_exec(lowstate_parser exec/robot/)
+endif()
+
+if (USE_GIMBALTEST)
+    add_policy_exec(publisher_MocapUEHeadGimbalMsg exec/test/gimbal/)
+    add_policy_exec(subscriber_MocapUEHeadGimbalMsg exec/test/gimbal/)
+    add_policy_exec(publisher_GimbalControl exec/test/gimbal/)
+    add_policy_exec(subscriber_GimbalControl exec/test/gimbal/)
 endif()
 
 if(USE_WEBCTRL)

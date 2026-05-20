@@ -46,7 +46,6 @@ protected:
   std::atomic<int64_t> last_msg_time_ns_{0};                       // last time for receiving lowstate data
   DataBuffer<CustomTypes::RobotBackendRawState> raw_state_buffer_; // interface with sim2real env
   DataBuffer<CustomTypes::RobotBackendAction> raw_action_buffer_;  // interface with simulate robot
-  DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_;  // interface with hands related
   
   // keypoints visualization related
   mujoco_visualization_KeypointsMsg keypoints_msg_;

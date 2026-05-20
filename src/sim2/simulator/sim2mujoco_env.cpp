@@ -88,6 +88,7 @@ void Sim2MujocoEnv::run() {
   BaseMujoco::launchViewer();
   step_thread_ = std::thread(&Sim2MujocoEnv::step, this);
   if(handsDim_ > 0) hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
+  if(cfg_->enable_head_gimbal_control) head_gimbal_thread_  = std::thread(&BaseEnv::headGimbalControlLoop, this);
   
   RateLimiter renderTimer(1.0 / control_dt_, "mujoco render loop", false);
   while (isRunning()) {
@@ -155,8 +156,7 @@ void Sim2MujocoEnv::setHeadless(bool headless) {
 }
 
 void Sim2MujocoEnv::stop() {
-  running_ = false;
+  BaseEnv::stop();
   if (step_thread_.joinable()) step_thread_.join(); 
-  if (hands_thread_.joinable()) hands_thread_.join();
 }
 

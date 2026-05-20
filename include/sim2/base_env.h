@@ -10,15 +10,15 @@
 #include "state_machine/StateMachine.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
 #include "sim2/real/hands_backend/hands_backend_registry.h"
+#include "sim2/real/head_gimbal_backend/head_gimbal_backend_registry.h"
 
 class BaseEnv : public BaseEnvAttribute{
 public:
-  BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
-          std::shared_ptr<StateMachine> state_machine);
+  BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg, std::shared_ptr<StateMachine> state_machine);
          
   virtual ~BaseEnv() = default;
   virtual void initWorld();
-  virtual void stop() { running_ = false;}  
+  virtual void stop();
   virtual void setHeadless(bool) {}
   virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}
 
@@ -34,6 +34,7 @@ public:
   void warmUpOnce(); 
   void runControlLoop(); // 公共控制主循环（供子类调用）
   void handsControlLoop();
+  void headGimbalControlLoop();
   virtual void SendHandsAction() = 0;
 
 protected:
@@ -57,7 +58,13 @@ protected:
   std::thread hands_thread_;
   std::unique_ptr<BaseHandsBackend> hands_backend_;
   CustomTypes::RobotBackendHands robot_backend_hands_;
-  std::unique_ptr<MocapMsgSubscriber> mocap_subscriber_;
+  std::unique_ptr<MocapMsgSubscriber> hands_mocap_subscriber_;
+
+  // head gimbal related
+  std::thread head_gimbal_thread_;
+  std::unique_ptr<BaseHeadGimbalBackend> head_gimbal_backend_;
+  CustomTypes::HeadGimbalBackendRawCmd head_gimbal_backend_raw_cmd_;
+  std::unique_ptr<MocapMsgSubscriber> head_gimbal_mocap_subscriber_;
 };
 
 

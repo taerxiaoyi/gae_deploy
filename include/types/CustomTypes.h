@@ -175,4 +175,12 @@ namespace CustomTypes {
         hand_pos = Eigen::VectorXf::Zero(handsDim);
       }
     };
+
+    struct HeadGimbalBackendRawCmd {
+      Eigen::Vector3f RPY;
+
+      HeadGimbalBackendRawCmd() {
+        RPY = Eigen::Vector3f::Zero();
+      }
+    };
 };
