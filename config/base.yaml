@@ -1,7 +1,7 @@
 msg_type: "hg"   
 imu_type: "pelvis"  
 
-personal_topic_prefix: "custom/"
+personal_topic_prefix: ""
 unitree_lowcmd_topic: "rt/lowcmd"
 unitree_lowstate_topic: "rt/lowstate"
 mujoco_lowcmd_topic: "mujoco/rt/lowcmd"
