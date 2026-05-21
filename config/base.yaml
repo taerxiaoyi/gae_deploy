@@ -287,7 +287,7 @@ mocap_ue5_web_topic: WR/MocapUE
 mocap_ue5_hands_web_topic: WR/MocapUEHand
 robot_ue5_web_topic: WR/RobotUE
 hands_state_web_topic: WR/HandState
-hands_cmd_web_topic: WR/MocapUEHandCmdReponse
+hands_cmd_web_topic: WR/MocapUEHandCmdResponse
 web_cmds_topic: WR/WebCmds
 web_cmds_response_topic: WR/WebCmdsResponse
 spec_cmds_topic: WR/SpecCmds
