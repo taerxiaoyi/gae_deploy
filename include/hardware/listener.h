@@ -8,10 +8,9 @@
 #include "utility/cli.h"
 #include "hardware/conio.h"
 #include "config/BaseRobotConfig.h"
-#include "hardware/common_gamepad.h"
-#include "hardware/common_gamepad_wireless_codec.h"
 #include "hardware/gampad/parse_logitech.h"
 #include "hardware/gampad/parse_unitree.h"
+#include "hardware/gampad/parse_common_gamepad.h"
 #include "tasks/utils/mocap/MocapUECMDData.h"
 #include "tasks/utils/mocap/RobotToUEData.h"
 #ifdef USE_WEBCTRL

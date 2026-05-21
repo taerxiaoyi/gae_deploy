@@ -170,6 +170,7 @@ void Listener::setGamepadType(const std::string& type) {
 void Listener::updateGamepadFromLowState(const uint8_t* buf, size_t len) {
   if (gamepad_type_ == "unitree") parseUnitree(buf, len, gamepad_);
   if (gamepad_type_ == "logitech") parseLogitech(buf, len, gamepad_);
+  if (gamepad_type_ == "common_gamepad") parseCommonGamepad(buf, len, gamepad_);
 
   if (gamepad_.emergency_btn.pressed) {
     gamepad_.forceZero();

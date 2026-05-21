@@ -249,7 +249,7 @@ env_joint_names: [
     'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_joint', 'right_wrist_roll_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
 ]
 
-valid_gamepad_type: ['unitree', 'logitech']
+valid_gamepad_type: ['unitree', 'logitech', 'common_gamepad']
 
 # custom
 simulation_dt: 0.00125
