@@ -120,6 +120,7 @@ int main(int argc, char** argv) {
     bool headless;
     bool enable_log;
     bool hands_order_reversed;
+    bool enable_gimbal;
     std::string log_name;
     bool enable_webctrl;
     bool no_default_pose;
@@ -143,7 +144,8 @@ int main(int argc, char** argv) {
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("no_default_pose", "disable move to default pose", cxxopts::value<bool>()->default_value("false"))
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
-      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
+      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""))
+      ("gimbal", "Enable head gimbal", cxxopts::value<bool>()->default_value("false"));
 
     auto result = options.parse(argc, argv);
 
@@ -170,6 +172,7 @@ int main(int argc, char** argv) {
     opts.hands_order_reversed   = result["hands_order_reversed"].as<bool>();
     opts.no_default_pose        = result["no_default_pose"].as<bool>();
     opts.enable_webctrl         = result["webctrl"].as<bool>();
+    opts.enable_gimbal          = result["gimbal"].as<bool>();
 
     // lowercase string args
     cli::to_lower(opts.mode);
@@ -242,6 +245,7 @@ int main(int argc, char** argv) {
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
     if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
+    if (opts.enable_gimbal) config->enable_head_gimbal_control = opts.enable_gimbal;
     
     // resolve webctrl topic
     if (opts.enable_webctrl) tools::changeToWebCtrlModeTopic(config);

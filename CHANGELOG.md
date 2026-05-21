@@ -6,6 +6,8 @@
 - Add register_build_option to simplify build option logic
 - Add gimbal general framework for compatibility
 - Add Common Gamepad support
+- Add head gimbal rotation test case
+- Add head gimbal enable parameter
 
 ### Fixed
 - Fix robot rotation bug when start policy 
