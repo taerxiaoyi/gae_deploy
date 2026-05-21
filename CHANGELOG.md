@@ -5,6 +5,7 @@
 ### Added
 - Add register_build_option to simplify build option logic
 - Add gimbal general framework for compatibility
+- Add Common Gamepad support
 
 ### Fixed
 - Fix robot rotation bug when start policy 
