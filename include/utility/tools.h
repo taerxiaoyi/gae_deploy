@@ -40,7 +40,7 @@ namespace tools {
 #endif
     Eigen::Vector3f get_gravity_orientation(const Eigen::Vector4f& q);
     Eigen::Vector3f quat_rotate_inverse_on_gravity(const Eigen::Vector4f& q);
-    float getHeadingFromQuat(const Eigen::Vector4f& quat);
+    float getHeadingFromQuat(const Eigen::Vector4f& quat, bool is_warm_up);
     
     Eigen::MatrixXf compute_teleop_observation(const Eigen::MatrixXf& motion_body_pos,  // [T, 90]
                                                const Eigen::VectorXf& damping,          // [T-1]

@@ -115,8 +115,7 @@ namespace tools {
     //     return heading;
     // }
 
-    float getHeadingFromQuat(const Eigen::Vector4f& quat) {
-        static bool initialized = false;
+    float getHeadingFromQuat(const Eigen::Vector4f& quat, bool is_warm_up) {
         static float heading_offset = 0.0f;
 
         Eigen::Vector3f vec(1.0f, 0.0f, 0.0f);
@@ -128,10 +127,7 @@ namespace tools {
 
         float heading = std::atan2(forward.y(), forward.x());
 
-        if (!initialized) {
-            heading_offset = heading;
-            initialized = true;
-        }
+        if (is_warm_up) heading_offset = heading;
 
         float relative_heading = heading - heading_offset;
 

@@ -196,7 +196,7 @@ protected:
     virtual void resolveTaskObservation(const CustomTypes::RobotData& robotData) = 0;
 
     int obDim, acDim, outputAdditionalDim, handsDim;
-    int is_warm_up_ = 0;
+    bool is_warm_up_ = false;
     std::shared_ptr<const BaseRobotConfig> cfg_;
     std::shared_ptr<const BaseTaskCfg> task_cfg_;
 

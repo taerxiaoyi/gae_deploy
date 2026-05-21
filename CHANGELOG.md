@@ -6,11 +6,13 @@
 - Add register_build_option to simplify build option logic
 - Add gimbal general framework for compatibility
 
+### Fixed
+- Fix robot rotation bug when start policy 
+
 ## [1.4.6] - 2026-05-13
 
 ### Added
 - Fully Decoupled the hand control module from the robot backend control logic 
-
 
 ## [1.4.5] - 2026-05-11
 

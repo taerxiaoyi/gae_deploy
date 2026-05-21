@@ -134,7 +134,7 @@ void StableMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_o
     BaseTask::resolveSelfObservation(raw_obs);
 
     // 1. compute heading
-    float heading        = tools::getHeadingFromQuat(raw_obs.root_rot);
+    float heading        = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
     float scaled_heading = heading * stable_mocap_cfg_->self_obs_scale_heading_;
 
     int shift_len = flags_.size() + 1; // N flags + 1 heading

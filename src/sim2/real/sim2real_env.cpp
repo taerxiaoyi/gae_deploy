@@ -175,7 +175,7 @@ bool Sim2RealEnv::defaultPosState() {
 #endif
   ) {
     if(!isRunning()) return false;
-    
+    updateRobotState();
     robot_backend_action_.joint_pos = init_dof_pos;
     robot_backend_action_.joint_vel.setZero();
     robot_backend_action_.kp        = jointPGain;

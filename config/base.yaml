@@ -264,7 +264,7 @@ mocap_ue5_hands_topic: MocapUEHand
 mocap_ue5_head_gimbal_topic: MocapUEHeadGimbal
 mocap_ue5_cmd_topic: UERobotCMD
 robot_ue5_topic: RobotUETopic
-hands_state_topic: HandState
+hands_state_topic: RobotHandState
 hands_cmd_topic: MocapHandsCmd
 
 robot_id: 0

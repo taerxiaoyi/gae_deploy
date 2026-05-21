@@ -79,7 +79,7 @@ void TeleopTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, C
 void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
     // add heading 
-    float heading = tools::getHeadingFromQuat(raw_obs.root_rot);
+    float heading = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
     float scaled_heading = heading * teleop_cfg_->self_obs_scale_heading_;
 
     for (int i = observation.size() - 1; i > 0; --i){

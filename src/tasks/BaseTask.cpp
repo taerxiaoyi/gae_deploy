@@ -45,7 +45,7 @@ void BaseTask::resolveSelfObservation(const CustomTypes::RobotData &raw_obs) {
   observation.segment(3, 3)                  = root_ang_vel_b;
   observation.segment(6, acDim)              = joint_pos(cfg_->env2actor);
   observation.segment(6 + acDim, acDim)      = joint_vel(cfg_->env2actor);
-  if (is_warm_up_ == 1) observation.segment(6 + 2 * acDim, acDim) = (raw_obs.joint_pos - task_cfg_->default_angles)(cfg_->env2actor) / task_cfg_->self_obs_scale.at("action");
+  if (is_warm_up_) observation.segment(6 + 2 * acDim, acDim) = (raw_obs.joint_pos - task_cfg_->default_angles)(cfg_->env2actor) / task_cfg_->self_obs_scale.at("action");
   else observation.segment(6 + 2 * acDim, acDim) = last_action_scaled;
 }
 
@@ -101,9 +101,9 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
 }
 
 CustomTypes::Action BaseTask::getActionWarmUp(const CustomTypes::RobotData &robotData){
-    is_warm_up_ = 1;
+    is_warm_up_ = true;
     CustomTypes::Action robotAction = getAction(robotData);
-    is_warm_up_ = 0;
+    is_warm_up_ = false;
     return robotAction;
 }
 
