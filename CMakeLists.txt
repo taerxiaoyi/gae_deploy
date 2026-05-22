@@ -98,6 +98,7 @@ include_directories(${CMAKE_SOURCE_DIR}/include)
 
 ##################### common libs list #####################
 set(COMMON_LIBS
+    util
     pthread
     robot_shared_eigen
     robot_shared_yaml
