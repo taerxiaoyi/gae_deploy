@@ -4,29 +4,46 @@
 #include "hardware/common_gamepad_wireless_codec.h"
 
 inline void parseCommonGamepad(const uint8_t* buf, size_t len, CommonGamepad& out)
-{
-    common_gamepad_wireless::unpackWirelessRemoteToCommonGamepad(buf, out);
+{   
+    CommonGamepad cg;
+    common_gamepad_wireless::unpackWirelessRemoteToCommonGamepad(buf, cg);
+
     // Axes
-    out.raw_lx = out.lx;
-    out.raw_ly = out.ly;
-    out.raw_rx = out.rx;
-    out.raw_ry = out.ry;
-    out.raw_lt = out.raw_lt;
-    out.raw_rt = out.raw_rt;
+    out.raw_lx = cg.lx;
+    out.raw_ly = cg.ly;
+    out.raw_rx = cg.rx;
+    out.raw_ry = cg.ry;
+    out.lt     = cg.lt;
+    out.rt     = cg.rt;
 
     // Common Buttons
-    out.L1.update(out.L1.pressed);
-    out.R1.update(out.R1.pressed);
-    out.L2.update(out.L2.pressed);
-    out.R2.update(out.R2.pressed);
-    out.select.update(out.select.pressed);
+    out.A.update(cg.A.pressed);
+    out.B.update(cg.B.pressed);
+    out.X.update(cg.X.pressed);
+    out.Y.update(cg.Y.pressed);
+    out.up.update(cg.up.pressed);
+    out.down.update(cg.down.pressed);
+    out.left.update(cg.left.pressed);
+    out.right.update(cg.right.pressed);
+    out.LB.update(cg.LB.pressed);
+    out.RB.update(cg.RB.pressed);
+    out.LT.update(cg.LT.pressed);
+    out.RT.update(cg.RT.pressed);
+    out.start.update(cg.start.pressed);
+    out.back.update(cg.select.pressed);
+
+    out.L1.update(cg.LB.pressed);
+    out.R1.update(cg.RB.pressed);
+    out.L2.update(cg.LT.pressed);
+    out.R2.update(cg.RT.pressed);
+    out.select.update(cg.select.pressed);
 
     // custom
-    out.moveto_default_pos_btn.update( out.start.pressed );  
-    out.start_policy_btn.update( out.A.pressed );  
-    out.hold_position_mode_btn.update( out.X.pressed );  
-    out.emergency_btn.update( out.select.pressed );  
-    out.cmd_reset_btn.update( out.B.pressed );  
-    out.cycle_task_btn.update( out.Y.pressed );  
+    out.moveto_default_pos_btn.update( cg.start.pressed );  
+    out.start_policy_btn.update( cg.A.pressed );  
+    out.hold_position_mode_btn.update( cg.X.pressed );  
+    out.emergency_btn.update( cg.select.pressed );  
+    out.cmd_reset_btn.update( cg.B.pressed );  
+    out.cycle_task_btn.update( cg.Y.pressed );  
 }
 
