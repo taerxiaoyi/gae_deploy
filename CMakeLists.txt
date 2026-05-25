@@ -171,7 +171,7 @@ endif()
 
 if (USE_GLFW)
     add_compile_definitions(USE_GLFW)
-    list(APPEND COMMON_LIBS glfw)
+    list(APPEND COMMON_LIBS robot_shared_glfw)
 endif()
 
 if (USE_MUJOCO)

@@ -32,6 +32,14 @@ if(USE_MUJOCO)
     )
 endif()
 
+if(USE_GLFW)
+    install(DIRECTORY
+        ${CMAKE_SOURCE_DIR}/library/robot_shared/library/glfw/lib/${CURRENT_PLATFORM}/
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        FILES_MATCHING PATTERN "*.so*" PATTERN "*.dylib"
+    )
+endif()
+
 if(USE_CYCLONEDDS)
     install(DIRECTORY
         ${CMAKE_SOURCE_DIR}/library/robot_shared/library/unitree_sdk2/thirdparty/lib/${CMAKE_SYSTEM_PROCESSOR}/
