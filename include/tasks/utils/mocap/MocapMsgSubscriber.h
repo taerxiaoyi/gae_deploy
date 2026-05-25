@@ -24,7 +24,7 @@ public:
     ~MocapMsgSubscriber();
 
     // --- UE body pose subscribe ---
-    WR_GAE_MocapUE_Msg subscribe() const;
+    MocapUE_Msg subscribeMsg() const;
     bool ready() const { return has_msg_.load(std::memory_order_acquire); }
 
     // --- UE hand subscribe ---
@@ -56,7 +56,7 @@ private:
 
     void waitForInit();
 
-    static void onDataAvailable(dds_entity_t reader, void* arg);
+    static void onMsgAvailable(dds_entity_t reader, void* arg);
     static void onHandAvailable(dds_entity_t reader, void* arg);
     static void onCmdAvailable(dds_entity_t reader, void* arg);
     static void onHeadGimbalAvailable(dds_entity_t reader, void* arg);
@@ -69,7 +69,7 @@ private:
     dds_entity_t participant_{0};
     dds_entity_t topic_{0};
     dds_entity_t reader_{0};
-    WR_GAE_MocapUE_Msg last_msg_{};
+    MocapUE_Msg last_msg_{};
     std::atomic<bool> has_msg_{false};
 
     std::mutex init_mutex_;

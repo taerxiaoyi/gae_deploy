@@ -59,9 +59,9 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
     // body pose topic
     if(enable_body_) {   
         error_msg = "predefine:failed_create_dds_topic";
-        topic_    = createTopic(participant_, &WR_GAE_MocapUE_Msg_desc, cfg_->mocap_ue5_topic, error_msg);
+        topic_    = createTopic(participant_, &MocapUE_Msg_desc, cfg_->mocap_ue5_topic, error_msg);
         error_msg = "predefine:failed_create_dds_reader";
-        reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onDataAvailable, error_msg); 
+        reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgAvailable, error_msg); 
     }
 
     // hand topic
@@ -125,11 +125,11 @@ void MocapMsgSubscriber::waitForInit() {
     }
 }
 
-void MocapMsgSubscriber::onDataAvailable(dds_entity_t reader, void* arg)
+void MocapMsgSubscriber::onMsgAvailable(dds_entity_t reader, void* arg)
 {
     auto* self = static_cast<MocapMsgSubscriber*>(arg);
 
-    WR_GAE_MocapUE_Msg sample;
+    MocapUE_Msg sample;
     void* samples[1] = { &sample };
     dds_sample_info_t info;
 
@@ -206,7 +206,7 @@ void MocapMsgSubscriber::onHeadGimbalAvailable(dds_entity_t reader, void* arg)
     }
 }
 
-WR_GAE_MocapUE_Msg MocapMsgSubscriber::subscribe() const
+MocapUE_Msg MocapMsgSubscriber::subscribeMsg() const
 {
     if(ready()){
         return last_msg_;
@@ -250,10 +250,12 @@ MocapMsgSubscriber::~MocapMsgSubscriber() {
     if (reader_ > 0) dds_delete(reader_);
     if (hand_reader_ > 0) dds_delete(hand_reader_);
     if (cmd_reader_ > 0) dds_delete(cmd_reader_);
+    if (head_gimbal_reader_ > 0) dds_delete(cmd_reader_);
 
     if (topic_ > 0) dds_delete(topic_);
     if (hand_topic_ > 0) dds_delete(hand_topic_);
     if (cmd_topic_ > 0) dds_delete(cmd_topic_);
+    if (head_gimbal_topic_ > 0) dds_delete(cmd_topic_);
 
     if (participant_ > 0) dds_delete(participant_);
 }

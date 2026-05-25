@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     MocapMsgSubscriber subscriber(cfg, true, false, false);
 
     while (true) {
-        WR_GAE_MocapUE_Msg msg = subscriber.subscribe();
+        MocapUE_Msg msg = subscriber.subscribeMsg();
 
         std::cout << "======= Mocap Frame Received =======" << std::endl;
         std::cout << "fps: ";

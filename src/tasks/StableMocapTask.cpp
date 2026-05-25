@@ -157,7 +157,7 @@ void StableMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_o
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93 + raw_obs.root_rot.size());
 
     // 2. Receive mocap message from subscriber
-    auto msg = mocap_receiver_->subscribe();
+    auto msg = mocap_receiver_->subscribeMsg();
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);

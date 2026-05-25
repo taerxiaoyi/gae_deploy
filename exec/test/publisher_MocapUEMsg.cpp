@@ -147,11 +147,11 @@ int main(int argc, char** argv) {
     }
 
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-    custom::ChannelPublisher<WR_GAE_MocapUE_Msg> pub(dds_topic, &WR_GAE_MocapUE_Msg_desc);
+    custom::ChannelPublisher<MocapUE_Msg> pub(dds_topic, &MocapUE_Msg_desc);
     pub.InitChannel();
 
     // construct msg
-    WR_GAE_MocapUE_Msg msg = {0};
+    MocapUE_Msg msg = {0};
     msg.fps = 120.0f;
     // UE default stand pose 
     if(cfg->robot_name == "unitree_g1"){

@@ -166,7 +166,7 @@ void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) 
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
 
     // 2. Receive mocap message from subscriber
-    auto msg = mocap_receiver_->subscribe();
+    auto msg = mocap_receiver_->subscribeMsg();
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
@@ -238,7 +238,7 @@ void MocapTask::resolveTaskObservationV2(const CustomTypes::RobotData& raw_obs) 
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
 
     // 2. Receive mocap message from subscriber
-    auto msg = mocap_receiver_->subscribe();
+    auto msg = mocap_receiver_->subscribeMsg();
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
