@@ -11,7 +11,7 @@ namespace custom = alan::robot::channel;
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 
-void printHeadGimbalData(const MocapUEHeadGimbalData_MocapUEHeadGimbalMsg& msg) {
+void printHeadGimbalData(const MocapUEHeadGimbalData_Msg& msg) {
     FRC_HIGHLIGHT(msg.op_value[0] << ": " << msg.op_value[1] << ": " << msg.op_value[2]);
 }
 
@@ -31,9 +31,9 @@ int main(int argc, char** argv) {
     cfg = tools::loadConfig(config_name);
 
     custom::ChannelFactory::Instance()->Init(cfg->domain_id);
-    custom::ChannelSubscriber<MocapUEHeadGimbalData_MocapUEHeadGimbalMsg> sub(
+    custom::ChannelSubscriber<MocapUEHeadGimbalData_Msg> sub(
         cfg->getHeadGimbalConfig(cfg->head_gimbal_type).head_gimbal_cmd_topic,
-        &MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_desc,
+        &MocapUEHeadGimbalData_Msg_desc,
         printHeadGimbalData
     );
     sub.InitChannel();

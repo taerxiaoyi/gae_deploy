@@ -117,7 +117,7 @@ void BaseEnv::headGimbalControlLoop(){
 
     head_gimbal_mocap_subscriber_ = std::make_unique<MocapMsgSubscriber>(cfg_, false, false, false, true);
     while (isRunning()) {
-        auto msg = head_gimbal_mocap_subscriber_->scribeHeadGimbal();
+        auto msg = head_gimbal_mocap_subscriber_->subscribeHeadGimbal();
         for (int i =0; i < 3; ++i) head_gimbal_backend_raw_cmd_.RPY[i] = msg.op_value[i];
         head_gimbal_backend_->sendGimbalCmd(head_gimbal_backend_raw_cmd_);
         headGimbalControlTimer.wait();

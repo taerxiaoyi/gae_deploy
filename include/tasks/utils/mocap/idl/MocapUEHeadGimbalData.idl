@@ -1,5 +1,5 @@
 module MocapUEHeadGimbalData{
-	struct MocapUEHeadGimbalMsg{
+	struct Msg{
 		int16 op_value[3];      // // 0-滚转，1-俯仰，2-航向
 	};
 };

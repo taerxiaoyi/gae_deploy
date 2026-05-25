@@ -5,15 +5,9 @@
 #include "utility/logger.h"
 #include "utility/cxxopts.hpp"
 #include "config/BaseRobotConfig.h"
-#include "tasks/utils/mocap/MocapUEHeadGimbalData.h"
-#include "custom/robot/channel/channel_subscriber.hpp"
-namespace custom = alan::robot::channel;
+#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
-
-void printHeadGimbalData(const MocapUEHeadGimbalData_MocapUEHeadGimbalMsg& msg) {
-    FRC_HIGHLIGHT(msg.op_value[0] << ": " << msg.op_value[1] << ": " << msg.op_value[2]);
-}
 
 int main(int argc, char** argv) {
     cxxopts::Options options("subscriber_MocapUEHeadGimbalMsg", "Subscribe MocapUEHeadGimbal Data");
@@ -30,16 +24,16 @@ int main(int argc, char** argv) {
     std::string config_name = result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);
 
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-    custom::ChannelSubscriber<MocapUEHeadGimbalData_MocapUEHeadGimbalMsg> sub(
-        cfg->mocap_ue5_head_gimbal_topic,
-        &MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_desc,
-        printHeadGimbalData
-    );
-    sub.InitChannel();
+    MocapMsgSubscriber subscriber(cfg, false, false, false, true);
 
     while (true) {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
+        MocapUEHeadGimbalData_Msg msg = subscriber.subscribeHeadGimbal();
+
+        std::cout << "======= Mocap Head Gimbal Received =======" << std::endl;
+        std::cout << "Mocap Head Gimbal Value: [";
+        for (int i = 0; i < 3; ++i) std::cout << msg.op_value[i] << (i < 2 ? ", " : "]\n");
+
+        dds_sleepfor(DDS_MSECS(20)); 
     }
 }
 

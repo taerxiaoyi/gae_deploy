@@ -53,9 +53,9 @@ int main(int argc, char** argv) {
 
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
 
-    custom::ChannelPublisher<MocapUEHeadGimbalData_MocapUEHeadGimbalMsg> pub(
+    custom::ChannelPublisher<MocapUEHeadGimbalData_Msg> pub(
         dds_topic,
-        &MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_desc
+        &MocapUEHeadGimbalData_Msg_desc
     );
     pub.InitChannel();
 
@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
     const float op_upper_limits[3] = { 5000.0f,   4000.0f,  15500.0f};
     const float op_lower_limits[3] = {-5000.0f, -13500.0f, -15500.0f};
 
-    MocapUEHeadGimbalData_MocapUEHeadGimbalMsg msg = {0};
+    MocapUEHeadGimbalData_Msg msg = {0};
 
     FRC_INFO("[Main] Starting dynamic head gimbal publisher...");
     FRC_INFO("[Main] Topic: " << dds_topic);

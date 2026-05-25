@@ -28,11 +28,11 @@ int main(int argc, char** argv) {
     cfg = tools::loadConfig(config_name);
 
     custom::ChannelFactory::Instance()->Init(cfg->domain_id);
-    custom::ChannelPublisher<MocapUEHeadGimbalData_MocapUEHeadGimbalMsg> pub(cfg->getHeadGimbalConfig(cfg->head_gimbal_type).head_gimbal_cmd_topic, &MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_desc);
+    custom::ChannelPublisher<MocapUEHeadGimbalData_Msg> pub(cfg->getHeadGimbalConfig(cfg->head_gimbal_type).head_gimbal_cmd_topic, &MocapUEHeadGimbalData_Msg_desc);
     pub.InitChannel();
 
     // construct msg
-    MocapUEHeadGimbalData_MocapUEHeadGimbalMsg msg = {0};
+    MocapUEHeadGimbalData_Msg msg = {0};
     msg.op_value[0] = 400;
     msg.op_value[1] = 1120;
     msg.op_value[2] = 2000;

@@ -36,7 +36,7 @@ public:
     bool cmdReady() const { return has_cmd_msg_.load(std::memory_order_acquire); }
 
     // --- UE Head Gimbal subscribe ---
-    MocapUEHeadGimbalData_MocapUEHeadGimbalMsg scribeHeadGimbal() const;
+    MocapUEHeadGimbalData_Msg subscribeHeadGimbal() const;
     bool headGimbalReady() const { return has_head_gimbal_msg_.load(std::memory_order_acquire); }
 
     // freeze
@@ -96,7 +96,7 @@ private:
     // head_gimbal
     dds_entity_t head_gimbal_topic_{0};
     dds_entity_t head_gimbal_reader_{0};
-    MocapUEHeadGimbalData_MocapUEHeadGimbalMsg last_head_gimbal_msg_{};
+    MocapUEHeadGimbalData_Msg last_head_gimbal_msg_{};
     std::atomic<bool> has_head_gimbal_msg_{false};
 
     // if static mode

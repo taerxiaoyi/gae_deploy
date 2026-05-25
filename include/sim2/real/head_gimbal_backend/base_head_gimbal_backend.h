@@ -15,8 +15,8 @@ public:
     virtual void sendGimbalCmd(const CustomTypes::HeadGimbalBackendRawCmd& raw_gimbal_cmd) = 0;
 
 private:
-    void MocapUEHeadGimbalCommandHandler(const MocapUEHeadGimbalData_MocapUEHeadGimbalMsg& msg);
-    std::unique_ptr<custom::ChannelSubscriber<MocapUEHeadGimbalData_MocapUEHeadGimbalMsg>> head_gimbal_mocap_cmd_subscriber_; 
+    void MocapUEHeadGimbalCommandHandler(const MocapUEHeadGimbalData_Msg& msg);
+    std::unique_ptr<custom::ChannelSubscriber<MocapUEHeadGimbalData_Msg>> head_gimbal_mocap_cmd_subscriber_; 
 
 protected:
     std::shared_ptr<const BaseRobotConfig> cfg_;

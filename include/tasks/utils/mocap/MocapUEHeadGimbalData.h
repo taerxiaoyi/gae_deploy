@@ -15,18 +15,18 @@
 extern "C" {
 #endif
 
-typedef struct MocapUEHeadGimbalData_MocapUEHeadGimbalMsg
+typedef struct MocapUEHeadGimbalData_Msg
 {
   int16_t op_value[3];
-} MocapUEHeadGimbalData_MocapUEHeadGimbalMsg;
+} MocapUEHeadGimbalData_Msg;
 
-extern const dds_topic_descriptor_t MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_desc;
+extern const dds_topic_descriptor_t MocapUEHeadGimbalData_Msg_desc;
 
-#define MocapUEHeadGimbalData_MocapUEHeadGimbalMsg__alloc() \
-((MocapUEHeadGimbalData_MocapUEHeadGimbalMsg*) dds_alloc (sizeof (MocapUEHeadGimbalData_MocapUEHeadGimbalMsg)));
+#define MocapUEHeadGimbalData_Msg__alloc() \
+((MocapUEHeadGimbalData_Msg*) dds_alloc (sizeof (MocapUEHeadGimbalData_Msg)));
 
-#define MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_free(d,o) \
-dds_sample_free ((d), &MocapUEHeadGimbalData_MocapUEHeadGimbalMsg_desc, (o))
+#define MocapUEHeadGimbalData_Msg_free(d,o) \
+dds_sample_free ((d), &MocapUEHeadGimbalData_Msg_desc, (o))
 
 #ifdef __cplusplus
 }
