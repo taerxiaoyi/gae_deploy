@@ -33,8 +33,8 @@ dds_entity_t MocapMsgSubscriber::createReader(dds_entity_t participant, dds_enti
     dds_delete_listener(listener);
 
     if (reader < 0) {
-        FRC_ERROR("[MocapMsgSubscriber.Const] " << error_msg);
-        throw std::runtime_error("[MocapMsgSubscriber.Const] Failed to create DDS reader");
+        FRC_ERROR("[MocapMsgSubscriber.createReader] " << error_msg);
+        throw std::runtime_error("[MocapMsgSubscriber.createReader] Failed to create DDS reader");
     }
 
     return reader;
@@ -94,15 +94,15 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
 
 void MocapMsgSubscriber::waitForInit() {
     // Init wait
-    if (enable_body_) FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_publisher");
+    if (enable_body_) FRC_INFO("[MocapMsgSubscriber.waitForInit] predefine:waiting_mocap_publisher");
     const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
-    if (enable_hand_ && hand_cfg.hands_num > 0) FRC_INFO("[MocapMsgSubscriber.Const] predefine:waiting_mocap_hands_publisher");
+    if (enable_hand_ && hand_cfg.hands_num > 0) FRC_INFO("[MocapMsgSubscriber.waitForInit] predefine:waiting_mocap_hands_publisher");
 
     if (enable_body_) {
 #ifdef USE_WEBCTRL
         if(cfg_->enable_webctrl){
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
-            if (first_msg_received_ == false) FRC_ERROR("[MocapMsgSubscriber.Const] predefine:failed_find_mocap_data");
+            if (first_msg_received_ == false) FRC_ERROR("[MocapMsgSubscriber.waitForInit] predefine:failed_find_mocap_data");
         }
 #endif
         std::unique_lock<std::mutex> lk(init_mutex_);
@@ -116,10 +116,10 @@ void MocapMsgSubscriber::waitForInit() {
 
         // hand id and dof check
         if (last_hand_msg_.handid != hand_cfg.hand_id || last_hand_msg_.dof != hand_cfg.hands_num) {
-            DBG_INFO("[MocapMsgSubscriber.Const] hand info mismatch: Expected hand id "
+            DBG_INFO("[MocapMsgSubscriber.waitForInit] hand info mismatch: Expected hand id "
               << hand_cfg.hand_id << " but received " << last_hand_msg_.handid
               << ", Expected hand dof " << hand_cfg.hands_num << " but received " << last_hand_msg_.dof);
-            FRC_ERROR("[MocapMsgSubscriber.Const] predefine:hand_info_mismatch");
+            FRC_ERROR("[MocapMsgSubscriber.waitForInit] predefine:hand_info_mismatch");
             std::exit(EXIT_FAILURE);
         }
     }
@@ -142,7 +142,7 @@ void MocapMsgSubscriber::onMsgAvailable(dds_entity_t reader, void* arg)
             std::lock_guard<std::mutex> lk(self->init_mutex_);
             self->first_msg_received_ = true;
             self->init_cv_.notify_all();
-            FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] predefine:first_mocap_data_received");
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.onMsgAvailable] predefine:first_mocap_data_received");
         }
     }
 }
@@ -165,7 +165,7 @@ void MocapMsgSubscriber::onHandAvailable(dds_entity_t reader, void* arg)
             std::lock_guard<std::mutex> lk(self->hand_init_mutex_);
             self->first_hand_received_ = true;
             self->hand_init_cv_.notify_all();
-            FRC_HIGHLIGHT("[MocapMsgSubscriber.Const] predefine:first_mocap_hands_data_received");
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.onHandAvailable] predefine:first_mocap_hands_data_received");
         }
     }
 }
@@ -211,7 +211,7 @@ MocapUE_Msg MocapMsgSubscriber::subscribeMsg() const
     if(ready()){
         return last_msg_;
     } else {
-        FRC_CRITICAL("[MocapMsgSubscriber.subscribe] predefine:no_mocap_data_available");
+        FRC_CRITICAL("[MocapMsgSubscriber.subscribeMsg] predefine:no_mocap_data_available");
         std::exit(EXIT_FAILURE);
     }
 }
