@@ -157,6 +157,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     unitree_lowstate_topic          = root_["unitree_lowstate_topic"].as<std::string>();
     mujoco_lowcmd_topic             = withPrefix("mujoco_lowcmd_topic");
     mujoco_lowstate_topic           = withPrefix("mujoco_lowstate_topic");
+    bridge_lowcmd_topic             = withPrefix("bridge_lowcmd_topic");
+    bridge_lowstate_topic           = withPrefix("bridge_lowstate_topic");
     mocap_ue5_topic                 = withPrefix("mocap_ue5_topic");
     mocap_ue5_cmd_topic             = withPrefix("mocap_ue5_cmd_topic");
     robot_ue5_topic                 = withPrefix("robot_ue5_topic");

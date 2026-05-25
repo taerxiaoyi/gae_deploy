@@ -193,14 +193,7 @@ int main(int argc, char** argv) {
 
     try {
         auto config = tools::loadConfig(opts.config_name);
-        // change topic name according to topic name type
-        if (opts.topic_name == "rt") {
-            config->lowcmd_topic   = config->unitree_lowcmd_topic;
-            config->lowstate_topic = config->unitree_lowstate_topic;
-        } else {
-            config->lowcmd_topic   = config->mujoco_lowcmd_topic;
-            config->lowstate_topic = config->mujoco_lowstate_topic;
-        }
+        tools::changeLowLevelTopicByTopicType(config, opts.topic_name);
         if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
     
         MinimalMujocoViewer viewer(config, opts.headless, opts.net);

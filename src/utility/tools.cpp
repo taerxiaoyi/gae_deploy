@@ -272,7 +272,7 @@ namespace tools {
         options.add_options("common")
             ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
             ("hands_type", "Hands type: box | dex3 | wuji | inspire_dfx | brainco_revo2", cxxopts::value<std::string>()->default_value("box"))
-            ("topic_name", "Topic prefix: mujoco | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+            ("topic_name", "Topic prefix: mujoco | bridge | rt", cxxopts::value<std::string>()->default_value("mujoco"))
             ("l,lang", "Language Support: en | zh", cxxopts::value<std::string>()->default_value("en"))
             ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
             ("hands_order_reversed", "Hand order reversed (default hands order first left and then right)", cxxopts::value<bool>()->default_value("false"))
@@ -319,5 +319,23 @@ namespace tools {
         config->hands_state_topic     = config->hands_state_web_topic;
         config->hands_cmd_topic       = config->hands_cmd_web_topic;
         config->robot_ue5_topic       = config->robot_ue5_web_topic;
+    }
+
+    void changeLowLevelTopicByTopicType(const std::shared_ptr<BaseRobotConfig>& config, const std::string& topic_name) {
+        if (!config) {
+            throw std::runtime_error("[changeLowLevelTopicByTopicType] config is nullptr");
+        }
+
+        // change topic name according to topic name type
+        if (topic_name == "rt") {
+            config->lowcmd_topic   = config->unitree_lowcmd_topic;
+            config->lowstate_topic = config->unitree_lowstate_topic;
+        } else if (topic_name == "bridge") {
+            config->lowcmd_topic   = config->bridge_lowcmd_topic;
+            config->lowstate_topic = config->bridge_lowstate_topic;
+        } else {
+            config->lowcmd_topic   = config->mujoco_lowcmd_topic;
+            config->lowstate_topic = config->mujoco_lowstate_topic;
+        }
     }
 }

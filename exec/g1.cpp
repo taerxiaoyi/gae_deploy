@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
     if (opts.inference_engine_type == "libtorch") if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
     if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "inspire_dfx", "brainco_revo2"})) return -1;
-    if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "rt"})) return -1;
+    if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "bridge", "rt"})) return -1;
     if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return -1;
 
     // set language
@@ -232,15 +232,7 @@ int main(int argc, char** argv) {
 
   try {
     config = tools::loadConfig(opts.config_name);
-    // change topic name according to topic name type
-    if (opts.topic_name == "rt") {
-      config->lowcmd_topic   = config->unitree_lowcmd_topic;
-      config->lowstate_topic = config->unitree_lowstate_topic;
-    } else {
-      config->lowcmd_topic   = config->mujoco_lowcmd_topic;
-      config->lowstate_topic = config->mujoco_lowstate_topic;
-    }
-    
+    tools::changeLowLevelTopicByTopicType(config, opts.topic_name);
     if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
     if (opts.enable_log) config->enable_log = opts.enable_log;
     if (!opts.log_name.empty()) config->log_name = opts.log_name;
