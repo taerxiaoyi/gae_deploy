@@ -9,7 +9,7 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
      robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
 {
     hands_backend_       = HandsBackendRegistry::instance().create(cfg);
-    head_gimbal_backend_ = HeadGimbalBackendRegistry::instance().create(cfg);
+    if(cfg->enable_head_gimbal_control) head_gimbal_backend_ = HeadGimbalBackendRegistry::instance().create(cfg);
 }
 
 void BaseEnv::initWorld() {
