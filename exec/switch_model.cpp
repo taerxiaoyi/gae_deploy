@@ -34,6 +34,15 @@
 namespace custom = alan::robot::channel;
 namespace fs = std::filesystem;
 
+struct ModelTmp {
+    std::int32_t id;
+    std::string publish_name;
+    std::string config_name;
+    std::string version;
+    std::string description;
+};
+std::vector<ModelTmp> models;
+
 cxxopts::ParseResult g_result;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<LogGAE> logGAE = nullptr;
@@ -52,16 +61,6 @@ bool isRunning = false;
 pid_t model_pid = -1;
 int pty_master_fd = -1;
 int pty_slave_fd  = -1;
-
-struct ModelTmp {
-    std::int32_t id;
-    std::string name;
-    std::string publish_name;
-    std::string document_name;
-    std::string version;
-    std::string description;
-};
-std::vector<ModelTmp> models;
 
 // Execute command and return output
 std::string exec_cmd(const std::string &cmd) {
@@ -312,8 +311,17 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     }
     std::string cyclone_file = cyclone_path.string();
 
-    // ======== 从命令行参数读取 ========
+    // 给config_name赋值
     std::string config_name = name;
+    for (const auto& model : models) {
+        std::cout << "model.publish_name: " << model.publish_name << ", config_name: " << model.config_name << std::endl;
+        if (model.publish_name == name) {
+            config_name = model.config_name;
+            break;
+        }
+    }
+
+    // ======== 从命令行参数读取 ========
     std::string mode        = g_result["mode"].as<std::string>();
     std::string device      = g_result["device"].as<std::string>();
     std::string net_iface   = g_result["net"].as<std::string>();
@@ -473,7 +481,7 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
             ModelTmp tmp;
             tmp.id = id_counter++;
             tmp.publish_name = yaml["publish_name"] ? yaml["publish_name"].as<std::string>() : "";
-            tmp.document_name = entry.path().stem().string();
+            tmp.config_name = entry.path().stem().string();
             tmp.version = yaml["publish_version"] ? yaml["publish_version"].as<std::string>() : "";
             tmp.description = yaml["publish_description"] ? yaml["publish_description"].as<std::string>() : "";
 
@@ -483,6 +491,16 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
             std::cerr << "Failed to load YAML: " << path << ", error: " << e.what() << std::endl;
         }
     }
+
+    // // 打印models
+    // std::cout << "Loaded models:" << std::endl;
+    // for (const auto& model : models) {
+    //     std::cout << "id: " << model.id
+    //               << ", publish_name: " << model.publish_name
+    //               << ", config_name: " << model.config_name
+    //               << ", version: " << model.version
+    //               << ", description: " << model.description << std::endl;
+    // }
 
     // 4. 分配 DDS 消息
     uint32_t model_count = models.size();

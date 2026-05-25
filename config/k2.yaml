@@ -42,7 +42,7 @@ env_joint_names: [
     'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
 ]
 
-root_height: 1.2
+root_height: 1.0
 body_parts_dof:
     left_leg_dof: 6
     right_leg_dof: 6
