@@ -68,12 +68,12 @@ public:
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
     std::string bridge_lowcmd_topic, bridge_lowstate_topic;
-    std::string mocap_ue5_topic, mocap_ue5_cmd_topic, robot_ue5_topic, mujoco_keypoints_topic;
+    std::string mocap_ue5_topic, mocap_ue5_response_topic, mocap_ue5_cmd_topic, robot_ue5_topic, mujoco_keypoints_topic;
     std::string mocap_ue5_hands_topic, hands_state_topic, hands_cmd_topic;
     std::string mocap_ue5_head_gimbal_topic;
     
     // webctrl related
-    std::string mocap_ue5_web_topic, web_cmds_topic, web_cmds_response_topic;
+    std::string mocap_ue5_web_topic, mocap_ue5_web_response_topic, web_cmds_topic, web_cmds_response_topic;
     std::string mocap_ue5_hands_web_topic, hands_state_web_topic, hands_cmd_web_topic;
     std::string spec_cmds_topic, spec_cmds_response_topic;
     std::string model_switch_topic, model_switch_response_topic;

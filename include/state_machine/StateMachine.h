@@ -41,7 +41,8 @@ public:
     std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return robot_status_buffer_;}
     std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return joint_cmd_buffer_;}
     const Eigen::VectorXf& getTaskVisualization();
-
+    MocapUE_Msg getTaskMocapMsg();
+    
     // log related
     void startLog();
     void writeLogLine();

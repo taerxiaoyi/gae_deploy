@@ -96,11 +96,11 @@ void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTy
 
 void StableMocapTask::resolveMocaUECMD() {
     static bool last_pressed = false;
-    auto msg = mocap_receiver_->subscribeCmd();
+    auto cmdMsg = mocap_receiver_->subscribeCmd();
     int idx = cfg_->robot_id - 1;
     if (idx < 0) return;
 
-    int key = msg.xkey[idx]; 
+    int key = cmdMsg.xkey[idx]; 
     bool pressed = (key != 0);
 
     if (pressed && !last_pressed) {
@@ -158,7 +158,8 @@ void StableMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_o
 
     // 2. Receive mocap message from subscriber
     auto msg = mocap_receiver_->subscribeMsg();
-
+    last_mocap_msg = msg;
+    
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
 

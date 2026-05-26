@@ -264,6 +264,7 @@ print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
 mocap_ue5_topic: MocapUE5G115Topic
+mocap_ue5_response_topic: MocapUE5G115TopicResponse
 mocap_ue5_hands_topic: MocapUEHand
 mocap_ue5_head_gimbal_topic: MocapUEHeadGimbal
 mocap_ue5_cmd_topic: UERobotCMD
@@ -288,6 +289,7 @@ enable_zero_torque_state: true
 
 # web ctrl (client) 
 mocap_ue5_web_topic: WR/MocapUE
+mocap_ue5_web_response_topic: WR/MocapUEResponse
 mocap_ue5_hands_web_topic: WR/MocapUEHand
 robot_ue5_web_topic: WR/RobotUE
 hands_state_web_topic: WR/HandState

@@ -18,6 +18,7 @@ BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, c
 void BaseRobotBackend::initChannel() {
   DBG_INFO("[BaseRobotBackend.initChannel] net_interface: " << net_interface_);
   initKeypointsPublisher();
+  initMocapUsedMsgPublisher();
 }
 
 void BaseRobotBackend::waitForLowState() {
@@ -60,11 +61,21 @@ void BaseRobotBackend::initKeypointsPublisher() {
   keypoints_publisher_->InitChannel();
 }
 
+void BaseRobotBackend::initMocapUsedMsgPublisher() {
+  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+  mocap_used_msg_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUE_Msg>>(cfg_->mocap_ue5_response_topic, &MocapUE_Msg_desc);
+  mocap_used_msg_publisher_->InitChannel();
+}
+
 void BaseRobotBackend::publishKeypoints(const Eigen::VectorXf& keypoints) {
   if (!keypoints_publisher_) return;
   if (keypoints.size() != 90) return;
   Eigen::Map<Eigen::VectorXf>(keypoints_msg_.keypoints, 90) = keypoints;
   keypoints_publisher_->Write(keypoints_msg_);
+}
+
+void BaseRobotBackend::publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg) {
+  mocap_used_msg_publisher_->Write(mocpaue_msg);
 }
 
 bool BaseRobotBackend::getRawState(CustomTypes::RobotBackendRawState& out){

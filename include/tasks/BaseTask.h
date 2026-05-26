@@ -6,14 +6,13 @@
 #include <string>
 #include <fstream>
 #include <Eigen/Core>
-#include <Eigen/Dense>
 #include <unordered_map>
 #include "types/cpp_types.h"
-#include "utility/logger.h"
 #include "utility/tools.h"
 #include "hardware/listener.h"
 #include "types/CustomTypes.h"
 #include "config/BaseRobotConfig.h" 
+#include "tasks/utils/mocap/MocapUEMsg.h"
 #include "inference_engine/BasePolicyInferenceEngine.h"
 #include "inference_engine/PolicyInferenceEngineFactory.h"
 #ifdef USE_WEBCTRL
@@ -190,6 +189,7 @@ public:
     virtual void reset(bool mocap_quat_init = false);
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);
+    virtual MocapUE_Msg getMocapUEMsg() const;
     
 protected:
     virtual void resolveSelfObservation(const CustomTypes::RobotData& robotData);
@@ -203,9 +203,11 @@ protected:
     Eigen::VectorXf observation;
     Eigen::VectorXf action, actionPrev;
     std::shared_ptr<BasePolicyInferenceEngine> engine_;
-
+    
+    // mocap related
     Eigen::VectorXf visualization_;
     bool mocap_quat_init_ = false;
+    MocapUE_Msg last_mocap_msg;
 };
 
 

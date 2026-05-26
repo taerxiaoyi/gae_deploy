@@ -313,12 +313,13 @@ namespace tools {
     }
     
     void changeToWebCtrlModeTopic(std::shared_ptr<BaseRobotConfig> config) {
-        config->enable_webctrl        = true;
-        config->mocap_ue5_topic       = config->mocap_ue5_web_topic;
-        config->mocap_ue5_hands_topic = config->mocap_ue5_hands_web_topic;
-        config->hands_state_topic     = config->hands_state_web_topic;
-        config->hands_cmd_topic       = config->hands_cmd_web_topic;
-        config->robot_ue5_topic       = config->robot_ue5_web_topic;
+        config->enable_webctrl           = true;
+        config->mocap_ue5_topic          = config->mocap_ue5_web_topic;
+        config->mocap_ue5_response_topic = config->mocap_ue5_web_response_topic;
+        config->mocap_ue5_hands_topic    = config->mocap_ue5_hands_web_topic;
+        config->hands_state_topic        = config->hands_state_web_topic;
+        config->hands_cmd_topic          = config->hands_cmd_web_topic;
+        config->robot_ue5_topic          = config->robot_ue5_web_topic;
     }
 
     void changeLowLevelTopicByTopicType(const std::shared_ptr<BaseRobotConfig>& config, const std::string& topic_name) {

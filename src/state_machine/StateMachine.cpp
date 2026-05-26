@@ -350,6 +350,11 @@ const Eigen::VectorXf& StateMachine::getTaskVisualization() {
   return tasks_[current_task_]->getVisualization();
 }
 
+MocapUE_Msg StateMachine::getTaskMocapMsg() {
+  std::lock_guard<std::mutex> lock(task_lock_);
+  return tasks_[current_task_]->getMocapUEMsg();
+}
+
 StateMachine::~StateMachine() {
   if(log_running_){
     log_running_ = false;

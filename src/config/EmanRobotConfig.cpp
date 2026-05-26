@@ -162,6 +162,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     bridge_lowcmd_topic             = withPrefix("bridge_lowcmd_topic");
     bridge_lowstate_topic           = withPrefix("bridge_lowstate_topic");
     mocap_ue5_topic                 = withPrefix("mocap_ue5_topic");
+    mocap_ue5_response_topic        = withPrefix("mocap_ue5_response_topic");
     mocap_ue5_cmd_topic             = withPrefix("mocap_ue5_cmd_topic");
     robot_ue5_topic                 = withPrefix("robot_ue5_topic");
     mujoco_keypoints_topic          = withPrefix("mujoco_keypoints_topic");
@@ -172,6 +173,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
 
     // webctrl related
     mocap_ue5_web_topic             = withPrefix("mocap_ue5_web_topic");
+    mocap_ue5_web_response_topic    = withPrefix("mocap_ue5_web_response_topic");
     mocap_ue5_hands_web_topic       = withPrefix("mocap_ue5_hands_web_topic");
     hands_state_web_topic           = withPrefix("hands_state_web_topic");
     hands_cmd_web_topic             = withPrefix("hands_cmd_web_topic");
