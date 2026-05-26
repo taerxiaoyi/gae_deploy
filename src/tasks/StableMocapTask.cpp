@@ -67,17 +67,20 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
 
     // 5. initialize flags vector 
-    flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
+    if(cfg_->enable_webctrl == false) flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
+    else flags_ = Eigen::VectorXf::Ones(stable_mocap_cfg_->num_flags);
 }
 
 void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
-    if (key == 't') {
-        if (flags_.isZero(1e-6)) {
-            flags_.setOnes();
-            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
-        } else {
-            flags_.setZero();
-            FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
+    if(cfg_->enable_webctrl == false){
+        if (key == 't') {
+            if (flags_.isZero(1e-6)) {
+                flags_.setOnes();
+                FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_release");
+            } else {
+                flags_.setZero();
+                FRC_INFO("[StableMocapTask.resolveKeyboardInput] predefine:gamepad_x_press");
+            }
         }
     }
 }
@@ -85,46 +88,51 @@ void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &rob
 void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
     if(gamepad.hold_position_mode_btn.on_press){
         FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_press");
-        flags_.setZero();
+        if(cfg_->enable_webctrl == false) flags_.setZero();
     }
 
     if(gamepad.hold_position_mode_btn.on_release){
         FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
-        flags_.setOnes();
+        if(cfg_->enable_webctrl == false) flags_.setOnes(); 
     }
 }
 
 void StableMocapTask::resolveMocaUECMD() {
-    static bool last_pressed = false;
-    auto cmdMsg = mocap_receiver_->subscribeCmd();
-    int idx = cfg_->robot_id - 1;
-    if (idx < 0) return;
+    if(cfg_->enable_webctrl == false){
+        static bool last_pressed = false;
+        auto cmdMsg = mocap_receiver_->subscribeCmd();
+        int idx = cfg_->robot_id - 1;
+        if (idx < 0) return;
 
-    int key = cmdMsg.xkey[idx]; 
-    bool pressed = (key != 0);
+        int key = cmdMsg.xkey[idx]; 
+        bool pressed = (key != 0);
 
-    if (pressed && !last_pressed) {
-        FRC_HIGHLIGHT("[StableMocapTask.resolveMocaUECMD] predefine:gamepad_x_press");
-        flags_.setZero();
+        if (pressed && !last_pressed) {
+            FRC_HIGHLIGHT("[StableMocapTask.resolveMocaUECMD] predefine:gamepad_x_press");
+            flags_.setZero();
+        }
+
+        if (!pressed && last_pressed) {
+            FRC_HIGHLIGHT("[StableMocapTask.resolveMocaUECMD] predefine:gamepad_x_release");
+            flags_.setOnes();
+        }
+
+        last_pressed = pressed;
     }
 
-    if (!pressed && last_pressed) {
-        FRC_HIGHLIGHT("[StableMocapTask.resolveMocaUECMD] predefine:gamepad_x_release");
-        flags_.setOnes();
-    }
-
-    last_pressed = pressed;
 }
 
 #ifdef USE_WEBCTRL
 void StableMocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
-    if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
-        flags_.setZero();
-        FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:hold_position_active");
-    }
-    if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
-        flags_.setOnes();
-        FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:release_position_active");
+    if(cfg_->enable_webctrl == false){
+        if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
+            flags_.setZero();
+            FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:hold_position_active");
+        }
+        if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
+            flags_.setOnes();
+            FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:release_position_active");
+        }
     }
 }
 #endif
