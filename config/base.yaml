@@ -258,6 +258,8 @@ simulation_dt: 0.00125
 control_decimation: 16
 hands_control_hz: 150.0
 head_gimbal_control_hz: 100.0
+body_pose_pub_hz: 30.0
+model_heart_pub_hz: 1.0
 print_interval: 300
 domain_id: 0
 mocap_domain_id: 1

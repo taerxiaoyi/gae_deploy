@@ -119,6 +119,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     control_decimation          = root_["control_decimation"].as<int>();
     hands_control_hz            = root_["hands_control_hz"].as<float>();
     head_gimbal_control_hz      = root_["head_gimbal_control_hz"].as<float>();
+    body_pose_pub_hz            = root_["body_pose_pub_hz"].as<float>();
+    model_heart_pub_hz          = root_["model_heart_pub_hz"].as<float>();
     print_interval              = root_["print_interval"].as<int>();
     policy_dt                   = simulation_dt * control_decimation;
     robot_id                    = root_["robot_id"].as<int>();

@@ -1,6 +1,7 @@
 #include "client/model_heart.h"
 
 ModelHeart::ModelHeart(std::shared_ptr<const BaseRobotConfig> cfg)
+    : fps(cfg->model_heart_pub_hz)
 {
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     model_heart_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelHeart_Msg>>(cfg->model_heart_topic, &WR_GAE_ModelHeart_Msg_desc);
@@ -22,9 +23,7 @@ ModelHeart::~ModelHeart() {
 }
 
 void ModelHeart::publisherLoop() {
-    const int fps = 1;
-    const auto frame_duration = std::chrono::milliseconds(1000 / fps);
-
+    const auto frame_duration = std::chrono::milliseconds(static_cast<int>(1000.0 / fps));
     while (true) {   // 你自己的运行标志
         auto start = std::chrono::steady_clock::now();
 

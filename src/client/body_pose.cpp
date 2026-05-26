@@ -3,6 +3,7 @@
 BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     :cfg_(cfg)
 {
+    target_fps_ = cfg_->body_pose_pub_hz;
     // 1. 加载模型、分配 mjData
     model_ = mj_loadXML(cfg_->getXMLPath("box").c_str(), nullptr, error, 1000);  // 替换成 G1 的 xml 路径
     if (!model_) {
