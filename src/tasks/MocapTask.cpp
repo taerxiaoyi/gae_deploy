@@ -34,9 +34,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     // 2. create mask_ vector
     int n_bodies = static_cast<int>(body_names.size());
     mask_ = Eigen::VectorXf::Zero(n_bodies);
-    for (int i = 0; i < track_keypoints_indices_.size(); ++i) {
-        mask_[track_keypoints_indices_[i]] = 1.0f;
-    }
+    for (int i = 0; i < track_keypoints_indices_.size(); ++i) mask_[track_keypoints_indices_[i]] = 1.0f;
     DBG_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
@@ -68,13 +66,12 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
 
     // 5. initialize flags vector 
-
-    if(cfg_->enable_webctrl == false) flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
-    else flags_ = Eigen::VectorXf::Ones(mocap_cfg_->num_flags);
+    flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
+    if(cfg_->enable_webctrl) flags_ = Eigen::VectorXf::Ones(mocap_cfg_->num_flags);
 }
 
 void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
-    if(cfg_->enable_webctrl == false){
+    if(cfg_->enable_webctrl == false && mocap_cfg_->version_ < 3){
         if (key == 't') {
             if (flags_.isZero(1e-6)) {
                 flags_.setOnes();
@@ -85,17 +82,68 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
             }
         }
     }
+
+    if(mocap_cfg_->version_ == 3){
+        if (key == 'u') {
+            int old_lag = lag_value_;
+            lag_value_ = std::clamp(lag_value_ + 1, mocap_cfg_->lag_shift_min_, mocap_cfg_->lag_shift_max_);
+            flags_[0] = static_cast<float>(lag_value_);
+            FRC_HIGHLIGHT("[MocapTask.resolveKeyboardInput] key u, lag: "
+                        << old_lag << " -> " << lag_value_
+                        << ", range: [" << mocap_cfg_->lag_shift_min_
+                        << ", " << mocap_cfg_->lag_shift_max_ << "]"
+                        << ", flags: " << flags_.transpose());
+        }
+
+        if (key == 'd') {
+            int old_lag = lag_value_;
+            lag_value_ = std::clamp(lag_value_ - 1, mocap_cfg_->lag_shift_min_, mocap_cfg_->lag_shift_max_);
+            flags_[0] = static_cast<float>(lag_value_);
+
+            FRC_HIGHLIGHT("[MocapTask.resolveKeyboardInput] key d, lag: "
+                        << old_lag << " -> " << lag_value_
+                        << ", range: [" << mocap_cfg_->lag_shift_min_
+                        << ", " << mocap_cfg_->lag_shift_max_ << "]"
+                        << ", flags: " << flags_.transpose());
+        }
+    }
 }
 
 void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
-    if(gamepad.hold_position_mode_btn.on_press){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_press");
-        if(cfg_->enable_webctrl == false) flags_.setZero();
+    if(cfg_->enable_webctrl == false && mocap_cfg_->version_ < 3) {
+        if(gamepad.hold_position_mode_btn.on_press){
+            FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_press");
+            flags_.setZero();
+        }
+
+        if(gamepad.hold_position_mode_btn.on_release){
+            FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_release");
+            flags_.setOnes(); 
+        }
     }
 
-    if(gamepad.hold_position_mode_btn.on_release){
-        FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_release");
-        if(cfg_->enable_webctrl == false) flags_.setOnes(); 
+    if(mocap_cfg_->version_ == 3){
+        if(gamepad.X.on_press){
+            int old_lag = lag_value_;
+            lag_value_ = std::clamp(lag_value_ + 1, mocap_cfg_->lag_shift_min_, mocap_cfg_->lag_shift_max_);
+            flags_[0] = static_cast<float>(lag_value_);
+            FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] X button, lag: "
+                        << old_lag << " -> " << lag_value_
+                        << ", range: [" << mocap_cfg_->lag_shift_min_
+                        << ", " << mocap_cfg_->lag_shift_max_ << "]"
+                        << ", flags: " << flags_.transpose());
+        }
+
+        if(gamepad.A.on_press){
+            int old_lag = lag_value_;
+            lag_value_ = std::clamp(lag_value_ - 1, mocap_cfg_->lag_shift_min_, mocap_cfg_->lag_shift_max_);
+            flags_[0] = static_cast<float>(lag_value_);
+            FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] A button, lag: "
+                        << old_lag << " -> " << lag_value_
+                        << ", range: [" << mocap_cfg_->lag_shift_min_
+                        << ", " << mocap_cfg_->lag_shift_max_ << "]"
+                        << ", flags: " << flags_.transpose());
+        }
     }
 }
 
@@ -118,7 +166,6 @@ void MocapTask::resolveMocaUECMD() {
             FRC_HIGHLIGHT("[MocapTask.resolveMocaUECMD] predefine:gamepad_x_release");
             flags_.setOnes();
         }
-
         last_pressed = pressed;
     }
 }
@@ -161,7 +208,7 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
    if(mocap_cfg_->version_ == 1){
         resolveTaskObservationV1(raw_obs);
-    } else if(mocap_cfg_->version_ == 2){
+    } else if(mocap_cfg_->version_ == 2 || mocap_cfg_->version_ == 3){
         resolveTaskObservationV2(raw_obs);
     } else {
         FRC_ERROR("[MocapTask.resolveTaskObservation] Unsupported MocapTask version: " << mocap_cfg_->version_);
@@ -285,19 +332,6 @@ void MocapTask::resolveTaskObservationV2(const CustomTypes::RobotData& raw_obs) 
 
 CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData){
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
-    // if(handsDim > 0) getHandsAction(robotAction);
-    return robotAction;
-}
-
-CustomTypes::Action MocapTask::getHandsAction(CustomTypes::Action& robotAction) {
-    auto msg = mocap_receiver_->subscribeHand();
-    robotAction.handskP = mocap_cfg_->hands_kP_;
-    robotAction.handskD = mocap_cfg_->hands_kD_;
-    robotAction.handsVelocity.setZero();
-    robotAction.handsTorque.setZero();
-    robotAction.handsPosition.setZero();  
-    if (msg.enable) for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.joints[i];
-
     return robotAction;
 }
 

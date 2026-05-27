@@ -33,9 +33,7 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     // 2. create mask_ vector
     int n_bodies = static_cast<int>(body_names.size());
     mask_ = Eigen::VectorXf::Zero(n_bodies);
-    for (int i = 0; i < track_keypoints_indices_.size(); ++i) {
-        mask_[track_keypoints_indices_[i]] = 1.0f;
-    }
+    for (int i = 0; i < track_keypoints_indices_.size(); ++i) mask_[track_keypoints_indices_[i]] = 1.0f;
     DBG_INFO("[StableMocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
@@ -67,8 +65,8 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
 
     // 5. initialize flags vector 
-    if(cfg_->enable_webctrl == false) flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
-    else flags_ = Eigen::VectorXf::Ones(stable_mocap_cfg_->num_flags);
+    flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
+    if(cfg_->enable_webctrl) flags_ = Eigen::VectorXf::Ones(stable_mocap_cfg_->num_flags);
 }
 
 void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -86,14 +84,16 @@ void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &rob
 }
 
 void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
-    if(gamepad.hold_position_mode_btn.on_press){
-        FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_press");
-        if(cfg_->enable_webctrl == false) flags_.setZero();
-    }
+    if(cfg_->enable_webctrl == false) {
+        if(gamepad.hold_position_mode_btn.on_press){
+            FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_press");
+            flags_.setZero();
+        }
 
-    if(gamepad.hold_position_mode_btn.on_release){
-        FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
-        if(cfg_->enable_webctrl == false) flags_.setOnes(); 
+        if(gamepad.hold_position_mode_btn.on_release){
+            FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
+            flags_.setOnes(); 
+        }
     }
 }
 
@@ -116,7 +116,6 @@ void StableMocapTask::resolveMocaUECMD() {
             FRC_HIGHLIGHT("[StableMocapTask.resolveMocaUECMD] predefine:gamepad_x_release");
             flags_.setOnes();
         }
-
         last_pressed = pressed;
     }
 
@@ -226,19 +225,6 @@ void StableMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_o
 
 CustomTypes::Action StableMocapTask::getAction(const CustomTypes::RobotData &robotData){
     CustomTypes::Action robotAction = BaseTask::getAction(robotData);
-    // getHandsAction(robotAction);
-    return robotAction;
-}
-
-CustomTypes::Action StableMocapTask::getHandsAction(CustomTypes::Action& robotAction) {
-    auto msg = mocap_receiver_->subscribeHand();
-    robotAction.handskP = stable_mocap_cfg_->hands_kP_;
-    robotAction.handskD = stable_mocap_cfg_->hands_kD_;
-    robotAction.handsVelocity.setZero();
-    robotAction.handsTorque.setZero();
-    robotAction.handsPosition.setZero();  
-    if (msg.enable) for (int i = 0; i < handsDim; ++i) robotAction.handsPosition[i] = msg.joints[i];
-
     return robotAction;
 }
 

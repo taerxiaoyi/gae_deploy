@@ -40,7 +40,6 @@ public:
         int self_obs_dim = j["self_obs"]["shape"][1];
         int task_obs_T   = j["task_obs"]["shape"][0];
         int task_obs_dim = j["task_obs"]["shape"][1];
-        int mask_shape   = j["mask"]["shape"][0];
 
         // --- fixed params ---
         int root_rot  = 0;
@@ -58,15 +57,25 @@ public:
         }
 
         // --- calc ---
-        if(version_ == 1){
+        if(version_ == 1) {
+            int mask_shape = j["mask"]["shape"][0];
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + rootankle + mask_shape;
             num_hidden_ = 21 + 25 * keypoints + 25 * rootwrist + 25 * rootankle +
                         (self_obs_T - 1) * self_obs_dim +
                         (task_obs_T - 1) * task_obs_dim;
-        } else if(version_ == 2){
+        } else if (version_ == 2) {
             keypoints   = 11 * 7;
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
             num_hidden_ = 21 + 25 * keypoints +
+                          self_obs_T * self_obs_dim +
+                          task_obs_T * task_obs_dim;
+        } else if (version_ == 3) {
+            lag_shift_min_ = j["lags"]["shift_range"][0].get<int>();
+            lag_shift_max_ = j["lags"]["shift_range"][1].get<int>();
+
+            keypoints   = 11 * 7;
+            num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
+            num_hidden_ = 25 * keypoints +
                           self_obs_T * self_obs_dim +
                           task_obs_T * task_obs_dim;
         } else {
@@ -80,6 +89,8 @@ public:
     int num_flags               = 1;
     float self_obs_scale_heading_;
     int version_                = 1;    
+    int lag_shift_min_          = 0;
+    int lag_shift_max_          = 0;
                                               
 private:
     std::string json_path_;
@@ -103,13 +114,13 @@ public:
     void resolveTaskObservationV1(const CustomTypes::RobotData& robotData);
     void resolveTaskObservationV2(const CustomTypes::RobotData& robotData);
     void reset(bool mocap_quat_init = true) override;
-    CustomTypes::Action getHandsAction(CustomTypes::Action& robotAction);
     void resolveMocaUECMD();
 
 private:
     const MocapTaskCfg* mocap_cfg_ = nullptr;
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_, flags_;
+    int lag_value_ = 0; // related to version 3
 
     std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;

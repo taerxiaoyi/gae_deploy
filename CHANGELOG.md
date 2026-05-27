@@ -8,6 +8,7 @@
 - Add Common Gamepad support
 - Add head gimbal rotation test case
 - Add head gimbal enable parameter
+- Add Mocap Task V3 parse logic
 
 ### Fixed
 - Fix robot rotation bug when start policy 
