@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.4.7)
+project(policy_deploy VERSION 1.4.8)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -212,6 +212,7 @@ if (USE_LOWSTATETEST)
 endif()
 
 if (USE_GIMBALTEST)
+    add_policy_exec(gimbal_manipulation exec/gimbal/)
     add_policy_exec(publisher_MocapUEHeadGimbalMsg exec/test/gimbal/)
     add_policy_exec(subscriber_MocapUEHeadGimbalMsg exec/test/gimbal/)
     add_policy_exec(publisher_GimbalControl exec/test/gimbal/)

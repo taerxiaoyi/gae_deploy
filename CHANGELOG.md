@@ -1,5 +1,11 @@
 # Change log
 
+## [1.4.8] - 2026-05-29
+
+### Added
+- Extract common workflow logic
+- Add gimbal manipulation test case
+
 ## [1.4.7] - 2026-05-20
 
 ### Added
