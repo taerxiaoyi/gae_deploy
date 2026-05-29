@@ -1,10 +1,11 @@
 // utility/tools.h
 #pragma once
+
 #include <cmath>
 #include <memory>
-#include <Eigen/Dense>
-#include <filesystem>
 #include <stdexcept>
+#include <filesystem>
+#include <Eigen/Dense>
 #ifdef USE_TORCH
 #include <torch/torch.h>
 #endif
@@ -14,20 +15,22 @@
 #ifdef USE_MUJOCO
 #include <mujoco/mujoco.h>
 #endif
+#include "utility/cli.h"
 #include "utility/logger.h"
 #include "utility/cxxopts.hpp"
 #include "config/EmanRobotConfig.h"
+#include "utility/program_options.h"
 #include "config/UnitreeRobotConfig.h"
 #include "utility/project_path_resolver.h"
 
 namespace tools {
     std::shared_ptr<BaseRobotConfig> loadConfig(const std::string& config_name);
     Eigen::VectorXf pd_control(const Eigen::VectorXf& target_q,
-                                  const Eigen::VectorXf& q,
-                                  const Eigen::VectorXf& kp,
-                                  const Eigen::VectorXf& target_dq,
-                                  const Eigen::VectorXf& dq,
-                                  const Eigen::VectorXf& kd);
+                               const Eigen::VectorXf& q,
+                               const Eigen::VectorXf& kp,
+                               const Eigen::VectorXf& target_dq,
+                               const Eigen::VectorXf& dq,
+                               const Eigen::VectorXf& kd);
 #ifdef USE_MUJOCO
     void checkMujucoVersion();
 #endif
@@ -64,6 +67,10 @@ namespace tools {
     std::string createLogFolder(const std::string& parent_folder = std::string("log"), const std::string& log_name = std::string());
     void changeToWebCtrlModeTopic(std::shared_ptr<BaseRobotConfig> config);
     void changeLowLevelTopicByTopicType(const std::shared_ptr<BaseRobotConfig>& config, const std::string& topic_name);
+    void adjustConfigByOpts(const std::shared_ptr<BaseRobotConfig>& config, ProgramOptions& opts);
+    std::string getExecFileName(char** argv);
+    void setLogLanguage(std::string language = "en");
+    bool getCommonOpts(ProgramOptions& opts, const cxxopts::ParseResult& result);
 }
 
 

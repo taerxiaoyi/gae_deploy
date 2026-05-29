@@ -2,12 +2,13 @@
 #include <thread>
 #include "utility/tools.h"
 #include "utility/cxxopts.hpp"
+#include "utility/program_options.h"
 #include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "custom/robot/channel/channel_publisher.hpp"
 namespace custom = alan::robot::channel;
 
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 
 // G1
 float g1_xyz_data[45] = {
@@ -121,53 +122,40 @@ float k2_wxyz_data[60] = {
 };
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("publisher_MocapUEMsg", "publish simulated UE pose");
+    ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
+
+    cxxopts::Options options(exec_name, "publish simulated UE pose");
     tools::addCommonRobotOptions(options);
-    options.add_options("program")
-      ("topic", "dds topic : ue or web", cxxopts::value<std::string>()->default_value("ue"));
-    
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
-    if (!result.count("config")) {
-        FRC_INFO("[Main] \n" << options.help());
-        return 0;
-    }
-    std::string config_name = result["config"].as<std::string>();
-    std::string topic       = result["topic"].as<std::string>();
+    if(!tools::getCommonOpts(opts, result)) return -1;
     
-    cfg = tools::loadConfig(config_name);
-    std::string dds_topic;
-    if (topic == "ue") dds_topic = cfg->mocap_ue5_topic;
-#ifdef USE_WEBCTRL
-    else if (topic == "web") dds_topic = cfg->mocap_ue5_web_topic;
-#endif
-    else {
-        FRC_ERROR("[Main] Invalid topic type: " << topic << "\n");
-        return -1;
-    }
-
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-    custom::ChannelPublisher<MocapUE_Msg> pub(dds_topic, &MocapUE_Msg_desc);
+    config = tools::loadConfig(opts.config_name);
+    tools::adjustConfigByOpts(config, opts);
+    
+    custom::ChannelFactory::Instance()->Init(config->mocap_domain_id);
+    custom::ChannelPublisher<MocapUE_Msg> pub(config->mocap_ue5_topic, &MocapUE_Msg_desc);
     pub.InitChannel();
 
     // construct msg
     MocapUE_Msg msg = {0};
     msg.fps = 120.0f;
     // UE default stand pose 
-    if(cfg->robot_name == "unitree_g1"){
+    if(config->robot_name == "unitree_g1"){
 	    FRC_HIGHLIGHT("[Main] Use G1 pose");
         memcpy(msg.xyz, g1_xyz_data, sizeof(g1_xyz_data));
         memcpy(msg.wxyz, g1_wxyz_data, sizeof(g1_wxyz_data));
-    } else if (cfg->robot_name == "wlrobot_o1"){
+    } else if (config->robot_name == "wlrobot_o1"){
         FRC_HIGHLIGHT("[Main] Use O1 pose");
 	    memcpy(msg.xyz, o1_xyz_data, sizeof(o1_xyz_data));
         memcpy(msg.wxyz, o1_wxyz_data, sizeof(o1_wxyz_data));
-    } else if (cfg->robot_name == "kepler_k2"){
+    } else if (config->robot_name == "kepler_k2"){
         FRC_HIGHLIGHT("[Main] Use K2 pose");
 	    memcpy(msg.xyz, k2_xyz_data, sizeof(k2_xyz_data));
         memcpy(msg.wxyz, k2_wxyz_data, sizeof(k2_wxyz_data));
     } else {
-    	FRC_ERROR("[ERROR] Unknown robot: " << cfg->robot_name);
+    	FRC_ERROR("[ERROR] Unknown robot: " << config->robot_name);
     	return -1;   
     }
     
@@ -179,7 +167,7 @@ int main(int argc, char** argv) {
     while (true)
     {   
         msg.timestamp = frame;
-        if(frame % 100 == 0) FRC_INFO("[Main] Sending " << topic << " Mocap frame " << frame);
+        if(frame % 100 == 0) FRC_INFO("[Main] Sending " << config->mocap_ue5_topic << " Mocap frame " << frame);
         pub.Write(msg);
         frame++;
         std::this_thread::sleep_for(std::chrono::milliseconds(10));

@@ -9,30 +9,30 @@
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
 
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 
 void printHeadGimbalData(const MocapUEHeadGimbalData_Msg& msg) {
     FRC_HIGHLIGHT(msg.op_value[0] << ": " << msg.op_value[1] << ": " << msg.op_value[2]);
 }
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("subscriber_GimbalControl", "Subscribe GimbalControl Data");
+    ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
+    cxxopts::Options options(exec_name, "Subscribe GimbalControl Data");
     tools::addCommonRobotOptions(options);
 
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
-    if (!result.count("config")) {
-        FRC_INFO("[Main] \n" << options.help());
-        return 0;
-    }
-    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(result["lang"].as<std::string>()));
+    if(!tools::getCommonOpts(opts, result)) return -1;
     
-    std::string config_name = result["config"].as<std::string>();
-    cfg = tools::loadConfig(config_name);
+    config = tools::loadConfig(opts.config_name);
+    tools::adjustConfigByOpts(config, opts);
 
-    custom::ChannelFactory::Instance()->Init(cfg->domain_id);
+    auto head_gimbal_config = config->getHeadGimbalConfig(config->head_gimbal_type);
+    
+    custom::ChannelFactory::Instance()->Init(config->domain_id);
     custom::ChannelSubscriber<MocapUEHeadGimbalData_Msg> sub(
-        cfg->getHeadGimbalConfig(cfg->head_gimbal_type).head_gimbal_cmd_topic,
+        head_gimbal_config.head_gimbal_cmd_topic,
         &MocapUEHeadGimbalData_Msg_desc,
         printHeadGimbalData
     );

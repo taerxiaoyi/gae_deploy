@@ -11,7 +11,7 @@
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
 
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 CommonGamepad gamepad_;
 
 void printCommonPad(const RobotToUEData_Msg& msg) {
@@ -51,23 +51,21 @@ void printCommonPad(const RobotToUEData_Msg& msg) {
 }
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("subscriber_class", "Subscribe Mocap Data");
+    ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
+    cxxopts::Options options(exec_name, "Subscribe RobotToUE Data");
     tools::addCommonRobotOptions(options);
 
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
-    if (!result.count("config")) {
-        FRC_INFO("[Main] \n" << options.help());
-        return 0;
-    }
-    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(result["lang"].as<std::string>()));
+    if(!tools::getCommonOpts(opts, result)) return -1;
     
-    std::string config_name = result["config"].as<std::string>();
-    cfg = tools::loadConfig(config_name);
+    config = tools::loadConfig(opts.config_name);
+    tools::adjustConfigByOpts(config, opts);
 
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+    custom::ChannelFactory::Instance()->Init(config->mocap_domain_id);
     custom::ChannelSubscriber<RobotToUEData_Msg> sub(
-        cfg->robot_ue5_topic,
+        config->robot_ue5_topic,
         &RobotToUEData_Msg_desc,
         printCommonPad
     );

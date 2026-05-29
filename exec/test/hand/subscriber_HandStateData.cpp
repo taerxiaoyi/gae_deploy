@@ -1,15 +1,16 @@
 #include <chrono>
 #include <thread>
 #include <iomanip>
-#include "config/BaseRobotConfig.h"
-#include "utility/cxxopts.hpp"
+#include "utility/cli.h"
 #include "utility/tools.h"
 #include "utility/logger.h"
+#include "utility/cxxopts.hpp"
+#include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/MocapUEHandData.h" 
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
 
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 
 void printHandsState(const MocapUEHandData_Msg& msg) {
     FRC_INFO("========== Hand State ==========");
@@ -21,24 +22,21 @@ void printHandsState(const MocapUEHandData_Msg& msg) {
 }
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("subscriber_HandStateData", "Subscribe Hand State");
+    ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
+    cxxopts::Options options(exec_name, "Subscribe Hand State");
     tools::addCommonRobotOptions(options);
 
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
-    if (!result.count("config")) {
-        FRC_INFO("[Main] \n" << options.help());
-        return 0;
-    }
-    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(result["lang"].as<std::string>()));
+    if(!tools::getCommonOpts(opts, result)) return -1;
     
-    std::string config_name = result["config"].as<std::string>();
-    cfg = tools::loadConfig(config_name);
-    cfg->hands_type = result["hands_type"].as<std::string>();
+    config = tools::loadConfig(opts.config_name);
+    tools::adjustConfigByOpts(config, opts);
 
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+    custom::ChannelFactory::Instance()->Init(config->mocap_domain_id);
     custom::ChannelSubscriber<MocapUEHandData_Msg> sub(
-        cfg->hands_state_topic,
+        config->hands_state_topic,
         &MocapUEHandData_Msg_desc,
         printHandsState
     );

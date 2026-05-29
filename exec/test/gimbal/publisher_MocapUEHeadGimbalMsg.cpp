@@ -1,7 +1,6 @@
 #include <chrono>
 #include <thread>
 #include <cmath>
-
 #include "utility/tools.h"
 #include "utility/cxxopts.hpp"
 #include "config/BaseRobotConfig.h"
@@ -10,7 +9,7 @@
 
 namespace custom = alan::robot::channel;
 
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 
 static float makeSinValue(float t, float lower, float upper, float freq_hz, float phase = 0.0f) {
     float center = 0.5f * (upper + lower);
@@ -20,41 +19,21 @@ static float makeSinValue(float t, float lower, float upper, float freq_hz, floa
 }
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("publisher_MocapUEHeadGimbalMsg", "publish simulated UE head gimbal cmd");
+    ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
+    cxxopts::Options options(exec_name, "publish simulated UE head gimbal cmd");
     tools::addCommonRobotOptions(options);
-    options.add_options("program")
-      ("topic", "dds topic : ue or web", cxxopts::value<std::string>()->default_value("ue"));
 
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
-    if (!result.count("config")) {
-        FRC_INFO("[Main] \n" << options.help());
-        return 0;
-    }
+    if(!tools::getCommonOpts(opts, result)) return -1;
+    
+    config = tools::loadConfig(opts.config_name);
+    tools::adjustConfigByOpts(config, opts);
 
-    std::string config_name = result["config"].as<std::string>();
-    std::string topic       = result["topic"].as<std::string>();
-
-    cfg = tools::loadConfig(config_name);
-
-    std::string dds_topic;
-    if (topic == "ue") {
-        dds_topic = cfg->mocap_ue5_head_gimbal_topic;
-    }
-#ifdef USE_WEBCTRL
-    else if (topic == "web") {
-        dds_topic = cfg->mocap_ue5_web_topic;
-    }
-#endif
-    else {
-        FRC_ERROR("[Main] Invalid topic type: " << topic << "\n");
-        return -1;
-    }
-
-    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-
+    custom::ChannelFactory::Instance()->Init(config->mocap_domain_id);
     custom::ChannelPublisher<MocapUEHeadGimbalData_Msg> pub(
-        dds_topic,
+        config->mocap_ue5_head_gimbal_topic,
         &MocapUEHeadGimbalData_Msg_desc
     );
     pub.InitChannel();
@@ -66,7 +45,7 @@ int main(int argc, char** argv) {
     MocapUEHeadGimbalData_Msg msg = {0};
 
     FRC_INFO("[Main] Starting dynamic head gimbal publisher...");
-    FRC_INFO("[Main] Topic: " << dds_topic);
+    FRC_INFO("[Main] Topic: " << config->mocap_ue5_head_gimbal_topic);
 
     int64_t frame = 0;
     auto start_time = std::chrono::steady_clock::now();
@@ -102,7 +81,7 @@ int main(int argc, char** argv) {
 
         if (frame % 100 == 0) {
             FRC_INFO(
-                "[Main] Sending " << topic
+                "[Main] Sending " << config->mocap_ue5_head_gimbal_topic
                 << " frame " << frame
                 << " | roll="  << msg.op_value[0]
                 << " pitch=" << msg.op_value[1]

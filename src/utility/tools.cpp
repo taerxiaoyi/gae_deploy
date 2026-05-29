@@ -272,7 +272,7 @@ namespace tools {
         options.add_options("common")
             ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
             ("hands_type", "Hands type: box | dex3 | wuji | inspire_dfx | brainco_revo2", cxxopts::value<std::string>()->default_value("box"))
-            ("topic_name", "Topic prefix: mujoco | bridge | rt", cxxopts::value<std::string>()->default_value("mujoco"))
+            ("topic_name", "Topic name: mujoco | bridge | rt", cxxopts::value<std::string>()->default_value("mujoco"))
             ("l,lang", "Language Support: en | zh", cxxopts::value<std::string>()->default_value("en"))
             ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
             ("hands_order_reversed", "Hand order reversed (default hands order first left and then right)", cxxopts::value<bool>()->default_value("false"))
@@ -282,18 +282,17 @@ namespace tools {
     }
 
     bool handleCommonCliFlow(const cxxopts::ParseResult& result, cxxopts::Options& options){
-        if (result.count("version") || result.count("v")) {
+        if (result.count("version")) {
             tools::printCurrentVersion();
             return true;
         }
 
-        if (result.count("help")) {
+        if (result.count("help") || !result.count("config")) {
             FRC_INFO("[handleCommonCliFlow] \n" << options.help());
             return true;
         }
-        
+
         tools::printCurrentVersion();
-        
         return false;
     }
 
@@ -338,5 +337,59 @@ namespace tools {
             config->lowcmd_topic   = config->mujoco_lowcmd_topic;
             config->lowstate_topic = config->mujoco_lowstate_topic;
         }
+    }
+
+    void adjustConfigByOpts(const std::shared_ptr<BaseRobotConfig>& config, ProgramOptions& opts) {
+        changeLowLevelTopicByTopicType(config, opts.topic_name);
+        if (opts.enable_webctrl) changeToWebCtrlModeTopic(config); // resolve webctrl topic
+
+        // log related
+        if (!opts.log_name.empty()) config->log_name = opts.log_name;
+        if (opts.enable_log) config->enable_log = opts.enable_log;
+
+        // hands related
+        if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
+        if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
+        config->checkHandTypeValidity(config->hands_type);
+
+        if (opts.no_default_pose) {
+            config->enable_zero_torque_state = false;
+            config->enable_move_to_default_pose = false;
+        }
+
+        // gimbal related
+        if (opts.enable_gimbal) config->enable_head_gimbal_control = opts.enable_gimbal;
+
+        // set language
+        setLogLanguage(opts.lang);
+    }
+
+    std::string getExecFileName(char** argv) {
+        return std::filesystem::path(argv[0]).filename().string();
+    }
+
+    void setLogLanguage(std::string language) {
+        GlobalSettings::setLanguage(GlobalSettings::parseLanguage(language));
+    }
+
+    bool getCommonOpts(ProgramOptions& opts, const cxxopts::ParseResult& result) {
+        opts.config_name          = result["config"].as<std::string>();
+        opts.hands_type           = result["hands_type"].as<std::string>();
+        opts.topic_name           = result["topic_name"].as<std::string>();
+        opts.lang                 = result["lang"].as<std::string>();
+        opts.net                  = result["net"].as<std::string>();
+        opts.hands_order_reversed = result["hands_order_reversed"].as<bool>();
+        opts.enable_webctrl       = result["webctrl"].as<bool>();
+        
+        // lowercase string args
+        cli::to_lower(opts.hands_type);
+        cli::to_lower(opts.topic_name);
+        cli::to_lower(opts.lang);
+
+        if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "inspire_dfx", "brainco_revo2"})) return false;
+        if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "bridge", "rt"})) return false;
+        if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return false;
+        
+        return true;
     }
 }

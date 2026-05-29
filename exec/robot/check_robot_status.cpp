@@ -150,16 +150,8 @@ private:
 };
 
 int main(int argc, char** argv) {
-    std::string exec_name = std::filesystem::path(argv[0]).filename().string();
-  
-    struct ProgramOptions {
-        std::string config_name;
-        std::string net;
-        std::string hands_type;
-        std::string topic_name;
-        bool headless;
-    };
     ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
 
     try {
         cxxopts::Options options(exec_name, "Check robot input and visualize using Mujoco viewer");
@@ -169,23 +161,10 @@ int main(int argc, char** argv) {
             
         auto result = options.parse(argc, argv);
         if(tools::handleCommonCliFlow(result, options)) return 0;
-        
-        if (!result.count("config")) {
-            FRC_INFO("[Main] \n" << options.help());
-            return 0;
-        }
+        if(!tools::getCommonOpts(opts, result)) return -1;
 
         // parse arguments
-        opts.config_name = result["config"].as<std::string>();
         opts.headless = result["headless"].as<bool>();
-        opts.net = result["net"].as<std::string>();
-        opts.hands_type = result["hands_type"].as<std::string>();
-        opts.topic_name = result["topic_name"].as<std::string>();
-
-        // lowercase string args
-        cli::to_lower(opts.hands_type);
-        cli::to_lower(opts.topic_name);
-
     } catch (const std::exception& e) {
         FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());
         return 1;
@@ -193,8 +172,7 @@ int main(int argc, char** argv) {
 
     try {
         auto config = tools::loadConfig(opts.config_name);
-        tools::changeLowLevelTopicByTopicType(config, opts.topic_name);
-        if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
+        tools::adjustConfigByOpts(config, opts);
     
         MinimalMujocoViewer viewer(config, opts.headless, opts.net);
         viewer.launchViewer();

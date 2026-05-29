@@ -1,4 +1,3 @@
-#include <filesystem>
 #include <csignal>
 #include "state_machine/StateMachine.h"
 #include "hardware/listener.h"
@@ -105,32 +104,14 @@ int main(int argc, char** argv) {
   FRC_INFO("[Main] License OK, continue running ...");
 #endif
 
-  std::string exec_name = std::filesystem::path(argv[0]).filename().string();
-  
-  struct ProgramOptions {
-    std::string mode;
-    std::string config_name;
-    std::string net;
-    std::string inference_engine_type;
-    std::string precision;
-    std::string hands_type;
-    std::string device;
-    std::string topic_name;
-    std::string lang;  
-    bool headless;
-    bool enable_log;
-    bool hands_order_reversed;
-    bool enable_gimbal;
-    std::string log_name;
-    bool enable_webctrl;
-    bool no_default_pose;
-  };
-  ProgramOptions opts;
-  
+  // create printing log folder
   std::string log_path = tools::createLogFolder("log");
   GlobalSettings::setLogEnabled(true);
   GlobalSettings::setLogPath(log_path);
   DBG_INFO("Log save to: " << GlobalSettings::getLogPath());
+
+  ProgramOptions opts;
+  std::string exec_name = tools::getExecFileName(argv);
 
   try {
     cxxopts::Options options(exec_name, "Run Mujoco-based simulation or Real for Human Legged Robot.");
@@ -148,39 +129,29 @@ int main(int argc, char** argv) {
       ("gimbal", "Enable head gimbal", cxxopts::value<bool>()->default_value("false"));
 
     auto result = options.parse(argc, argv);
-
     if(tools::handleCommonCliFlow(result, options)) return 0;
-   
-    if (!result.count("mode") || !result.count("config")) {
+    if(!tools::getCommonOpts(opts, result)) return -1;
+    if (!result.count("mode")) {
       FRC_INFO("[Main] \n" << options.help());
       return 0;
     }
     
     // parse arguments
-    opts.mode                   = result["mode"].as<std::string>();
-    opts.config_name            = result["config"].as<std::string>();
-    opts.headless               = result["headless"].as<bool>();
-    opts.net                    = result["net"].as<std::string>();
-    opts.inference_engine_type  = result["engine"].as<std::string>();
-    opts.precision              = result["precision"].as<std::string>();
-    opts.hands_type             = result["hands_type"].as<std::string>();
-    opts.device                 = result["device"].as<std::string>();
-    opts.topic_name             = result["topic_name"].as<std::string>();
-    opts.lang                   = result["lang"].as<std::string>();
-    opts.enable_log             = result["log"].as<bool>();
-    opts.log_name               = result["log_name"].as<std::string>();
-    opts.hands_order_reversed   = result["hands_order_reversed"].as<bool>();
-    opts.no_default_pose        = result["no_default_pose"].as<bool>();
-    opts.enable_webctrl         = result["webctrl"].as<bool>();
-    opts.enable_gimbal          = result["gimbal"].as<bool>();
+    opts.mode                  = result["mode"].as<std::string>();
+    opts.headless              = result["headless"].as<bool>();
+    opts.device                = result["device"].as<std::string>();
+    opts.inference_engine_type = result["engine"].as<std::string>();
+    opts.precision             = result["precision"].as<std::string>();
+    opts.no_default_pose       = result["no_default_pose"].as<bool>();
+    opts.enable_log            = result["log"].as<bool>();
+    opts.log_name              = result["log_name"].as<std::string>();
+    opts.enable_gimbal         = result["gimbal"].as<bool>();
 
     // lowercase string args
     cli::to_lower(opts.mode);
     cli::to_lower(opts.device);
     cli::to_lower(opts.inference_engine_type);
     cli::to_lower(opts.precision);
-    cli::to_lower(opts.hands_type);
-    cli::to_lower(opts.topic_name);
 
     std::vector<std::string> valid_modes;
 #ifdef USE_UNITREE_SDK
@@ -210,12 +181,6 @@ int main(int argc, char** argv) {
 #endif
     if (opts.inference_engine_type == "libtorch") if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
-    if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "inspire_dfx", "brainco_revo2"})) return -1;
-    if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "bridge", "rt"})) return -1;
-    if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return -1;
-
-    // set language
-    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(opts.lang));
 
     // sim2real: net args required
     if (opts.mode == "sim2real" && opts.net.empty()) {
@@ -232,23 +197,9 @@ int main(int argc, char** argv) {
 
   try {
     config = tools::loadConfig(opts.config_name);
-    tools::changeLowLevelTopicByTopicType(config, opts.topic_name);
-    if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
-    if (opts.enable_log) config->enable_log = opts.enable_log;
-    if (!opts.log_name.empty()) config->log_name = opts.log_name;
-    if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
-    if (opts.enable_gimbal) config->enable_head_gimbal_control = opts.enable_gimbal;
-    
-    // resolve webctrl topic
-    if (opts.enable_webctrl) tools::changeToWebCtrlModeTopic(config);
-
-    if (opts.no_default_pose) {
-      config->enable_zero_torque_state = false;
-      config->enable_move_to_default_pose = false;
-    }
-
-    config->checkHandTypeValidity(config->hands_type);
+    tools::adjustConfigByOpts(config, opts);
     if(config->robot_id > 0) FRC_HIGHLIGHT("[Main] Create Robot with id: "<< config->robot_id);
+
     // save log path
     config->log_path = log_path;
     GlobalSettings::setLogEnabled(config->enable_print_log);

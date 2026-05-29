@@ -223,15 +223,10 @@ private:
     const float* Rmax = nullptr;
 };
 
+std::shared_ptr<BaseRobotConfig> config = nullptr;
+
 int main(int argc, char** argv) {
-    std::string exec_name = std::filesystem::path(argv[0]).filename().string();
-  
-    struct ProgramOptions {
-        std::string config_name;
-        std::string hands_type;
-        std::string topic_name;
-        bool hands_order_reversed;
-    };
+    std::string exec_name = tools::getExecFileName(argv);
     ProgramOptions opts;
 
     try {
@@ -239,19 +234,7 @@ int main(int argc, char** argv) {
         tools::addCommonRobotOptions(options);
         auto result = options.parse(argc, argv);
         if(tools::handleCommonCliFlow(result, options)) return 0;
-        if (!result.count("config")) {
-            FRC_INFO("[Main] \n" << options.help());
-            return 0;
-        }
-
-        opts.config_name            = result["config"].as<std::string>();
-        opts.hands_type             = result["hands_type"].as<std::string>();
-        opts.topic_name             = result["topic_name"].as<std::string>();
-        opts.hands_order_reversed   = result["hands_order_reversed"].as<bool>();
-        
-        cli::to_lower(opts.hands_type);
-        cli::to_lower(opts.topic_name);
-        
+        if(!tools::getCommonOpts(opts, result)) return -1;
         if (opts.hands_type == "box") {
             FRC_ERROR("[Main] Not support box hands");
             return -1;
@@ -262,10 +245,8 @@ int main(int argc, char** argv) {
     }
 
     try {
-        auto config = tools::loadConfig(opts.config_name);
-        tools::changeLowLevelTopicByTopicType(config, opts.topic_name);
-        if (!opts.hands_type.empty()) config->hands_type = opts.hands_type;
-        if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
+        config = tools::loadConfig(opts.config_name);
+        tools::adjustConfigByOpts(config, opts);
         
         HandManipulation manipulate(config);
         std::thread inputThread(userInputThread);

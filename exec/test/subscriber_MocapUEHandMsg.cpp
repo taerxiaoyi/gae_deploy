@@ -1,32 +1,37 @@
 #include <chrono>
 #include <thread>
 #include <iomanip>
-#include "tasks/utils/mocap/MocapMsgSubscriber.h"
-#include "config/BaseRobotConfig.h"
-#include "utility/cxxopts.hpp"
+#include "utility/cli.h"
 #include "utility/tools.h"
 #include "utility/logger.h"
+#include "utility/cxxopts.hpp"
+#include "config/BaseRobotConfig.h"
+#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("subscriber_hand_class", "Subscribe Mocap Hands Data");
+    ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
+    cxxopts::Options options(exec_name, "Subscribe Mocap Hands Data");
     tools::addCommonRobotOptions(options);
 
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
-    if (!result.count("config")) {
-        FRC_INFO("[Main] \n" << options.help());
-        return 0;
-    }
-    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(result["lang"].as<std::string>()));
+    if(!tools::getCommonOpts(opts, result)) return -1;
     
-    std::string config_name = result["config"].as<std::string>();
-    cfg = tools::loadConfig(config_name);
-    cfg->hands_type = result["hands_type"].as<std::string>();
+    config = tools::loadConfig(opts.config_name);
+    tools::adjustConfigByOpts(config, opts);
 
-    MocapMsgSubscriber subscriber(cfg, false, true, false);
-    const auto& hand_cfg = cfg->getHandsConfig(cfg->hands_type);
+    FRC_HIGHLIGHT("[Main] Use " << config->hands_type);
+
+    MocapMsgSubscriber subscriber(config, false, true, false);
+    const auto& hand_cfg = config->getHandsConfig(config->hands_type);
+    if(hand_cfg.hands_num <= 0) {
+        FRC_ERROR("[Main] num of hands must larger than 0");
+        std::exit(0);
+    }
+
     while (true) {
         MocapUEHandData_Msg msg = subscriber.subscribeHand();
 

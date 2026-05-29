@@ -1,30 +1,28 @@
 #include <chrono>
 #include <thread>
 #include <iomanip>
-#include "tasks/utils/mocap/MocapMsgSubscriber.h"
-#include "config/BaseRobotConfig.h"
-#include "utility/cxxopts.hpp"
 #include "utility/tools.h"
 #include "utility/logger.h"
+#include "utility/cxxopts.hpp"
+#include "config/BaseRobotConfig.h"
+#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 
-std::shared_ptr<BaseRobotConfig> cfg = nullptr;
+std::shared_ptr<BaseRobotConfig> config = nullptr;
 
 int main(int argc, char** argv) {
-    cxxopts::Options options("subscriber_class", "Subscribe Mocap Data");
+    ProgramOptions opts;
+    std::string exec_name = tools::getExecFileName(argv);
+    cxxopts::Options options(exec_name, "Subscribe Mocap Data");
     tools::addCommonRobotOptions(options);
 
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
-    if (!result.count("config")) {
-        FRC_INFO("[Main] \n" << options.help());
-        return 0;
-    }
-    GlobalSettings::setLanguage(GlobalSettings::parseLanguage(result["lang"].as<std::string>()));
-    
-    std::string config_name = result["config"].as<std::string>();
-    cfg = tools::loadConfig(config_name);
+    if(!tools::getCommonOpts(opts, result)) return -1;
 
-    MocapMsgSubscriber subscriber(cfg, true, false, false);
+    config = tools::loadConfig(opts.config_name);
+    tools::adjustConfigByOpts(config, opts);
+
+    MocapMsgSubscriber subscriber(config, true, false, false);
 
     while (true) {
         MocapUE_Msg msg = subscriber.subscribeMsg();
