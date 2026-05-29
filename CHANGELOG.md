@@ -5,6 +5,7 @@
 ### Added
 - Extract common workflow logic
 - Add gimbal manipulation test case
+- Add robot IMU linear velocity 
 
 ## [1.4.7] - 2026-05-20
 
