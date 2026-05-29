@@ -360,6 +360,11 @@ namespace tools {
         // gimbal related
         if (opts.enable_gimbal) config->enable_head_gimbal_control = opts.enable_gimbal;
 
+        // robot ue control
+        if (opts.enable_robot_ue5_control) {
+            config->enable_robot_ue5_control = opts.enable_robot_ue5_control;
+            DBG_INFO("[adjustConfigByOpts] enable robot ue5 control");
+        }
         // set language
         setLogLanguage(opts.lang);
     }

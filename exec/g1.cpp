@@ -126,7 +126,8 @@ int main(int argc, char** argv) {
       ("no_default_pose", "disable move to default pose", cxxopts::value<bool>()->default_value("false"))
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
       ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""))
-      ("gimbal", "Enable head gimbal", cxxopts::value<bool>()->default_value("false"));
+      ("gimbal", "Enable head gimbal", cxxopts::value<bool>()->default_value("false"))
+      ("robotue", "Enable robot ue control", cxxopts::value<bool>()->default_value("false"));
 
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
@@ -137,15 +138,16 @@ int main(int argc, char** argv) {
     }
     
     // parse arguments
-    opts.mode                  = result["mode"].as<std::string>();
-    opts.headless              = result["headless"].as<bool>();
-    opts.device                = result["device"].as<std::string>();
-    opts.inference_engine_type = result["engine"].as<std::string>();
-    opts.precision             = result["precision"].as<std::string>();
-    opts.no_default_pose       = result["no_default_pose"].as<bool>();
-    opts.enable_log            = result["log"].as<bool>();
-    opts.log_name              = result["log_name"].as<std::string>();
-    opts.enable_gimbal         = result["gimbal"].as<bool>();
+    opts.mode                     = result["mode"].as<std::string>();
+    opts.headless                 = result["headless"].as<bool>();
+    opts.device                   = result["device"].as<std::string>();
+    opts.inference_engine_type    = result["engine"].as<std::string>();
+    opts.precision                = result["precision"].as<std::string>();
+    opts.no_default_pose          = result["no_default_pose"].as<bool>();
+    opts.enable_log               = result["log"].as<bool>();
+    opts.log_name                 = result["log_name"].as<std::string>();
+    opts.enable_gimbal            = result["gimbal"].as<bool>();
+    opts.enable_robot_ue5_control = result["robotue"].as<bool>();
 
     // lowercase string args
     cli::to_lower(opts.mode);
