@@ -26,49 +26,11 @@ public:
 
         while (true) {
             if (robot_backend_->getRawState(robot_backend_raw_state_)) {
-                printRobotStatus();
+                robot_backend_->printRobotStatus();
                 robot_backend_->printJoystickStatus();
             }
             rate.wait();
         }
-    }
-
-
-    void printRobotStatus() {
-        FRC_INFO("========== Robot Status ==========");
-
-        // Tick
-        FRC_INFO("Tick: " << robot_backend_raw_state_.tick);
-
-        // IMU quaternion
-        FRC_INFO("IMU Quaternion: ["
-                << robot_backend_raw_state_.root_quat[0] << ", "
-                << robot_backend_raw_state_.root_quat[1] << ", "
-                << robot_backend_raw_state_.root_quat[2] << ", "
-                << robot_backend_raw_state_.root_quat[3] << "]");
-
-        // IMU gyro
-        FRC_INFO("IMU Gyro: ["
-                << robot_backend_raw_state_.root_ang_vel[0] << ", "
-                << robot_backend_raw_state_.root_ang_vel[1] << ", "
-                << robot_backend_raw_state_.root_ang_vel[2] << "]");
-
-        // Joint pos
-        {
-            std::ostringstream oss;
-            oss << "Joint Pos: ";
-            for (int i = 0; i < jointDim_; ++i) oss << robot_backend_raw_state_.joint_pos[i] << " ";
-            FRC_INFO(oss.str());
-        }
-
-        // Joint vel
-        {
-            std::ostringstream oss;
-            oss << "Joint Vel: ";
-            for (int i = 0; i < jointDim_; ++i) oss << robot_backend_raw_state_.joint_vel[i] << " ";
-            FRC_INFO(oss.str());
-        }
-        FRC_INFO("==================================");
     }
 
 private:

@@ -89,6 +89,7 @@ void StateMachine::startLog(){
   }
   header.insert(header.end(), {
     "cmd_x","cmd_y","cmd_yaw",
+    "base_vx","base_vy","base_vz",
     "base_wx","base_wy","base_wz",
     "q_w", "q_x", "q_y", "q_z"
   });
@@ -143,6 +144,7 @@ void StateMachine::writeLogLine(){
     for(int i=0; i<handsDim_; ++i) row.emplace_back(std::to_string(log_robot_action.handsPosition[i]));
   }
   for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.targetCMD[i]));
+  for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.root_lin_vel[i]));
   for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.root_ang_vel[i]));
   for(int i=0; i<4; ++i) row.emplace_back(std::to_string(log_robot_data.root_rot[i]));
   
@@ -295,7 +297,7 @@ void StateMachine::getRawObs() {
   robot_data_.timestamp             = status.data.timestamp;
   robot_data_.root_xyz              = Eigen::Map<const Eigen::Vector3f>(status.data.position);
   robot_data_.root_rot              = Eigen::Map<const Eigen::Vector4f>(status.data.position + 3);
-  robot_data_.root_vel              = Eigen::Map<const Eigen::Vector3f>(status.data.velocity);
+  robot_data_.root_lin_vel          = Eigen::Map<const Eigen::Vector3f>(status.data.velocity);
   robot_data_.root_ang_vel          = Eigen::Map<const Eigen::Vector3f>(status.data.velocity + 3);
 
   const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);

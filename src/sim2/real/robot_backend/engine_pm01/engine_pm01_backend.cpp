@@ -65,10 +65,14 @@ void EnginePm01Backend::LowStateHgHandler(const void *message) {
                   msg.imu_state().quaternion()[1],
                   msg.imu_state().quaternion()[2],
                   msg.imu_state().quaternion()[3];
+                  
+  raw_state.root_lin_vel << msg.imu_state().accelerometer()[0],
+                  msg.imu_state().accelerometer()[1],
+                  msg.imu_state().accelerometer()[2];
 
   raw_state.root_ang_vel << msg.imu_state().gyroscope()[0],
-                msg.imu_state().gyroscope()[1],
-                msg.imu_state().gyroscope()[2];
+                  msg.imu_state().gyroscope()[1],
+                  msg.imu_state().gyroscope()[2];
                 
   for (int i = 0; i < jointDim_; ++i) {
     raw_state.joint_pos[i] = msg.motor_state()[i].q();

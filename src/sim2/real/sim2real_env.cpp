@@ -26,13 +26,12 @@ void Sim2RealEnv::updateRobotState() {
   if(!robot_backend_->getRawState(robot_backend_raw_state_)) return;
 
   Eigen::Vector3f root_pos = Eigen::Vector3f::Zero();  // currently set 0
-  Eigen::Vector3f root_vel = Eigen::Vector3f::Zero();  // currently set 0
 
   // Insert Root Pose 
   gc_.segment(0, 3) = root_pos;
   gc_.segment(3, 4) = robot_backend_raw_state_.root_quat;
   // Insert Root Velocity 
-  gv_.segment(0, 3) = root_vel;
+  gv_.segment(0, 3) = robot_backend_raw_state_.root_lin_vel;
   gv_.segment(3, 3) = robot_backend_raw_state_.root_ang_vel;
 
   // Hands State (TODO) currently set 0

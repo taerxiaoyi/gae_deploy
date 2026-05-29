@@ -38,6 +38,8 @@ public:
   virtual void initSimulateChannel() {};
   virtual bool getRawAction(CustomTypes::RobotBackendAction& out);
   virtual void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) = 0;
+
+  virtual void printRobotStatus();
   virtual void printJoystickStatus();
   
 protected:

@@ -106,6 +106,50 @@ bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out) {
   return true;
 }
 
+void BaseRobotBackend::printRobotStatus() {
+  FRC_INFO("[BaseRobotBackend.printRobotStatus]========== Robot Status ==========");
+  auto robot_backend_raw_state = raw_state_buffer_.GetCopy();
+
+  // Tick
+  FRC_INFO("Tick: " << robot_backend_raw_state.tick);
+
+  // IMU quaternion
+  FRC_INFO("IMU Quaternion: ["
+        << robot_backend_raw_state.root_quat[0] << ", "
+        << robot_backend_raw_state.root_quat[1] << ", "
+        << robot_backend_raw_state.root_quat[2] << ", "
+        << robot_backend_raw_state.root_quat[3] << "]");
+
+  // IMU accelerometer
+  FRC_INFO("IMU Accelerometer: ["
+        << robot_backend_raw_state.root_lin_vel[0] << ", "
+        << robot_backend_raw_state.root_lin_vel[1] << ", "
+        << robot_backend_raw_state.root_lin_vel[2] << "]");
+
+  // IMU gyro
+  FRC_INFO("IMU Gyro: ["
+        << robot_backend_raw_state.root_ang_vel[0] << ", "
+        << robot_backend_raw_state.root_ang_vel[1] << ", "
+        << robot_backend_raw_state.root_ang_vel[2] << "]");
+
+  // Joint pos
+  {
+    std::ostringstream oss;
+    oss << "Joint Pos: ";
+    for (int i = 0; i < jointDim_; ++i) oss << robot_backend_raw_state.joint_pos[i] << " ";
+    FRC_INFO(oss.str());
+  }
+
+  // Joint vel
+  {
+    std::ostringstream oss;
+    oss << "Joint Vel: ";
+    for (int i = 0; i < jointDim_; ++i) oss << robot_backend_raw_state.joint_vel[i] << " ";
+    FRC_INFO(oss.str());
+  }
+  FRC_INFO("==================================");
+}
+
 void BaseRobotBackend::printJoystickStatus() {
   if (listenerPtr_) listenerPtr_->printGamepadStatus();
 }

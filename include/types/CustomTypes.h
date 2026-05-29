@@ -89,7 +89,7 @@ namespace CustomTypes {
       Eigen::VectorXf joint_pos;
       Eigen::VectorXf hands_joint_pos;
 
-      Eigen::Vector3f root_vel = Eigen::Vector3f::Zero();
+      Eigen::Vector3f root_lin_vel = Eigen::Vector3f::Zero();
       Eigen::Vector3f root_ang_vel = Eigen::Vector3f::Zero();
       Eigen::VectorXf joint_vel;
       Eigen::VectorXf hands_joint_vel;
@@ -121,6 +121,7 @@ namespace CustomTypes {
       Eigen::VectorXf joint_vel;
       Eigen::Vector4f root_quat;
       Eigen::Vector3f root_ang_vel;
+      Eigen::Vector3f root_lin_vel;
       uint64_t tick{0};
 
       RobotBackendRawState(int jointDim = 12) {
@@ -128,6 +129,7 @@ namespace CustomTypes {
         joint_vel       = Eigen::VectorXf::Zero(jointDim);
         root_quat       = Eigen::Vector4f::Zero();
         root_ang_vel    = Eigen::Vector3f::Zero();
+        root_lin_vel    = Eigen::Vector3f::Zero();
         tick            = 0;
       }
     };
