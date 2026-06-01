@@ -171,7 +171,7 @@ void StateMachine::handleKeyboardInput(char c) {
         }
         {
           std::lock_guard<std::mutex> key_lock(key_state_lock_);
-          listenerPtr_->clearKeyboardInput();
+          if(listenerPtr_) listenerPtr_->clearKeyboardInput();
         }
         return;
       }
@@ -194,7 +194,7 @@ void StateMachine::handleKeyboardInput(char c) {
     }
     {
       std::lock_guard<std::mutex> key_lock(key_state_lock_);
-      listenerPtr_->clearKeyboardInput();
+      if(listenerPtr_) listenerPtr_->clearKeyboardInput();
     }
     return;
   }
@@ -208,7 +208,7 @@ void StateMachine::handleKeyboardInput(char c) {
     }
     {
       std::lock_guard<std::mutex> key_lock(key_state_lock_);
-      listenerPtr_->clearKeyboardInput();
+      if(listenerPtr_) listenerPtr_->clearKeyboardInput();
     }
   }
 }

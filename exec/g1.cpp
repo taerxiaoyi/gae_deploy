@@ -1,11 +1,12 @@
 #include <csignal>
-#include "state_machine/StateMachine.h"
+#include "sim2/base_env.h"
 #include "hardware/listener.h"
-#ifdef USE_GLFW
-#include "sim2/simulator/sim2mujoco_env.h"
-#endif
 #ifdef USE_UNITREE_SDK
 #include "sim2/real/sim2real_env.h"
+#endif
+#include "state_machine/StateMachine.h"
+#ifdef USE_GLFW
+#include "sim2/simulator/sim2mujoco_env.h"
 #endif
 #include "utility/cli.h"
 #include "utility/tools.h"
@@ -31,7 +32,6 @@ public:
 #ifdef USE_WEBCTRL
     listener_->setWebCommandCallback(std::bind(&StateMachine::handleWebCommandInput, state_machine_.get(), std::placeholders::_1));
 #endif
-    listener_->start();
 
 #ifdef USE_UNITREE_SDK
     if (mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(net, cfg, state_machine_);
@@ -49,6 +49,8 @@ public:
     hu_env_->setHeadless(headless); 
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
+
+    listener_->start();
   }
 
   bool zero_torque_state(){

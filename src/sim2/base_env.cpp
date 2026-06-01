@@ -45,7 +45,7 @@ void BaseEnv::runControlLoop() {
             run_sum_sq_us += dt * dt;
             ++run_count;
 
-            if (run_count % print_interval == 0) {
+            if (print_interval > 0 && run_count % print_interval == 0) {
                 double avg = run_sum_us / run_count;
                 double stddev = std::sqrt(run_sum_sq_us / run_count - avg * avg);
                 FRC_INFO("[StateMachine.step] predefine:inference_info" << print_interval << " steps AVG: " << avg << " ms | STDDEV: " << stddev << " ms");
@@ -125,7 +125,7 @@ void BaseEnv::headGimbalControlLoop(){
 }
 
 void BaseEnv::stop() { 
-    running_ = false;
+    running_.store(false);
     if (hands_thread_.joinable()) hands_thread_.join();
     if (head_gimbal_thread_.joinable()) head_gimbal_thread_.join();
 }  

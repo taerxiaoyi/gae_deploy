@@ -1,6 +1,7 @@
 // ===== include/state_machine/StateMachine.h =====
 #pragma once
 
+#include <atomic>
 #include <thread>
 #include <chrono>
 #include <vector>
@@ -77,7 +78,7 @@ protected:
     std::thread log_thread_;
     std::mutex log_lock_;
     std::condition_variable log_cv_;
-    uint64_t log_seq_;
+    uint64_t log_seq_{0};
     std::atomic<bool> log_running_{false};
 };
 

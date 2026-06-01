@@ -234,7 +234,7 @@ bool Sim2RealEnv::isRunning() const {
     FRC_ERROR("[Sim2RealEnv.isRunning] predefine:robot_disconnected_lowstate_timeout");
     return false;
   }
-  return running_;
+  return running_.load();
 }
 
 void Sim2RealEnv::applyAction(const jointCMD& cmd) {
@@ -375,4 +375,3 @@ void Sim2RealEnv::moveToZero() {
   }
   FRC_INFO("[Sim2RealEnv.moveToZero] Reached zero position.");
 }
-

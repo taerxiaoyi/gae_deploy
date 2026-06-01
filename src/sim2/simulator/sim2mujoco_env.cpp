@@ -59,7 +59,7 @@ void Sim2MujocoEnv::updateRobotState() {
 }
 
 bool Sim2MujocoEnv::isRunning() const {
-  return running_ && (headless_ || BaseMujoco::isViewerRunning());
+  return running_.load() && (headless_ || BaseMujoco::isViewerRunning());
 }
 
 void Sim2MujocoEnv::applyAction(const jointCMD& cmd) {
@@ -159,4 +159,3 @@ void Sim2MujocoEnv::stop() {
   BaseEnv::stop();
   if (step_thread_.joinable()) step_thread_.join(); 
 }
-
