@@ -83,7 +83,7 @@ void UnitreeG1Backend::LowStateHgHandler(const void *message) {
                   msg.imu_state().quaternion()[2],
                   msg.imu_state().quaternion()[3];
 
-  raw_state.root_lin_vel << msg.imu_state().accelerometer()[0],
+  raw_state.root_lin_acc << msg.imu_state().accelerometer()[0],
                   msg.imu_state().accelerometer()[1],
                   msg.imu_state().accelerometer()[2];
                   
@@ -184,9 +184,9 @@ void UnitreeG1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
   LowState_ dds_low_state{};
   dds_low_state.tick() = raw_state.tick;
 
-  dds_low_state.imu_state().rpy()[0] = raw_state.root_ang_vel[0];
-  dds_low_state.imu_state().rpy()[1] = raw_state.root_ang_vel[1];
-  dds_low_state.imu_state().rpy()[2] = raw_state.root_ang_vel[2];
+  dds_low_state.imu_state().gyroscope()[0] = raw_state.root_ang_vel[0];
+  dds_low_state.imu_state().gyroscope()[1] = raw_state.root_ang_vel[1];
+  dds_low_state.imu_state().gyroscope()[2] = raw_state.root_ang_vel[2];
 
   dds_low_state.imu_state().quaternion()[0] = raw_state.root_quat[0];
   dds_low_state.imu_state().quaternion()[1] = raw_state.root_quat[1];

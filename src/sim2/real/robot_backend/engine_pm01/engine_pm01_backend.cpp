@@ -66,7 +66,7 @@ void EnginePm01Backend::LowStateHgHandler(const void *message) {
                   msg.imu_state().quaternion()[2],
                   msg.imu_state().quaternion()[3];
                   
-  raw_state.root_lin_vel << msg.imu_state().accelerometer()[0],
+  raw_state.root_lin_acc << msg.imu_state().accelerometer()[0],
                   msg.imu_state().accelerometer()[1],
                   msg.imu_state().accelerometer()[2];
 

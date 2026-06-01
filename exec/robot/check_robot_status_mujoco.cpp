@@ -35,11 +35,11 @@ public:
     void computeAndApplyActuation() {
         if(!robot_backend_->getRawState(robot_backend_raw_state_)) return;
 
-        Eigen::Vector3f rootPos = Eigen::Vector3f::Zero();  // currently set 0
-        rootPos[2] = 1.2;
+        Eigen::Vector3f root_pos = Eigen::Vector3f::Zero();  // currently set 0
+        root_pos[2] = 1.2;
 
         // Insert Root Pose 
-        gc_.segment(0, 3) = rootPos;
+        gc_.segment(0, 3) = root_pos;
         gc_.segment(3, 4) = robot_backend_raw_state_.root_quat;
         // Insert Root Velocity 
         gv_.segment(0, 3) = robot_backend_raw_state_.root_lin_vel;

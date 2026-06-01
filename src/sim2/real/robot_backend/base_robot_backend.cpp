@@ -122,9 +122,9 @@ void BaseRobotBackend::printRobotStatus() {
 
   // IMU accelerometer
   FRC_INFO("IMU Accelerometer: ["
-        << robot_backend_raw_state.root_lin_vel[0] << ", "
-        << robot_backend_raw_state.root_lin_vel[1] << ", "
-        << robot_backend_raw_state.root_lin_vel[2] << "]");
+        << robot_backend_raw_state.root_lin_acc[0] << ", "
+        << robot_backend_raw_state.root_lin_acc[1] << ", "
+        << robot_backend_raw_state.root_lin_acc[2] << "]");
 
   // IMU gyro
   FRC_INFO("IMU Gyro: ["

@@ -89,7 +89,7 @@ void StateMachine::startLog(){
   }
   header.insert(header.end(), {
     "cmd_x","cmd_y","cmd_yaw",
-    "base_vx","base_vy","base_vz",
+    "base_accx","base_accy","base_accz",
     "base_wx","base_wy","base_wz",
     "q_w", "q_x", "q_y", "q_z"
   });
@@ -144,7 +144,7 @@ void StateMachine::writeLogLine(){
     for(int i=0; i<handsDim_; ++i) row.emplace_back(std::to_string(log_robot_action.handsPosition[i]));
   }
   for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.targetCMD[i]));
-  for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.root_lin_vel[i]));
+  for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.root_lin_acc[i]));
   for(int i=0; i<3; ++i) row.emplace_back(std::to_string(log_robot_data.root_ang_vel[i]));
   for(int i=0; i<4; ++i) row.emplace_back(std::to_string(log_robot_data.root_rot[i]));
   
@@ -253,7 +253,7 @@ void StateMachine::handleWebCommandInput(const WR_GAE_WebCmds_Msg& web_command) 
 void StateMachine::copyLogData(){
   if(log_running_){
     std::lock_guard<std::mutex> lk(log_lock_);
-    log_robot_data_copy_ = robot_data_;
+    log_robot_data_copy_   = robot_data_;
     log_robot_action_copy_ = robot_action_;
     ++log_seq_;
     log_cv_.notify_one();

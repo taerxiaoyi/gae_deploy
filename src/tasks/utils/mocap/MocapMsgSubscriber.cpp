@@ -250,12 +250,12 @@ MocapMsgSubscriber::~MocapMsgSubscriber() {
     if (reader_ > 0) dds_delete(reader_);
     if (hand_reader_ > 0) dds_delete(hand_reader_);
     if (cmd_reader_ > 0) dds_delete(cmd_reader_);
-    if (head_gimbal_reader_ > 0) dds_delete(cmd_reader_);
+    if (head_gimbal_reader_ > 0) dds_delete(head_gimbal_reader_);
 
     if (topic_ > 0) dds_delete(topic_);
     if (hand_topic_ > 0) dds_delete(hand_topic_);
     if (cmd_topic_ > 0) dds_delete(cmd_topic_);
-    if (head_gimbal_topic_ > 0) dds_delete(cmd_topic_);
+    if (head_gimbal_topic_ > 0) dds_delete(head_gimbal_topic_);
 
     if (participant_ > 0) dds_delete(participant_);
 }
