@@ -460,12 +460,12 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
     if (msg.cmds == WR_GAE_ModelSwitch_KILL_MODEL) StopProcess();
 }
 
-void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
+void ModelListUpdate() {
     const std::string config_dir = getPath("config/");
     std::int32_t id_counter = 0;
     models.clear(); // 每次接收到请求时清空旧数据，重新加载
 
-    // 1. 遍历 config 目录
+    // 遍历 config 目录
     for (const auto& entry : fs::directory_iterator(config_dir)) {
         if (!entry.is_regular_file()) continue;
         const std::string path = entry.path().string();
@@ -474,10 +474,10 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         try {
             YAML::Node yaml = YAML::LoadFile(path);
 
-            // 2. 判断 is_published
+            // 判断 is_published
             if (!yaml["is_published"] || !yaml["is_published"].as<bool>()) continue;
 
-            // 3. 读取字段
+            // 读取字段
             ModelTmp tmp;
             tmp.id = id_counter++;
             tmp.publish_name = yaml["publish_name"] ? yaml["publish_name"].as<std::string>() : "";
@@ -492,6 +492,8 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         }
     }
 
+    FRC_INFO("[switch_model.ModelListUpdate] Model list updated.");
+
     // // 打印models
     // std::cout << "Loaded models:" << std::endl;
     // for (const auto& model : models) {
@@ -501,8 +503,13 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
     //               << ", version: " << model.version
     //               << ", description: " << model.description << std::endl;
     // }
+}
 
-    // 4. 分配 DDS 消息
+void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
+    // 更新模型列表
+    ModelListUpdate();
+
+    // 分配 DDS 消息
     uint32_t model_count = models.size();
 
     WR_GAE_ModelList_Msg *msg = WR_GAE_ModelList_Msg__alloc();
@@ -511,7 +518,7 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
     msg->model._release = true;
     msg->model._buffer = dds_sequence_WR_GAE_ModelList_Model_allocbuf(model_count);
 
-    // 5. 填充数据（id 按顺序）
+    // 填充数据（id 按顺序）
     for (uint32_t i = 0; i < model_count; ++i) {
         msg->model._buffer[i].id = models[i].id;  // 顺序编号
         msg->model._buffer[i].name = strdup(models[i].publish_name.c_str());
@@ -519,7 +526,7 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         msg->model._buffer[i].description = strdup(models[i].description.c_str());
     }
 
-    // // 6. 测试打印
+    // // 测试打印
     // for (uint32_t i = 0; i < msg->model._length; ++i) {
     //     std::cout << "Model id: " << msg->model._buffer[i].id
     //               << ", name: " << msg->model._buffer[i].name
@@ -527,10 +534,11 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
     //               << ", description: " << msg->model._buffer[i].description << std::endl;
     // }
 
-    // 7. 发送
+    // 发送
     model_list_publisher_->Write(*msg);
+    FRC_INFO("[switch_model.ModelListHandler] Model list sent successfully.");
 
-    // 8. 释放
+    // 释放
     sleep(1);
     for (uint32_t i = 0; i < model_count; ++i) {
         free(msg->model._buffer[i].name);
@@ -571,6 +579,8 @@ int main(int argc, char** argv) {
     logGAE->publisher("Program switch_model started.", 1);
     FRC_INFO("[switch_model.main] Program switch_model started ...");
     body_pose_ = std::make_shared<BodyPose>(cfg);
+
+    ModelListUpdate();
 
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     fault_code_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>>(
