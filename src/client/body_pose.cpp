@@ -5,14 +5,6 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
 {
     target_fps_ = cfg_->body_pose_pub_hz;
 
-    // 初始化手部
-    hand_cfg_    = cfg_->getHandsConfig(cfg_->hands_type);
-    handsDim_   = (hand_cfg_.hands_num);
-    left_hand_num_dof_   = hand_cfg_.left_hand_num_dof;
-    right_hand_num_dof_  = hand_cfg_.right_hand_num_dof;
-    raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
-    raw_hands_state_buffer_.SetData(raw_hand_state_);
-
     // 初始化mojoco
     model_ = mj_loadXML(cfg_->getXMLPath("box").c_str(), nullptr, error, 1000);  // 替换成 G1 的 xml 路径
     if (!model_) {
@@ -32,13 +24,12 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
         bodylog_filename_ = "bodylog_data_" + oss.str() + ".log";
     }
 
-    // create publisher
+    // init lowstate
     FRC_INFO("[BodyPose.Const] Waiting for lowstate...");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     bodypose_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>>(cfg->body_pose_topic, &WR_GAE_BodyPose_Msg_desc);
     bodypose_publisher_->InitChannel();
-
-    // create subscriber
+    
     ChannelFactory::Instance()->Init(cfg_->domain_id);
     lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
     lowstate_subscriber_->InitChannel(
@@ -53,27 +44,14 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
         }, 1
     );
 
-    if (hand_cfg_.hands_num > 0) {
-        leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.left_state_topic);
-        leftHandstate_subscriber_->InitChannel(
-            [this](const void *message) {
-            this->leftHandStateHandler(message);
-            }, 1
-        );
-        rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.right_state_topic);
-        rightHandstate_subscriber_->InitChannel(
-            [this](const void *message) {
-            this->rightHandStateHandler(message);
-            }, 1
-        );
-    }
+    initHandState();
 }
 
 BodyPose::~BodyPose() {
     if (is_logfile == true){
         writeJsonToFile(bodylog_filename_);
     }
-    clear();
+    fileClear();
 
     // 1. 停止订阅，防止回调触发已销毁对象
     if (lowstate_subscriber_) {
@@ -93,6 +71,36 @@ BodyPose::~BodyPose() {
     if (model_) {
         mj_deleteModel(model_);
         model_ = nullptr;
+    }
+}
+
+void BodyPose::initHandState() {
+    // 初始化手部
+    FRC_INFO("[BodyPose.initHandState] Hands type :" << cfg_->hands_type);
+    hand_cfg_    = cfg_->getHandsConfig(cfg_->hands_type);
+    handsDim_   = (hand_cfg_.hands_num);
+    left_hand_num_dof_   = hand_cfg_.left_hand_num_dof;
+    right_hand_num_dof_  = hand_cfg_.right_hand_num_dof;
+    raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
+    raw_hands_state_buffer_.SetData(raw_hand_state_);
+
+    if (hand_cfg_.hands_num > 0) {
+        // 重新创建订阅器，确保使用最新的 topic 和回调函数
+        leftHandstate_subscriber_.reset();
+        rightHandstate_subscriber_.reset();
+
+        leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.left_state_topic);
+        leftHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->leftHandStateHandler(message);
+            }, 1
+        );
+        rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.right_state_topic);
+        rightHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->rightHandStateHandler(message);
+            }, 1
+        );
     }
 }
 
@@ -290,7 +298,7 @@ void BodyPose::writeJsonToFile(const std::string& filename) const
     ofs << "}\n";
 }
 
-void BodyPose::clear()
+void BodyPose::fileClear()
 {
     qpos_log_.clear();
     qvel_log_.clear();

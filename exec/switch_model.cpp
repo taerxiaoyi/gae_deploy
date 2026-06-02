@@ -337,6 +337,10 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     else if (hand == WR_GAE_ModelSwitch_DEX3) hands_type = "dex3";
     else if (hand == WR_GAE_ModelSwitch_WUJI) hands_type = "wuji";
 
+    // ======== 更新 BodyPose 中的手部配置 ========
+    cfg->hands_type = hands_type;
+    body_pose_->initHandState();
+
     // ======== 拼接命令 ========
     std::string model_cmd =
         "export CYCLONEDDS_URI=" + cyclone_file + " ; " +

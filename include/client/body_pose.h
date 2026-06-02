@@ -19,20 +19,7 @@ class BodyPose {
  public:
     BodyPose(std::shared_ptr<const BaseRobotConfig> cfg);
     ~BodyPose();
-    void LowStateHgHandler(const void *message);
-    void publisherPose();
-
-    void appendData(
-        const mjtNum* qpos, int nq,
-        const mjtNum* qvel, int nv,
-        const mjtNum* qacc,
-        const mjtNum* xpos, int nbody,
-        const mjtNum* xquat,
-        const std::array<float, 4>& quaternion_);
-
-    void writeJsonToFile(const std::string& filename) const;
-
-    void clear();  // 可选：reset 时清空
+    void initHandState();
 
  private:  
     std::shared_ptr<const BaseRobotConfig> cfg_;
@@ -71,7 +58,19 @@ class BodyPose {
     DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_; 
     std::unique_ptr<ChannelSubscriber<HandState_>> leftHandstate_subscriber_;
     std::unique_ptr<ChannelSubscriber<HandState_>> rightHandstate_subscriber_;
-    
+
+    void appendData(
+        const mjtNum* qpos, int nq,
+        const mjtNum* qvel, int nv,
+        const mjtNum* qacc,
+        const mjtNum* xpos, int nbody,
+        const mjtNum* xquat,
+        const std::array<float, 4>& quaternion_);
+    void writeJsonToFile(const std::string& filename) const;
+    void fileClear();
+
+    void publisherPose();
+    void LowStateHgHandler(const void *message);
     void leftHandStateHandler(const void *message);
     void rightHandStateHandler(const void *message);
 };
