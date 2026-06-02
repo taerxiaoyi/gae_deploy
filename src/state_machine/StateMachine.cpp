@@ -357,6 +357,11 @@ MocapUE_Msg StateMachine::getTaskMocapMsg() {
   return tasks_[current_task_]->getMocapUEMsg();
 }
 
+void StateMachine::changeTaskFlags() {
+  std::lock_guard<std::mutex> lock(task_lock_);
+  tasks_[current_task_]->changeFlags();
+}
+
 StateMachine::~StateMachine() {
   if(log_running_){
     log_running_ = false;

@@ -43,7 +43,8 @@ public:
     std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return joint_cmd_buffer_;}
     const Eigen::VectorXf& getTaskVisualization();
     MocapUE_Msg getTaskMocapMsg();
-    
+    void changeTaskFlags();
+
     // log related
     void startLog();
     void writeLogLine();

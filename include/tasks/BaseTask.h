@@ -190,7 +190,8 @@ public:
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);
     virtual MocapUE_Msg getMocapUEMsg() const;
-    
+    virtual void changeFlags() {};
+
 protected:
     virtual void resolveSelfObservation(const CustomTypes::RobotData& robotData);
     virtual void resolveTaskObservation(const CustomTypes::RobotData& robotData) = 0;

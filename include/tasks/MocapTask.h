@@ -115,6 +115,7 @@ public:
     void resolveTaskObservationV2(const CustomTypes::RobotData& robotData);
     void reset(bool mocap_quat_init = true) override;
     void resolveMocaUECMD();
+    void changeFlags();
 
 private:
     const MocapTaskCfg* mocap_cfg_ = nullptr;

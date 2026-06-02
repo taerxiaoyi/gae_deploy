@@ -67,7 +67,6 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 
     // 5. initialize flags vector 
     flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
-    if(cfg_->enable_webctrl) flags_ = Eigen::VectorXf::Ones(mocap_cfg_->num_flags);
 }
 
 void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -340,3 +339,6 @@ void MocapTask::reset(bool mocap_quat_init) {
     flags_.setZero(); // reset flags
 }
 
+void MocapTask::changeFlags() {
+    flags_.setOnes();
+}

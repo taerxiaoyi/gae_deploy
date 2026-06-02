@@ -193,6 +193,10 @@ bool Sim2RealEnv::defaultPosState() {
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
 #ifdef USE_WEBCTRL
   model_heart_ = std::make_unique<ModelHeart>(cfg_);
+  std::thread([this]() {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    state_machine_->changeTaskFlags();
+  }).detach();
 #endif
   return true;
 }
