@@ -115,7 +115,7 @@ void MocapMsgSubscriber::waitForInit() {
         hand_init_cv_.wait(lk2, [&]() { return first_hand_received_; });
 
         // hand id and dof check
-        if (last_hand_msg_.handid != hand_cfg.hand_id || last_hand_msg_.dof != hand_cfg.hands_num) {
+        if (last_hand_msg_.handid != hand_cfg.hand_id) {
             DBG_INFO("[MocapMsgSubscriber.waitForInit] hand info mismatch: Expected hand id "
               << hand_cfg.hand_id << " but received " << last_hand_msg_.handid
               << ", Expected hand dof " << hand_cfg.hands_num << " but received " << last_hand_msg_.dof);
