@@ -4,7 +4,16 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     :cfg_(cfg)
 {
     target_fps_ = cfg_->body_pose_pub_hz;
-    // 1. 加载模型、分配 mjData
+
+    // 初始化手部
+    hand_cfg_    = cfg_->getHandsConfig(cfg_->hands_type);
+    handsDim_   = (hand_cfg_.hands_num);
+    left_hand_num_dof_   = hand_cfg_.left_hand_num_dof;
+    right_hand_num_dof_  = hand_cfg_.right_hand_num_dof;
+    raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
+    raw_hands_state_buffer_.SetData(raw_hand_state_);
+
+    // 初始化mojoco
     model_ = mj_loadXML(cfg_->getXMLPath("box").c_str(), nullptr, error, 1000);  // 替换成 G1 的 xml 路径
     if (!model_) {
         FRC_ERROR("[BodyPose.Const] predefine:load_xml_model_error" << error << "/n");
@@ -12,6 +21,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     data_ = mj_makeData(model_); 
     last_time_ = std::chrono::steady_clock::now();
 
+    //  初始化打印信息
     is_logfile = false;
     if (is_logfile == true){
         std::time_t t = std::time(nullptr);
@@ -22,6 +32,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
         bodylog_filename_ = "bodylog_data_" + oss.str() + ".log";
     }
 
+    // create publisher
     FRC_INFO("[BodyPose.Const] Waiting for lowstate...");
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
     bodypose_publisher_ = std::make_unique<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>>(cfg->body_pose_topic, &WR_GAE_BodyPose_Msg_desc);
@@ -41,6 +52,21 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
           }
         }, 1
     );
+
+    if (hand_cfg_.hands_num > 0) {
+        leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.left_state_topic);
+        leftHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->leftHandStateHandler(message);
+            }, 1
+        );
+        rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.right_state_topic);
+        rightHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->rightHandStateHandler(message);
+            }, 1
+        );
+    }
 }
 
 BodyPose::~BodyPose() {
@@ -70,6 +96,22 @@ BodyPose::~BodyPose() {
     }
 }
 
+void BodyPose::leftHandStateHandler(const void *message) {
+  const HandState_& msg = *(const HandState_ *)message;
+  for (int i = 0; i < left_hand_num_dof_; ++i) {
+    raw_hand_state_.hand_pos[i] = msg.motor_state()[i].q();
+  }
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
+void BodyPose::rightHandStateHandler(const void *message) {
+  const HandState_& msg = *(const HandState_ *)message;
+  for (int i = 0; i < right_hand_num_dof_; ++i) {
+    raw_hand_state_.hand_pos[i + left_hand_num_dof_] = msg.motor_state()[i].q();
+  }
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
 void BodyPose::LowStateHgHandler(const void *message) {
     const LowState_& msg = *(const LowState_ *)message;
 
@@ -87,7 +129,7 @@ void BodyPose::LowStateHgHandler(const void *message) {
 void BodyPose::publisherPose() {
     LowState_ state = low_state_;
     try{
-        // 2. 设置mjData
+        // 设置mjData
         // 设置机器人的世界坐标
         for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; }
         // 设置 IMU 的四元数 (qpos[3:7])
@@ -110,9 +152,9 @@ void BodyPose::publisherPose() {
         }   
         // FRC_INFO("model_->nbody: " << model_->nbody);  //31
 
-        // 3. 前向运动学
+        // 前向运动学
         // mj_forward(model_, data_);
-        // 4. 正向运动学，专注：仅计算正向运动学
+        // 正向运动学，专注：仅计算正向运动学
         mj_kinematics(model_, data_);
         
         if (is_logfile == true){
@@ -134,12 +176,12 @@ void BodyPose::publisherPose() {
         // std::cout << "robot_id: " << bodypose_msg_.robot_id << std::endl;
         // std::cout << "robot_name: " << cfg_->robot_name << std::endl;
 
-        // 5.输出关节角度q的值
+        // 输出关节角度q的值
         for (int i = 0; i < bodypose_msg_.robot_joint_num; i++) {bodypose_msg_.robot_qpos[i] = state.motor_state()[i].q(); }
         for (int i = 0; i < bodypose_msg_.robot_joint_num * 3; i++) {bodypose_msg_.robot_xpos[i] = (float)data_->xpos[i + 6]; }
         for (int i = 0; i < bodypose_msg_.robot_joint_num * 4; i++) {bodypose_msg_.robot_xquat[i] = (float)data_->xquat[i + 8]; }
 
-        // // 6.输出imu的值
+        // 输出imu的值
         bodypose_msg_.robot_rootquat[0] = state.imu_state().quaternion()[0];
         bodypose_msg_.robot_rootquat[1] = state.imu_state().quaternion()[1];
         bodypose_msg_.robot_rootquat[2] = state.imu_state().quaternion()[2];
@@ -150,7 +192,7 @@ void BodyPose::publisherPose() {
         //             << bodypose_msg_.robot_rootquat[2] << " "
         //             << bodypose_msg_.robot_rootquat[3] << std::endl;
 
-        // // 7. 输出关节坐标xyz的值
+        // // 输出关节坐标xyz的值
         // std::vector<float>  bodypose_;
         // for (int i = 1; i < model_->nbody; i++) {
         //     const char* name = mj_id2name(model_, mjOBJ_BODY, i);
@@ -170,13 +212,11 @@ void BodyPose::publisherPose() {
         // }
 
         // 手部信息
-        bodypose_msg_.hand_id = 0;
-        bodypose_msg_.hand_joint_num = 0;
-        for (int i = 0; i < bodypose_msg_.hand_joint_num; i++) {
-            bodypose_msg_.hand_qpos[i] = 0;
-        }
-        
-        // 7. 发布bodypoints_msg_
+        bodypose_msg_.hand_id = hand_cfg_.hand_id;
+        bodypose_msg_.hand_joint_num = handsDim_;
+        for (int i = 0; i < bodypose_msg_.hand_joint_num; i++) bodypose_msg_.hand_qpos[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
+    
+        // 发布bodypoints_msg_
         bodypose_publisher_->Write(bodypose_msg_);
     }
         catch(const std::exception& e)

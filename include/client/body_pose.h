@@ -9,6 +9,8 @@
 #include "config/BaseRobotConfig.h"
 #include "utility/real/unitree_tools.h"
 #include "client/msg/BodyPoseMsg.h"
+#include "types/CustomTypes.h"
+#include "utility/data_buffer.h"
 
 #include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
 namespace custom = alan::robot::channel;
@@ -60,5 +62,16 @@ class BodyPose {
 
     // LowState variable
     LowState_ low_state_;
-    std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;        // subscriber
+    std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;
+
+    // Hands variable
+    int handsDim_, left_hand_num_dof_, right_hand_num_dof_;
+    HandConfig hand_cfg_;
+    CustomTypes::RobotBackendRawHandState raw_hand_state_;
+    DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_; 
+    std::unique_ptr<ChannelSubscriber<HandState_>> leftHandstate_subscriber_;
+    std::unique_ptr<ChannelSubscriber<HandState_>> rightHandstate_subscriber_;
+    
+    void leftHandStateHandler(const void *message);
+    void rightHandStateHandler(const void *message);
 };

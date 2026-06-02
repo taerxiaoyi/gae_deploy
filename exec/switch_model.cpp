@@ -570,8 +570,11 @@ int main(int argc, char** argv) {
       return 0;
     }
 
+    ProgramOptions opts;
+    if(!tools::getCommonOpts(opts, g_result)) return -1;
     std::string config_name = g_result["config"].as<std::string>();
     cfg = tools::loadConfig(config_name);
+    tools::adjustConfigByOpts(cfg, opts);
 
     if (!update_cyclone_interface()) return -1;
 

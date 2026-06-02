@@ -40,7 +40,10 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    ProgramOptions opts;
+    if(!tools::getCommonOpts(opts, result)) return -1;
     cfg = tools::loadConfig(result["config"].as<std::string>());
+    tools::adjustConfigByOpts(cfg, opts);
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
 
     // ===== 主选择循环 =====
