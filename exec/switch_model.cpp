@@ -332,14 +332,10 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     std::string lang        = g_result["lang"].as<std::string>();
     bool enable_webctrl     = g_result["webctrl"].as<bool>();
 
-    // ========设置手的类型=======
-    if (hand == WR_GAE_ModelSwitch_NOFINGER) hands_type = "box";
-    else if (hand == WR_GAE_ModelSwitch_DEX3) hands_type = "dex3";
-    else if (hand == WR_GAE_ModelSwitch_WUJI) hands_type = "wuji";
-
     // ======== 更新 BodyPose 中的手部配置 ========
     cfg->hands_type = hands_type;
     body_pose_->initHandState();
+    hand == body_pose_->hand_cfg_.hand_id;
 
     // ======== 拼接命令 ========
     std::string model_cmd =
@@ -449,7 +445,7 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
     std::cout << "hand: " << msg.hand << std::endl;
     std::cout << "timestamp: " << msg.timestamp << std::endl;
     std::cout << "===============================================" << std::endl;
-    logGAE->publisher("ModelSwitch signal received. cmds = " + std::to_string(msg.cmds), 1);
+    logGAE->publisher("ModelSwitch signal received. modelid = " + std::to_string(msg.id) + ", modelname = " + msg.name + ", cmds = " + std::to_string(msg.cmds) + ", hand = " + std::to_string(msg.hand) + ", timestamp = " + std::to_string(msg.timestamp), 1);
 
     WR_GAE_ModelSwitch_Msg model_response_msg_;
     model_response_msg_.id   = msg.id;

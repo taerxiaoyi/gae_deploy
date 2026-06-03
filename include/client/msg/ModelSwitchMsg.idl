@@ -10,9 +10,9 @@ module WR_GAE {
             NONE
         };
         enum HAND {
-            NOFINGER, // 无手
-            DEX3,     // 三指
-            WUJI,     // 五指
+            NOFINGER,
+            DEX3,
+            WUJI,
             RESERVE1,
             RESERVE2,
             RESERVE3,

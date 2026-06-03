@@ -20,6 +20,9 @@ class BodyPose {
     BodyPose(std::shared_ptr<const BaseRobotConfig> cfg);
     ~BodyPose();
     void initHandState();
+    
+    // Hands variable
+    HandConfig hand_cfg_;
 
  private:  
     std::shared_ptr<const BaseRobotConfig> cfg_;
@@ -53,7 +56,6 @@ class BodyPose {
 
     // Hands variable
     int handsDim_, left_hand_num_dof_, right_hand_num_dof_;
-    HandConfig hand_cfg_;
     CustomTypes::RobotBackendRawHandState raw_hand_state_;
     DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_; 
     std::unique_ptr<ChannelSubscriber<HandState_>> leftHandstate_subscriber_;
