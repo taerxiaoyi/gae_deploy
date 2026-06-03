@@ -333,9 +333,13 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     bool enable_webctrl     = g_result["webctrl"].as<bool>();
 
     // ======== 更新 BodyPose 中的手部配置 ========
+    if (hand == WR_GAE_ModelSwitch_NOFINGER) hands_type = "box";
+    else if (hand == WR_GAE_ModelSwitch_DEX3) hands_type = "dex3";
+    else if (hand == WR_GAE_ModelSwitch_WUJI) hands_type = "wuji";
+    else if (hand == WR_GAE_ModelSwitch_RESERVE1) hands_type = "inspire_dfx";
+    else if (hand == WR_GAE_ModelSwitch_RESERVE2) hands_type = "brainco_revo2";
     cfg->hands_type = hands_type;
     body_pose_->initHandState();
-    hand == body_pose_->hand_cfg_.hand_id;
 
     // ======== 拼接命令 ========
     std::string model_cmd =
