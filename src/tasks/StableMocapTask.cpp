@@ -83,16 +83,14 @@ void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &rob
 }
 
 void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
-    if(cfg_->enable_webctrl == false) {
-        if(gamepad.hold_position_mode_btn.on_press){
-            FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_press");
-            flags_.setZero();
-        }
+    if(gamepad.hold_position_mode_btn.on_press){
+        FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_press");
+        flags_.setZero();
+    }
 
-        if(gamepad.hold_position_mode_btn.on_release){
-            FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
-            flags_.setOnes(); 
-        }
+    if(gamepad.hold_position_mode_btn.on_release){
+        FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
+        flags_.setOnes(); 
     }
 }
 

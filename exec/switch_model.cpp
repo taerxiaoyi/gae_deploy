@@ -259,7 +259,12 @@ void ProcessLogLine(std::string& line) {
         line.erase(line.find("[60110003]"), 10);
         msg.cmds = WR_GAE_WebCmds_RELEASE_POSITION;
         msg.timestamp = now_ts;
-        web_cmds_response_pub->Write(msg);
+        std::thread([=] {
+            for (int i = 0; i < 10; ++i) {
+                web_cmds_response_pub->Write(msg);
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+        }).detach();
     } else if (line.find("[60110004]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
         line.erase(line.find("[60110004]"), 10);

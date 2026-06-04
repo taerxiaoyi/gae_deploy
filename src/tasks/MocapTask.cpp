@@ -109,7 +109,7 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
 }
 
 void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
-    if(cfg_->enable_webctrl == false && mocap_cfg_->version_ < 3) {
+    if(mocap_cfg_->version_ < 3) {
         if(gamepad.hold_position_mode_btn.on_press){
             FRC_HIGHLIGHT("[MocapTask.resolveGamepadInput] predefine:gamepad_x_press");
             flags_.setZero();
