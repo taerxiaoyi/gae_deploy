@@ -34,6 +34,8 @@
 namespace custom = alan::robot::channel;
 namespace fs = std::filesystem;
 
+std::mutex web_cmds_mutex;
+
 struct ModelTmp {
     std::int32_t id;
     std::string publish_name;
@@ -253,7 +255,13 @@ void ProcessLogLine(std::string& line) {
         line.erase(line.find("[60110002]"), 10);
         msg.cmds = WR_GAE_WebCmds_HOLD_POSITION;
         msg.timestamp = now_ts;
-        web_cmds_response_pub->Write(msg);
+        std::thread([=] {
+            for (int i = 0; i < 10; ++i) {
+                std::lock_guard<std::mutex> lock(web_cmds_mutex);
+                web_cmds_response_pub->Write(msg);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        }).detach();
     } else if (line.find("[60110003]") != std::string::npos) {
         WR_GAE_WebCmds_Msg msg;
         line.erase(line.find("[60110003]"), 10);
@@ -261,8 +269,9 @@ void ProcessLogLine(std::string& line) {
         msg.timestamp = now_ts;
         std::thread([=] {
             for (int i = 0; i < 10; ++i) {
+                std::lock_guard<std::mutex> lock(web_cmds_mutex);
                 web_cmds_response_pub->Write(msg);
-                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
         }).detach();
     } else if (line.find("[60110004]") != std::string::npos) {

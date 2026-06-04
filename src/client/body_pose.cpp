@@ -84,38 +84,162 @@ void BodyPose::initHandState() {
     raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
     raw_hands_state_buffer_.SetData(raw_hand_state_);
 
-    if (hand_cfg_.hands_num > 0) {
-        // 重新创建订阅器，确保使用最新的 topic 和回调函数
-        leftHandstate_subscriber_.reset();
-        rightHandstate_subscriber_.reset();
+    if (hand_cfg_.hand_id == 1){
+        dex3_leftHandstate_subscriber_.reset();
+        dex3_rightHandstate_subscriber_.reset();
 
-        leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.left_state_topic);
-        leftHandstate_subscriber_->InitChannel(
+        dex3_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<dex3::HandState_>>(hand_cfg_.left_state_topic);
+        dex3_leftHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->leftHandStateHandler(message);
+            this->DEX3HandStateHandler(message, 0, left_hand_num_dof_);
             }, 1
         );
-        rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg_.right_state_topic);
-        rightHandstate_subscriber_->InitChannel(
+        dex3_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<dex3::HandState_>>(hand_cfg_.right_state_topic);
+        dex3_rightHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->rightHandStateHandler(message);
+            this->DEX3HandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
+            }, 1
+        );
+    } else if(hand_cfg_.hand_id == 2){
+        wuji_leftHandstate_subscriber_.reset();
+        wuji_rightHandstate_subscriber_.reset();
+
+        wuji_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<wuji::HandState_>>(hand_cfg_.left_state_topic);
+        wuji_leftHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->WujiHandStateHandler(message, 0, left_hand_num_dof_);
+            }, 1
+        );
+        wuji_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<wuji::HandState_>>(hand_cfg_.right_state_topic);
+        wuji_rightHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->WujiHandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
+            }, 1
+        );
+    } else if(hand_cfg_.hand_id == 3 ){
+        inspire_handstate_subscriber_.reset();
+
+        inspire_handstate_subscriber_  = std::make_unique<ChannelSubscriber<MotorStates_>>(hand_cfg_.left_state_topic);
+        inspire_handstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->InspireHandStateHandler(message, 0, handsDim_);
+            }, 1
+        );
+    } else if(hand_cfg_.hand_id == 4){
+        BrainCo_leftHandstate_subscriber_.reset();
+        BrainCo_rightHandstate_subscriber_.reset();
+
+        BrainCo_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg_.left_state_topic);
+        BrainCo_leftHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->BrainCoHandStateHandler(message, 0, left_hand_num_dof_);
+            }, 1
+        );
+        BrainCo_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg_.right_state_topic);
+        BrainCo_rightHandstate_subscriber_->InitChannel(
+            [this](const void *message) {
+            this->BrainCoHandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
             }, 1
         );
     }
 }
 
-void BodyPose::leftHandStateHandler(const void *message) {
-  const HandState_& msg = *(const HandState_ *)message;
-  for (int i = 0; i < left_hand_num_dof_; ++i) {
-    raw_hand_state_.hand_pos[i] = msg.motor_state()[i].q();
+float BodyPose::Normalize(float value, float min_val, float max_val)
+{
+    return std::clamp(
+        (value - min_val) / (max_val - min_val),
+        0.0f,
+        1.0f
+    );
+}
+
+float BodyPose::NormalizeInverse(float value, float min_val, float max_val)
+{
+    return std::clamp(
+        (max_val - value) / (max_val - min_val),
+        0.0f,
+        1.0f
+    );
+}
+
+void BodyPose::DEX3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+  const dex3::HandState_& msg = *(const dex3::HandState_ *)message;
+  if (pre_num_dof ==0){
+    for (int i = 0; i < num_dof; ++i) {
+        raw_hand_state_.hand_pos[i + pre_num_dof] =
+            Normalize(
+                msg.motor_state()[i].q(),
+                dex3_minLimits_left[i],
+                dex3_maxLimits_left[i]
+            );
+    }
+  } else {
+    for (int i = 0; i < num_dof; ++i) {
+        raw_hand_state_.hand_pos[i + pre_num_dof] =
+            Normalize(
+                msg.motor_state()[i].q(),
+                dex3_minLimits_right[i],
+                dex3_maxLimits_right[i]
+            );
+    }
   }
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
 
-void BodyPose::rightHandStateHandler(const void *message) {
-  const HandState_& msg = *(const HandState_ *)message;
-  for (int i = 0; i < right_hand_num_dof_; ++i) {
-    raw_hand_state_.hand_pos[i + left_hand_num_dof_] = msg.motor_state()[i].q();
+void BodyPose::WujiHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+  const wuji::HandState_& msg = *(const wuji::HandState_ *)message;
+  if (pre_num_dof == 0) {
+    for (int i = 0; i < num_dof; ++i) {
+      raw_hand_state_.hand_pos[i + pre_num_dof] =
+          NormalizeInverse(
+              msg.q().at(i),
+              wuji_minLimits_left[i],
+              wuji_maxLimits_left[i]
+          );
+    }
+  } else {
+    for (int i = 0; i < num_dof; ++i) {
+      raw_hand_state_.hand_pos[i + pre_num_dof] =
+          NormalizeInverse(
+              msg.q().at(i),
+              wuji_minLimits_right[i],
+              wuji_maxLimits_right[i]
+          );
+    }
+  }
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
+void BodyPose::InspireHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+  const MotorStates_& msg = *(const MotorStates_ *)message;
+  int hands_num = num_dof;
+  for (int i = 0; i < hands_num; ++i) {
+    int mapped_i = (i < hands_num / 2) ? (i + hands_num / 2) : (i - hands_num / 2); // swap left and right hand
+    raw_hand_state_.hand_pos[i] = msg.states()[mapped_i].q();
+  }
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
+}
+
+void BodyPose::BrainCoHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+  const BrainCoHandState_& msg = *(const BrainCoHandState_ *)message;
+  if (pre_num_dof == 0) {
+    for (int i = 0; i < num_dof; ++i) {
+      raw_hand_state_.hand_pos[i + pre_num_dof] =
+          NormalizeInverse(
+              msg.q().at(i),
+              revo2_minLimits_left[i],
+              revo2_maxLimits_left[i]
+          );
+    }
+  } else {
+    for (int i = 0; i < num_dof; ++i) {
+      raw_hand_state_.hand_pos[i + pre_num_dof] =
+          NormalizeInverse(
+              msg.q().at(i),
+              revo2_minLimits_right[i],
+              revo2_maxLimits_right[i]
+          );
+    }
   }
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
