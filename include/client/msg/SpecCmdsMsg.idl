@@ -7,10 +7,6 @@ module WR_GAE {
             Stop,  //返回停止
             Crouch, //客户端5min趴下停止
             Sit,
-            ModelSuccess,
-            reserve1,
-            reserve2,
-            reserve3,
             NONE
         };
         @final

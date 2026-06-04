@@ -19,7 +19,7 @@
 namespace custom = alan::robot::channel;
 
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
-std::shared_ptr<BodyPose> body_pose_ = nullptr;
+std::shared_ptr<BodyPose> body_pose = nullptr;
 std::shared_ptr<ModelHeart> model_heart_ = nullptr;
 
 static int32_t now_sec() {
@@ -253,9 +253,9 @@ int main(int argc, char** argv) {
 
         // ================= ModelList =================
         else if (sel == "4") {
-            custom::ChannelPublisher<WR_GAE_ModelList_Msg> model_list_pub(
+            custom::ChannelPublisher<WR_GAE_ModelList_Msg> model_list_response_pub(
                 cfg->model_list_topic, &WR_GAE_ModelList_Msg_desc);
-            model_list_pub.InitChannel();
+            model_list_response_pub.InitChannel();
 
             while (true) {
                 std::cout << "input any value";
@@ -286,7 +286,7 @@ int main(int argc, char** argv) {
                             << ", description: " << msg->model._buffer[i].description << std::endl;
                 }
 
-                model_list_pub.Write(*msg);
+                model_list_response_pub.Write(*msg);
 
                 sleep(1);
                 for (uint32_t i = 0; i < msg->model._length; ++i) {
@@ -299,7 +299,7 @@ int main(int argc, char** argv) {
             }
         }
         else if (sel == "5") {
-            body_pose_ = std::make_shared<BodyPose>(cfg);
+            body_pose = std::make_shared<BodyPose>(cfg);
 
             while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
