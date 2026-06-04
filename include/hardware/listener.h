@@ -45,15 +45,11 @@ public:
   }
 
 #ifdef USE_WEBCTRL
-  void WebCommandHandler(const WR_GAE_WebCmds_Msg& msg);
-  // register WebCommand callback
-  void setWebCommandCallback(std::function<void(const WR_GAE_WebCmds_Msg&)> cb) {
-    web_command_callback_ = std::move(cb);
-  }
   WR_GAE_WebCmds_Msg  web_command_ = {WR_GAE_WebCmds_NONE, 0};
+  void WebCommandHandler(const WR_GAE_WebCmds_Msg& msg);
 
-  void SpecCmdsHandler(const WR_GAE_SpecCmds_Msg& msg);
   WR_GAE_SpecCmds_Msg  spec_cmds_ = {WR_GAE_SpecCmds_NONE, 0};
+  void SpecCmdsHandler(const WR_GAE_SpecCmds_Msg& msg);
 #endif
 
   // set gamepad type

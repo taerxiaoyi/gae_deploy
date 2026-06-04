@@ -105,10 +105,7 @@ public:
               const std::string& precision);
     CustomTypes::Action getAction(const CustomTypes::RobotData &robotData) override;
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
-    void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;
-#ifdef USE_WEBCTRL    
-    void resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) override;
-#endif    
+    void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;   
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservationV1(const CustomTypes::RobotData& robotData);

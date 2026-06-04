@@ -26,9 +26,6 @@ public:
     CustomTypes::Action getAction(const CustomTypes::RobotData &robotData) override;
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
     void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;
-#ifdef USE_WEBCTRL
-    void resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) override;
-#endif
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void reset(bool mocap_quat_init = false) override;

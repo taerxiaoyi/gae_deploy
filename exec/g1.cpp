@@ -29,9 +29,6 @@ public:
     listener_ = std::make_shared<Listener>(cfg);
     if(mode == "sim2mujoco" || cfg->enable_sim2real_keyboard_control) listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
     if(mode == "sim2real") listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
-#ifdef USE_WEBCTRL
-    listener_->setWebCommandCallback(std::bind(&StateMachine::handleWebCommandInput, state_machine_.get(), std::placeholders::_1));
-#endif
 
 #ifdef USE_UNITREE_SDK
     if (mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(net, cfg, state_machine_);
@@ -213,7 +210,7 @@ int main(int argc, char** argv) {
     
     controller = std::make_unique<Controller>(opts.net, opts.mode, registers, config, opts.device, 
                                               opts.headless, opts.inference_engine_type, opts.precision);
-                                                
+
     // Enter the zero torque state, press the start key to continue executing
     if(config->enable_zero_torque_state){
       if(!controller->zero_torque_state()){

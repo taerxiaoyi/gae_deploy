@@ -239,17 +239,6 @@ void StateMachine::handleGamepadInput(const CommonGamepad& gamepad) {
   }
 }
 
-#ifdef USE_WEBCTRL
-void StateMachine::handleWebCommandInput(const WR_GAE_WebCmds_Msg& web_command) {
-  {
-    std::lock_guard<std::mutex> lock(task_lock_);
-    if(tasks_.count(current_task_)){
-      tasks_[current_task_]->resolveWebCommandInput(web_command, robot_data_);
-    }
-  }
-}
-#endif
-
 void StateMachine::copyLogData(){
   if(log_running_){
     std::lock_guard<std::mutex> lk(log_lock_);

@@ -36,17 +36,6 @@ void DanceTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
 
 }
 
-#ifdef USE_WEBCTRL
-void DanceTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
-    if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
-        FRC_INFO("[DanceTask.resolveWebCommandInput] hold_position on press!");
-    }
-    if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
-        FRC_INFO("[DanceTask.resolveWebCommandInput] hold_position on release!");
-    }
-}
-#endif
-
 void DanceTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     auto motion_cmd = computeMotionCommand(); 
     auto anchor_ori = computeMotionAnchorOriB(raw_obs); 

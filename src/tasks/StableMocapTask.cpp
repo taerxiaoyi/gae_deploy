@@ -120,21 +120,6 @@ void StableMocapTask::resolveMocaUECMD() {
 
 }
 
-#ifdef USE_WEBCTRL
-void StableMocapTask::resolveWebCommandInput(const WR_GAE_WebCmds_Msg& web_command, CustomTypes::RobotData &robotData) {
-    if(cfg_->enable_webctrl == false){
-        if(web_command.cmds == WR_GAE_WebCmds_HOLD_POSITION){
-            flags_.setZero();
-            FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:hold_position_active");
-        }
-        if(web_command.cmds == WR_GAE_WebCmds_RELEASE_POSITION){
-            flags_.setOnes();
-            FRC_HIGHLIGHT("[StableMocapTask.resolveWebCommandInput] predefine:release_position_active");
-        }
-    }
-}
-#endif
-
 void StableMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     resolveMocaUECMD();
     BaseTask::resolveSelfObservation(raw_obs);

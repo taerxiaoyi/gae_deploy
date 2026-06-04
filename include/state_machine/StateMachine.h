@@ -33,9 +33,6 @@ public:
                      
     void handleKeyboardInput(char c);
     void handleGamepadInput(const CommonGamepad& gamepad);
-#ifdef USE_WEBCTRL
-    void handleWebCommandInput(const WR_GAE_WebCmds_Msg& web_command);
-#endif
     void step();
     void stepWarmUp();
     void setInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener; }
