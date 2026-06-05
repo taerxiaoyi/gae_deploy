@@ -101,7 +101,7 @@ void MocapMsgSubscriber::waitForInit() {
     if (enable_body_) {
 #ifdef USE_WEBCTRL
         if(cfg_->enable_webctrl){
-            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
             if (first_msg_received_ == false) FRC_ERROR("[MocapMsgSubscriber.waitForInit] predefine:failed_find_mocap_data");
         }
 #endif

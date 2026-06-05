@@ -25,7 +25,7 @@ void BaseRobotBackend::waitForLowState() {
   FRC_INFO("[BaseRobotBackend.waitForLowState] predefine:waiting_connect_robot");
 #ifdef USE_WEBCTRL
   if(cfg_->enable_webctrl){
-    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
     if (raw_state_buffer_.GetCopy().tick == 0) {
       FRC_ERROR("[BaseRobotBackend.waitForLowState] predefine:failed_receive_lowstate");
     }
