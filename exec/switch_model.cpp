@@ -238,60 +238,6 @@ void ProcessLogLine(std::string& line) {
         }
         inference_msg.timestamp = now_ts;
         inference_pub->Write(inference_msg);
-    } else if (line.find("[60110000]") != std::string::npos) {
-        WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[60110000]"), 10);
-        msg.cmds = WR_GAE_WebCmds_READY_POSE;
-        msg.timestamp = now_ts;
-        web_cmds_response_pub->Write(msg);
-    } else if (line.find("[60110001]") != std::string::npos) {
-        WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[60110001]"), 10);
-        msg.cmds = WR_GAE_WebCmds_FOLLOW_START;
-        msg.timestamp = now_ts;
-        web_cmds_response_pub->Write(msg);
-    } else if (line.find("[60110002]") != std::string::npos) {
-        WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[60110002]"), 10);
-        msg.cmds = WR_GAE_WebCmds_HOLD_POSITION;
-        msg.timestamp = now_ts;
-        std::thread([=] {
-            for (int i = 0; i < 10; ++i) {
-                std::lock_guard<std::mutex> lock(web_cmds_mutex);
-                web_cmds_response_pub->Write(msg);
-                std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            }
-        }).detach();
-    } else if (line.find("[60110003]") != std::string::npos) {
-        WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[60110003]"), 10);
-        msg.cmds = WR_GAE_WebCmds_RELEASE_POSITION;
-        msg.timestamp = now_ts;
-        std::thread([=] {
-            for (int i = 0; i < 10; ++i) {
-                std::lock_guard<std::mutex> lock(web_cmds_mutex);
-                web_cmds_response_pub->Write(msg);
-                std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            }
-        }).detach();
-    } else if (line.find("[60110004]") != std::string::npos) {
-        WR_GAE_WebCmds_Msg msg;
-        line.erase(line.find("[60110004]"), 10);
-        msg.cmds = WR_GAE_WebCmds_KILL_PROGRAM;
-        msg.timestamp = now_ts;
-        web_cmds_response_pub->Write(msg);
-    } else if (line.find("[60110005]") != std::string::npos) {
-        WR_GAE_SpecCmds_Msg msg;
-        line.erase(line.find("[60110005]"), 10);
-        msg.cmds = WR_GAE_SpecCmds_Stop;
-        msg.timestamp = now_ts;
-        spec_cmds_response_pub->Write(msg);
-    } else if (line.find("[60110006]") != std::string::npos) {
-        WR_GAE_SpecCmds_Msg msg;
-        line.erase(line.find("[60110006]"), 10);
-        msg.cmds = WR_GAE_SpecCmds_Crouch;
-        msg.timestamp = now_ts;
-        spec_cmds_response_pub->Write(msg);
     }
 
     // ========== 4. 日志输出 ==========
