@@ -14,8 +14,8 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
     last_time_ = std::chrono::steady_clock::now();
 
     //  初始化打印信息
-    is_logfile = false;
-    if (is_logfile == true){
+    is_log_file_ = false;
+    if (is_log_file_ == true){
         std::time_t t = std::time(nullptr);
         std::tm tm{};
         localtime_r(&t, &tm);
@@ -36,7 +36,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
         [this](const void *message) {
           auto now = std::chrono::steady_clock::now();
           double elapsed = std::chrono::duration<double>(now - last_time_).count();
-          if (is_first_pub) { FRC_HIGHLIGHT("[BodyPose.Const] Bodypose Publisher Starting ..."); is_first_pub = false; } 
+          if (is_first_pub_) { FRC_HIGHLIGHT("[BodyPose.Const] Bodypose Publisher Starting ..."); is_first_pub_ = false; } 
           if (elapsed >= 1.0 / target_fps_) {
               last_time_ = now;
               this->LowStateHgHandler(message);
@@ -48,7 +48,7 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
 }
 
 BodyPose::~BodyPose() {
-    if (is_logfile == true){
+    if (is_log_file_ == true){
         writeJsonToFile(bodylog_filename_);
     }
     fileClear();
@@ -91,13 +91,13 @@ void BodyPose::initHandState() {
         dex3_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<dex3::HandState_>>(hand_cfg_.left_state_topic);
         dex3_leftHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->DEX3HandStateHandler(message, 0, left_hand_num_dof_);
+            this->dex3HandStateHandler(message, 0, left_hand_num_dof_);
             }, 1
         );
         dex3_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<dex3::HandState_>>(hand_cfg_.right_state_topic);
         dex3_rightHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->DEX3HandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
+            this->dex3HandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
             }, 1
         );
     } else if(hand_cfg_.hand_id == 2){
@@ -107,13 +107,13 @@ void BodyPose::initHandState() {
         wuji_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<wuji::HandState_>>(hand_cfg_.left_state_topic);
         wuji_leftHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->WujiHandStateHandler(message, 0, left_hand_num_dof_);
+            this->wujiHandStateHandler(message, 0, left_hand_num_dof_);
             }, 1
         );
         wuji_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<wuji::HandState_>>(hand_cfg_.right_state_topic);
         wuji_rightHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->WujiHandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
+            this->wujiHandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
             }, 1
         );
     } else if(hand_cfg_.hand_id == 3 ){
@@ -122,7 +122,7 @@ void BodyPose::initHandState() {
         inspire_handstate_subscriber_  = std::make_unique<ChannelSubscriber<MotorStates_>>(hand_cfg_.left_state_topic);
         inspire_handstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->InspireHandStateHandler(message, 0, handsDim_);
+            this->inspireHandStateHandler(message, 0, handsDim_);
             }, 1
         );
     } else if(hand_cfg_.hand_id == 4){
@@ -132,19 +132,19 @@ void BodyPose::initHandState() {
         BrainCo_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg_.left_state_topic);
         BrainCo_leftHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->BrainCoHandStateHandler(message, 0, left_hand_num_dof_);
+            this->revo2HandStateHandler(message, 0, left_hand_num_dof_);
             }, 1
         );
         BrainCo_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg_.right_state_topic);
         BrainCo_rightHandstate_subscriber_->InitChannel(
             [this](const void *message) {
-            this->BrainCoHandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
+            this->revo2HandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
             }, 1
         );
     }
 }
 
-float BodyPose::Normalize(float value, float min_val, float max_val)
+float BodyPose::normalize(float value, float min_val, float max_val)
 {
     return std::clamp(
         (value - min_val) / (max_val - min_val),
@@ -153,7 +153,7 @@ float BodyPose::Normalize(float value, float min_val, float max_val)
     );
 }
 
-float BodyPose::NormalizeInverse(float value, float min_val, float max_val)
+float BodyPose::normalizeInverse(float value, float min_val, float max_val)
 {
     return std::clamp(
         (max_val - value) / (max_val - min_val),
@@ -162,12 +162,12 @@ float BodyPose::NormalizeInverse(float value, float min_val, float max_val)
     );
 }
 
-void BodyPose::DEX3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+void BodyPose::dex3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
   const dex3::HandState_& msg = *(const dex3::HandState_ *)message;
   if (pre_num_dof ==0){
     for (int i = 0; i < num_dof; ++i) {
         raw_hand_state_.hand_pos[i + pre_num_dof] =
-            Normalize(
+            normalize(
                 msg.motor_state()[i].q(),
                 dex3_minLimits_left[i],
                 dex3_maxLimits_left[i]
@@ -176,7 +176,7 @@ void BodyPose::DEX3HandStateHandler(const void *message, const int pre_num_dof, 
   } else {
     for (int i = 0; i < num_dof; ++i) {
         raw_hand_state_.hand_pos[i + pre_num_dof] =
-            Normalize(
+            normalize(
                 msg.motor_state()[i].q(),
                 dex3_minLimits_right[i],
                 dex3_maxLimits_right[i]
@@ -186,12 +186,12 @@ void BodyPose::DEX3HandStateHandler(const void *message, const int pre_num_dof, 
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
 
-void BodyPose::WujiHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+void BodyPose::wujiHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
   const wuji::HandState_& msg = *(const wuji::HandState_ *)message;
   if (pre_num_dof == 0) {
     for (int i = 0; i < num_dof; ++i) {
       raw_hand_state_.hand_pos[i + pre_num_dof] =
-          NormalizeInverse(
+          normalizeInverse(
               msg.q().at(i),
               wuji_minLimits_left[i],
               wuji_maxLimits_left[i]
@@ -200,7 +200,7 @@ void BodyPose::WujiHandStateHandler(const void *message, const int pre_num_dof, 
   } else {
     for (int i = 0; i < num_dof; ++i) {
       raw_hand_state_.hand_pos[i + pre_num_dof] =
-          NormalizeInverse(
+          normalizeInverse(
               msg.q().at(i),
               wuji_minLimits_right[i],
               wuji_maxLimits_right[i]
@@ -210,7 +210,7 @@ void BodyPose::WujiHandStateHandler(const void *message, const int pre_num_dof, 
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
 
-void BodyPose::InspireHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+void BodyPose::inspireHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
   const MotorStates_& msg = *(const MotorStates_ *)message;
   int hands_num = num_dof;
   for (int i = 0; i < hands_num; ++i) {
@@ -220,12 +220,12 @@ void BodyPose::InspireHandStateHandler(const void *message, const int pre_num_do
   raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
 
-void BodyPose::BrainCoHandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
+void BodyPose::revo2HandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
   const BrainCoHandState_& msg = *(const BrainCoHandState_ *)message;
   if (pre_num_dof == 0) {
     for (int i = 0; i < num_dof; ++i) {
       raw_hand_state_.hand_pos[i + pre_num_dof] =
-          NormalizeInverse(
+          normalizeInverse(
               msg.q().at(i),
               revo2_minLimits_left[i],
               revo2_maxLimits_left[i]
@@ -234,7 +234,7 @@ void BodyPose::BrainCoHandStateHandler(const void *message, const int pre_num_do
   } else {
     for (int i = 0; i < num_dof; ++i) {
       raw_hand_state_.hand_pos[i + pre_num_dof] =
-          NormalizeInverse(
+          normalizeInverse(
               msg.q().at(i),
               revo2_minLimits_right[i],
               revo2_maxLimits_right[i]
@@ -289,7 +289,7 @@ void BodyPose::publisherPose() {
         // 正向运动学，专注：仅计算正向运动学
         mj_kinematics(model_, data_);
         
-        if (is_logfile == true){
+        if (is_log_file_ == true){
             appendData(
                 data_->qpos, model_->nq,        // 关节角度
                 data_->qvel, model_->nv,        // 关节速度
@@ -373,10 +373,10 @@ void BodyPose::appendData(
     xpos_log_.emplace_back(xpos + 6, xpos + nbody * 3);
     xquat_log_.emplace_back(xquat + 8, xquat + nbody * 4);
 
-    rootqvel_log_.emplace_back(qvel + 3, qvel + 6);
-    rootqacc_log_.emplace_back(qacc + 3, qacc + 6);
-    rootxpos_log_.emplace_back(xpos + 3, xpos + 6);
-    rootquat_log_.emplace_back(quaternion_.begin(), quaternion_.end());
+    root_qvel_log_.emplace_back(qvel + 3, qvel + 6);
+    root_qacc_log_.emplace_back(qacc + 3, qacc + 6);
+    root_xpos_log_.emplace_back(xpos + 3, xpos + 6);
+    root_quat_log_.emplace_back(quaternion_.begin(), quaternion_.end());
 }
 
 void BodyPose::writeJsonToFile(const std::string& filename) const
@@ -414,10 +414,10 @@ void BodyPose::writeJsonToFile(const std::string& filename) const
     write2D("qacc", qacc_log_, false);
     write2D("xpos", xpos_log_, false);
     write2D("xquat", xquat_log_, false);
-    write2D("rootqvel", rootqvel_log_, false);
-    write2D("rootqacc", rootqacc_log_, false);
-    write2D("rootxpos", rootxpos_log_, false);
-    write2D("rootquat", rootquat_log_, true);
+    write2D("rootqvel", root_qvel_log_, false);
+    write2D("rootqacc", root_qacc_log_, false);
+    write2D("rootxpos", root_xpos_log_, false);
+    write2D("rootquat", root_quat_log_, true);
 
     ofs << "}\n";
 }
@@ -429,8 +429,8 @@ void BodyPose::fileClear()
     qacc_log_.clear();
     xpos_log_.clear();
     xquat_log_.clear();
-    rootqvel_log_.clear();
-    rootqacc_log_.clear();
-    rootxpos_log_.clear();
-    rootquat_log_.clear();
+    root_qvel_log_.clear();
+    root_qacc_log_.clear();
+    root_xpos_log_.clear();
+    root_quat_log_.clear();
 }

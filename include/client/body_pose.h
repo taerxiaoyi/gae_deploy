@@ -43,8 +43,8 @@ class BodyPose {
     std::chrono::steady_clock::time_point last_time_;
     std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>> bodypose_publisher_;
 
-    bool is_logfile;
-    bool is_first_pub = true;
+    bool is_log_file_;
+    bool is_first_pub_ = true;
     std::string bodylog_filename_;
     std::vector<std::vector<mjtNum>> qpos_log_;
     std::vector<std::vector<mjtNum>> qvel_log_;
@@ -53,10 +53,10 @@ class BodyPose {
     std::vector<std::vector<mjtNum>> xpos_log_;
     std::vector<std::vector<mjtNum>> xquat_log_;
 
-    std::vector<std::vector<mjtNum>> rootqvel_log_;
-    std::vector<std::vector<mjtNum>> rootqacc_log_;
-    std::vector<std::vector<mjtNum>> rootxpos_log_;
-    std::vector<std::vector<float>>  rootquat_log_;
+    std::vector<std::vector<mjtNum>> root_qvel_log_;
+    std::vector<std::vector<mjtNum>> root_qacc_log_;
+    std::vector<std::vector<mjtNum>> root_xpos_log_;
+    std::vector<std::vector<float>>  root_quat_log_;
 
     // LowState variable
     LowState_ low_state_;
@@ -82,11 +82,6 @@ class BodyPose {
     static constexpr float dex3_minLimits_left[7]  = {-1.05f, -0.724f, 0.f, -1.57f, -1.75f, -1.57f, -1.75f};
     static constexpr float dex3_maxLimits_right[7] = { 1.05f, 0.742f, 0.f, 1.57f, 1.75f, 1.57f, 1.75f };
     static constexpr float dex3_minLimits_right[7] = {-1.05f, -1.05f, -1.75f, 0.f, 0.f, 0.f, 0.f };
-
-    static constexpr float inspire_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-    static constexpr float inspire_minLimits_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    static constexpr float inspire_maxLimits_right[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-    static constexpr float inspire_minLimits_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 
     static constexpr float wuji_maxLimits_left[20]  = { 1.6837f,  0.9271f,  1.6719f,  1.6404f,  1.6104f,  0.3889f,  1.6747f,  1.6344f,  1.625f,   0.3959f,
                                                         1.6789f,  1.6558f,  1.6212f,  0.3394f,  1.6631f,  1.6689f,  1.6145f,  0.36f,    1.6195f,  1.6611f};
@@ -115,10 +110,10 @@ class BodyPose {
 
     void publisherPose();
     void LowStateHgHandler(const void *message);
-    void DEX3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    void WujiHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    void InspireHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    void BrainCoHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    float Normalize(float value, float min_val, float max_val);
-    float NormalizeInverse(float value, float min_val, float max_val);
+    void dex3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+    void wujiHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+    void inspireHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+    void revo2HandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+    float normalize(float value, float min_val, float max_val);
+    float normalizeInverse(float value, float min_val, float max_val);
 };
