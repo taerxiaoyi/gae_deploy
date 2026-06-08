@@ -15,6 +15,58 @@ if [ ! -d "$INSTALL_DIR" ]; then
 fi
 mkdir -p "$OUTPUT_DIR"
 
+# === Step 1.5: check resources dir by runtime task if use WebCtrl ===
+info "是否检查web ctrl?(y/n)"
+read -r webctrl_answer
+if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
+    RUNTIME_CONF="setup/etc/runtime.conf"
+    TASK_NAME=$(grep '^TASK=' "$RUNTIME_CONF" | cut -d'=' -f2-)
+    TASK_CONFIG="config/${TASK_NAME}.yaml"
+
+    if [ -z "$TASK_NAME" ] || [ ! -f "$TASK_CONFIG" ]; then
+        err "cannot find task config from ${RUNTIME_CONF}: ${TASK_CONFIG}"
+        exit 1
+    fi
+
+    ROBOT_NAME=$(grep -m1 '^robot_name:' "$TASK_CONFIG" | awk '{print $2}')
+    IS_PUBLISHED=$(grep -m1 '^is_published:' "$TASK_CONFIG" | awk '{print $2}')
+
+    if [ -z "$ROBOT_NAME" ]; then
+        err "cannot detect robot_name from ${TASK_CONFIG}"
+        exit 1
+    fi
+    if [ "$IS_PUBLISHED" != "true" ]; then
+        err "${TASK_CONFIG} is not published: is_published=${IS_PUBLISHED:-missing}"
+        exit 1
+    fi
+
+    case "$ROBOT_NAME" in
+        unitree_g1)
+            RESOURCE_DIR="resources/robots/g1"
+            POLICY_DIR="resources/policies/g1"
+            ;;
+        wlrobot_o1)
+            RESOURCE_DIR="resources/robots/o1_hand"
+            POLICY_DIR="resources/policies/o1"
+            ;;
+        kepler_k2) RESOURCE_DIR="resources/robots/k2" ;;
+        *)
+            err "unsupported robot_name=${ROBOT_NAME} in ${TASK_CONFIG}"
+            exit 1
+            ;;
+    esac
+
+    if [ ! -d "$RESOURCE_DIR" ]; then
+        err "cannot find ${RESOURCE_DIR} for robot_name=${ROBOT_NAME}"
+        exit 1
+    fi
+    if [ -n "$POLICY_DIR" ] && [ ! -d "$POLICY_DIR" ]; then
+        err "cannot find ${POLICY_DIR} for robot_name=${ROBOT_NAME}"
+        exit 1
+    fi
+    ok "Resources check passed for TASK=${TASK_NAME}, robot_name=${ROBOT_NAME}"
+fi
+
 # === Step 2: detect system version ===
 info "Detecting System Version..."
 
@@ -103,4 +155,3 @@ EOF
 
 cp ${OUTPUT_DIR}/version_info.txt install/version_info.txt
 ok "Generate Version file: ${OUTPUT_DIR}/version_info.txt"
-

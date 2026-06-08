@@ -426,6 +426,22 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
 
 void ModelListUpdate() {
     const std::string config_dir = getPath("config/");
+    std::string runtime_task;
+    std::ifstream runtime_conf(getPath("setup/etc/runtime.conf"));
+    std::string line;
+    while (std::getline(runtime_conf, line)) {
+        if (line.rfind("TASK=", 0) == 0) {
+            runtime_task = line.substr(5);
+            break;
+        }
+    }
+
+    std::string runtime_robot_name;
+    if (!runtime_task.empty()) {
+        YAML::Node runtime_yaml = YAML::LoadFile(config_dir + runtime_task + ".yaml");
+        if (runtime_yaml["robot_name"]) runtime_robot_name = runtime_yaml["robot_name"].as<std::string>();
+    }
+
     std::int32_t id_counter = 0;
     models.clear(); // 每次接收到请求时清空旧数据，重新加载
 
@@ -437,6 +453,10 @@ void ModelListUpdate() {
 
         try {
             YAML::Node yaml = YAML::LoadFile(path);
+
+            if (!runtime_robot_name.empty()) {
+                if (!yaml["robot_name"] || yaml["robot_name"].as<std::string>() != runtime_robot_name) continue;
+            }
 
             // 判断 is_published
             if (!yaml["is_published"] || !yaml["is_published"].as<bool>()) continue;
