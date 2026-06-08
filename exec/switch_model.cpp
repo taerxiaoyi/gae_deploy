@@ -53,9 +53,7 @@ std::shared_ptr<BodyPose> body_pose = nullptr;
 std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>> model_list_sub;
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelList_Msg>> model_list_response_pub; 
 std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>> model_switch_sub;
-std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>> model_switch_response_pub; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>> fault_code_pub; 
-std::unique_ptr<custom::ChannelPublisher<WR_GAE_SpecCmds_Msg>> spec_cmds_response_pub; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>> web_cmds_response_pub; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_Inference_Msg>> inference_pub; 
 
@@ -238,6 +236,30 @@ void ProcessLogLine(std::string& line) {
         }
         inference_msg.timestamp = now_ts;
         inference_pub->Write(inference_msg);
+    } else if (line.find("[60110002]") != std::string::npos) {
+        WR_GAE_WebCmds_Msg msg;
+        line.erase(line.find("[60110002]"), 10);
+        msg.cmds = WR_GAE_WebCmds_HOLD_POSITION;
+        msg.timestamp = now_ts;
+        std::thread([=] {
+            for (int i = 0; i < 10; ++i) {
+                std::lock_guard<std::mutex> lock(web_cmds_mutex);
+                web_cmds_response_pub->Write(msg);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        }).detach();
+    } else if (line.find("[60110003]") != std::string::npos) {
+        WR_GAE_WebCmds_Msg msg;
+        line.erase(line.find("[60110003]"), 10);
+        msg.cmds = WR_GAE_WebCmds_RELEASE_POSITION;
+        msg.timestamp = now_ts;
+        std::thread([=] {
+            for (int i = 0; i < 10; ++i) {
+                std::lock_guard<std::mutex> lock(web_cmds_mutex);
+                web_cmds_response_pub->Write(msg);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        }).detach();
     }
 
     // ========== 4. 日志输出 ==========
@@ -418,7 +440,6 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
     model_response_msg_.hand = msg.hand;
     model_response_msg_.timestamp = static_cast<int32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count());
-    model_switch_response_pub->Write(model_response_msg_); 
 
     if (msg.cmds == WR_GAE_ModelSwitch_LOAD_MODEL && !is_running) StartProcess(model_response_msg_.name, model_response_msg_.hand);
     if (msg.cmds == WR_GAE_ModelSwitch_KILL_MODEL) StopProcess();
@@ -582,23 +603,11 @@ int main(int argc, char** argv) {
     );
     inference_pub->InitChannel();
     
-    model_switch_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelSwitch_Msg>>(
-        cfg->model_switch_response_topic, 
-        &WR_GAE_ModelSwitch_Msg_desc
-    );
-    model_switch_response_pub->InitChannel();
-    
     web_cmds_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>>(
         cfg->web_cmds_response_topic, 
         &WR_GAE_WebCmds_Msg_desc
     );
     web_cmds_response_pub->InitChannel();
-    
-    spec_cmds_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_SpecCmds_Msg>>(
-        cfg->spec_cmds_response_topic, 
-        &WR_GAE_SpecCmds_Msg_desc
-    );
-    spec_cmds_response_pub->InitChannel();
     
     model_list_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelList_Msg>>(
         cfg->model_list_response_topic, 
