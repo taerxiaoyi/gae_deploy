@@ -1,5 +1,6 @@
 // ========== src/config/EmanRobotConfig.cpp ==========
 #include "config/EmanRobotConfig.h"
+#include <limits>
 
 inline std::string get_optional_string(const YAML::Node& node, const std::string& key, const std::string& default_val = "") {
     return (node[key] && node[key].IsScalar()) ? node[key].as<std::string>() : default_val;
@@ -141,6 +142,53 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     const auto& crouch_joint_pos_vec   = root_["crouch_joint_pos"].as<std::vector<float>>();
     default_angles = Eigen::Map<const Eigen::VectorXf>(default_joint_pos_vec.data(), default_joint_pos_vec.size());
     crouch_angles  = Eigen::Map<const Eigen::VectorXf>(crouch_joint_pos_vec.data(), crouch_joint_pos_vec.size());
+
+    // torque safety
+    // torque_limit and safe_ratio must use the same order as env_joint_names / kps / kds / default_joint_pos.
+    // torque_safe_limit = torque_limit * safe_ratio.
+    if (root_["torque_limit"] && root_["safe_ratio"]) {
+        const auto& torque_limit_vec = root_["torque_limit"].as<std::vector<float>>();
+        const auto& safe_ratio_vec   = root_["safe_ratio"].as<std::vector<float>>();
+
+        if (static_cast<int>(torque_limit_vec.size()) != num_actions) {
+            throw std::runtime_error(
+                "[EmanRobotConfig.Const] torque_limit size mismatch, expected " +
+                std::to_string(num_actions) + ", actual " +
+                std::to_string(torque_limit_vec.size())
+            );
+        }
+
+        if (static_cast<int>(safe_ratio_vec.size()) != num_actions) {
+            throw std::runtime_error(
+                "[EmanRobotConfig.Const] safe_ratio size mismatch, expected " +
+                std::to_string(num_actions) + ", actual " +
+                std::to_string(safe_ratio_vec.size())
+            );
+        }
+
+        torque_limit = Eigen::Map<const Eigen::VectorXf>(
+            torque_limit_vec.data(),
+            torque_limit_vec.size()
+        );
+
+        safe_ratio = Eigen::Map<const Eigen::VectorXf>(
+            safe_ratio_vec.data(),
+            safe_ratio_vec.size()
+        );
+
+        torque_safe_limit = torque_limit.cwiseProduct(safe_ratio);
+
+        FRC_INFO("[EmanRobotConfig.Const] Torque safety loaded. num_actions=" << num_actions);
+    } else {
+        torque_limit = Eigen::VectorXf::Constant(
+            num_actions,
+            std::numeric_limits<float>::infinity()
+        );
+        safe_ratio = Eigen::VectorXf::Ones(num_actions);
+        torque_safe_limit = torque_limit;
+
+        FRC_WARN("[EmanRobotConfig.Const] torque_limit/safe_ratio not found. Torque safety disabled for this config.");
+    }
 
     // custom params
     robot_name                      = root_["robot_name"].as<std::string>();
