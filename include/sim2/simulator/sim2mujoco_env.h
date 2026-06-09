@@ -30,14 +30,10 @@ public:
 private:
   void initTorqueSafety();
   void updateTorqueSafety(const Eigen::VectorXf& tau_cmd);
-  
+
   void initMujocoJointLogger();
-  void writeMujocoJointLog(
-      const Eigen::VectorXf& joint_pos,
-      const Eigen::VectorXf& joint_vel,
-      const Eigen::VectorXf& tau_cmd_est,
-      const Eigen::VectorXf& tau_est
-  );
+  void writeMujocoJointLog(const Eigen::VectorXf& joint_pos, const Eigen::VectorXf& joint_vel, const Eigen::VectorXf& tau_cmd_est, const Eigen::VectorXf& tau_est);
+  void initMujocoTorqueClip();
 
   std::thread step_thread_;
   std::mutex hands_mutex_;
@@ -67,4 +63,6 @@ private:
   bool mujoco_joint_logger_initialized_ = false;
   std::ofstream mujoco_joint_log_;
   std::vector<std::string> mujoco_joint_names_;
+  bool mujoco_torque_clip_initialized_ = false;
+  Eigen::VectorXf torque_clip_limit_full_;
 };

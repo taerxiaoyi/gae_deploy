@@ -143,12 +143,14 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     default_angles = Eigen::Map<const Eigen::VectorXf>(default_joint_pos_vec.data(), default_joint_pos_vec.size());
     crouch_angles  = Eigen::Map<const Eigen::VectorXf>(crouch_joint_pos_vec.data(), crouch_joint_pos_vec.size());
 
-    // torque safety
-    // torque_limit and safe_ratio must use the same order as env_joint_names / kps / kds / default_joint_pos.
-    // torque_safe_limit = torque_limit * safe_ratio.
-    if (root_["torque_limit"] && root_["safe_ratio"]) {
+    // torque limit / safety / clip
+    // torque_limit, safe_ratio, torque_clip must use the same order as
+    // env_joint_names / kps / kds / default_joint_pos.
+    //
+    // torque_safe_limit = torque_limit * safe_ratio
+    // torque_clip_limit = torque_limit * torque_clip
+    if (root_["torque_limit"]) {
         const auto& torque_limit_vec = root_["torque_limit"].as<std::vector<float>>();
-        const auto& safe_ratio_vec   = root_["safe_ratio"].as<std::vector<float>>();
 
         if (static_cast<int>(torque_limit_vec.size()) != num_actions) {
             throw std::runtime_error(
@@ -158,36 +160,56 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
             );
         }
 
-        if (static_cast<int>(safe_ratio_vec.size()) != num_actions) {
-            throw std::runtime_error(
-                "[EmanRobotConfig.Const] safe_ratio size mismatch, expected " +
-                std::to_string(num_actions) + ", actual " +
-                std::to_string(safe_ratio_vec.size())
-            );
+        torque_limit = Eigen::Map<const Eigen::VectorXf>(torque_limit_vec.data(), torque_limit_vec.size());
+
+        // safe_ratio: used for torque safety warning/statistics
+        if (root_["safe_ratio"]) {
+            const auto& safe_ratio_vec = root_["safe_ratio"].as<std::vector<float>>();
+
+            if (static_cast<int>(safe_ratio_vec.size()) != num_actions) {
+                throw std::runtime_error(
+                    "[EmanRobotConfig.Const] safe_ratio size mismatch, expected " +
+                    std::to_string(num_actions) + ", actual " +
+                    std::to_string(safe_ratio_vec.size())
+                );
+            }
+
+            safe_ratio = Eigen::Map<const Eigen::VectorXf>(safe_ratio_vec.data(), safe_ratio_vec.size());
+        } else {
+            safe_ratio = Eigen::VectorXf::Ones(num_actions);
+            FRC_WARN("[EmanRobotConfig.Const] safe_ratio not found. Use 1.0 for all joints.");
         }
-
-        torque_limit = Eigen::Map<const Eigen::VectorXf>(
-            torque_limit_vec.data(),
-            torque_limit_vec.size()
-        );
-
-        safe_ratio = Eigen::Map<const Eigen::VectorXf>(
-            safe_ratio_vec.data(),
-            safe_ratio_vec.size()
-        );
 
         torque_safe_limit = torque_limit.cwiseProduct(safe_ratio);
 
-        FRC_INFO("[EmanRobotConfig.Const] Torque safety loaded. num_actions=" << num_actions);
+        // torque_clip: used for actual MuJoCo torque clipping
+        if (root_["torque_clip"]) {
+            const auto& torque_clip_vec = root_["torque_clip"].as<std::vector<float>>();
+
+            if (static_cast<int>(torque_clip_vec.size()) != num_actions) {
+                throw std::runtime_error("[EmanRobotConfig.Const] torque_clip size mismatch, expected " 
+                    + std::to_string(num_actions) + ", actual " + std::to_string(torque_clip_vec.size()));
+            }
+
+            torque_clip = Eigen::Map<const Eigen::VectorXf>(torque_clip_vec.data(), torque_clip_vec.size());
+        } else {
+            torque_clip = Eigen::VectorXf::Ones(num_actions);
+            FRC_WARN("[EmanRobotConfig.Const] torque_clip not found. Torque clip ratio defaults to 1.0.");
+        }
+
+        torque_clip_limit = torque_limit.cwiseProduct(torque_clip);
+
+        FRC_INFO("[EmanRobotConfig.Const] Torque config loaded. num_actions=" << num_actions);
     } else {
-        torque_limit = Eigen::VectorXf::Constant(
-            num_actions,
-            std::numeric_limits<float>::infinity()
-        );
+        torque_limit = Eigen::VectorXf::Constant(num_actions, std::numeric_limits<float>::infinity());
+
         safe_ratio = Eigen::VectorXf::Ones(num_actions);
         torque_safe_limit = torque_limit;
 
-        FRC_WARN("[EmanRobotConfig.Const] torque_limit/safe_ratio not found. Torque safety disabled for this config.");
+        torque_clip = Eigen::VectorXf::Ones(num_actions);
+        torque_clip_limit = torque_limit;
+
+        FRC_WARN("[EmanRobotConfig.Const] torque_limit not found. Torque safety and clip disabled for this config.");
     }
 
     // custom params

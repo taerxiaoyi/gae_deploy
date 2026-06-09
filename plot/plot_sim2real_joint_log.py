@@ -19,8 +19,8 @@ If the YAML contains env_joint_names, torque_limit and safe_ratio, the script wi
 
 Example:
 python plot/plot_sim2real_joint_log.py \
-    log/20260609_1442/sim2real_joint_log.csv \
-    --limit-yaml /home/ubuntu/Work/policy_deploy/config/k2.yaml
+    log/20260609_1913/sim2mujoco_joint_log.csv \
+    --limit-yaml /home/ubuntu/Work/policy_deploy/config/pm01.yaml
 """
 
 import argparse

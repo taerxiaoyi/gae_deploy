@@ -439,19 +439,43 @@ void Sim2MujocoEnv::writeMujocoJointLog(
   }
 }
 
+void Sim2MujocoEnv::initMujocoTorqueClip() {
+  if (mujoco_torque_clip_initialized_) return;
+
+  if (cfg_->torque_clip_limit.size() != jointDim_) {
+    FRC_ERROR("[Sim2MujocoEnv.initMujocoTorqueClip] torque_clip_limit size mismatch. expected="
+              << jointDim_ << " actual=" << cfg_->torque_clip_limit.size());
+    throw std::runtime_error("[Sim2MujocoEnv.initMujocoTorqueClip] torque_clip_limit size mismatch");
+  }
+
+  Eigen::VectorXf raw_clip_limit(actuatorDim_);
+  raw_clip_limit.setConstant(std::numeric_limits<float>::infinity());
+
+  // cfg_->torque_clip_limit 是 env_joint_names 顺序，只包含机器人本体关节。
+  // hands 不做 clip，所以 hands 部分保持 infinity。
+  raw_clip_limit.head(jointDim_) = cfg_->torque_clip_limit;
+
+  // 转成 MuJoCo actuator/control 顺序，保证和 tauCmd / mj_data_->ctrl 对齐。
+  torque_clip_limit_full_ = tools::resolveCompatibilityConcat(raw_clip_limit, joint_concat_index_);
+
+  mujoco_torque_clip_initialized_ = true;
+}
+
 void Sim2MujocoEnv::computeAndApplyActuation(){
   std::lock_guard<std::mutex> actionLock(action_lock_);
 
+  initMujocoTorqueClip();
+
   // MuJoCo qpos/qvel 里的关节部分。
-  // 这里是 actuator/control 顺序，不一定等于 env_joint_names 顺序。
+  // 这里是 MuJoCo actuator/control 顺序，不一定等于 env_joint_names 顺序。
   Eigen::VectorXf joint_pos_full =
       Eigen::Map<Eigen::VectorXd>(mj_data_->qpos + 7, actuatorDim_).cast<float>();
 
   Eigen::VectorXf joint_vel_full =
       Eigen::Map<Eigen::VectorXd>(mj_data_->qvel + 6, actuatorDim_).cast<float>();
 
-  // PD 计算出来的原始力矩。
-  // 当前顺序也是 MuJoCo actuator/control 顺序。
+  // tauCmd 是 clip 前的 PD 原始力矩。
+  // 顺序是 MuJoCo actuator/control 顺序。
   tauCmd = tools::pd_control(
       pTarget,
       joint_pos_full,
@@ -461,16 +485,21 @@ void Sim2MujocoEnv::computeAndApplyActuation(){
       fullDGain
   );
 
-  // 这会继续写 torque_safety_log.csv，并且超限时会打印终端。
-  // 不要终端超限打印，可注释掉这一行。
+  // 如果你还想保留旧的安全监控，可以打开这一行。
+  // 注意：它检查的是 clip 前的 tauCmd。
   // updateTorqueSafety(tauCmd);
 
-  // 当前没有做 torque clip，所以实际写入 MuJoCo ctrl 的力矩就是 tauCmd。
-  // 后续如果你加 clip，tau_est_full 应该改成 clip 后的力矩。
-  Eigen::VectorXf tau_est_full = tauCmd;
+  // tau_applied_full 是 clip 后实际写入 MuJoCo ctrl 的力矩。
+  Eigen::VectorXf tau_applied_full = tauCmd;
 
   for (int i = 0; i < actuatorDim_; ++i) {
-    mj_data_->ctrl[i] = tau_est_full[i];
+    const float limit = torque_clip_limit_full_[i];
+
+    if (std::isfinite(limit)) {
+      tau_applied_full[i] = std::clamp(tauCmd[i], -limit, limit);
+    }
+
+    mj_data_->ctrl[i] = tau_applied_full[i];
   }
 
   // 转回 env_joint_names / kps / kds / default_joint_pos 的本体关节顺序。
@@ -478,15 +507,16 @@ void Sim2MujocoEnv::computeAndApplyActuation(){
   auto joint_pos_split = tools::resolveCompatibilitySplit(joint_pos_full, joint_split_index_);
   auto joint_vel_split = tools::resolveCompatibilitySplit(joint_vel_full, joint_split_index_);
   auto tau_cmd_split   = tools::resolveCompatibilitySplit(tauCmd, joint_split_index_);
-  auto tau_est_split   = tools::resolveCompatibilitySplit(tau_est_full, joint_split_index_);
+  auto tau_est_split   = tools::resolveCompatibilitySplit(tau_applied_full, joint_split_index_);
 
   const Eigen::VectorXf& joint_pos_log = joint_pos_split.first;
   const Eigen::VectorXf& joint_vel_log = joint_vel_split.first;
   const Eigen::VectorXf& tau_cmd_log   = tau_cmd_split.first;
   const Eigen::VectorXf& tau_est_log   = tau_est_split.first;
 
-  // 新增：写和 sim2real 一样格式的 CSV。
-  // 文件名：sim2mujoco_joint_log.csv
+  // 写和 sim2real 一样格式的 CSV。
+  // tau_cmd_est: clip 前 PD 力矩
+  // tau_est: clip 后实际写入 MuJoCo ctrl 的力矩
   writeMujocoJointLog(
       joint_pos_log,
       joint_vel_log,

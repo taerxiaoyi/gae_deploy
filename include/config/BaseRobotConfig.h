@@ -58,7 +58,8 @@ public:
 
     int num_actions, control_decimation, print_interval;
     float simulation_dt, policy_dt, root_height, hands_control_hz, head_gimbal_control_hz, body_pose_pub_hz, model_heart_pub_hz;
-    Eigen::VectorXf kP, kD, default_angles, crouch_angles, torque_limit, safe_ratio, torque_safe_limit;
+    Eigen::VectorXf kP, kD, default_angles, crouch_angles;
+    Eigen::VectorXf torque_limit, torque_clip, torque_clip_limit, safe_ratio, torque_safe_limit;
     std::string robot_name, hands_type, head_gimbal_type;
 
     // eman
