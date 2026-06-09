@@ -97,11 +97,7 @@ tasks:
         obs_scale_cmd: [2.0, 2.0, 0.25]
 
     MocapTaskCfg:
-<<<<<<< HEAD
-        base_dir_path: "resources/policies/k2/teleop/0608_k2_gae_zhc_L1"
-=======
         base_dir_path: "resources/policies/k2/teleop/0428_k2_gae_zhc"
->>>>>>> parent of 4983c4d8 (check torque safety)
         override_yaml_path: "teleopTask.yaml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
