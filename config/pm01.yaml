@@ -114,7 +114,7 @@ tasks:
         obs_scale_cmd: [2.0, 2.0, 0.25]
 
     MocapTaskCfg:
-        base_dir_path: "resources/policies/pm01/0606_pm01_teleop18"
+        base_dir_path: "resources/policies/pm01/teleop/0606_pm01_teleop18"
         override_yaml_path: "teleopTask.yaml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
