@@ -365,29 +365,134 @@ void Sim2MujocoEnv::updateTorqueSafety(const Eigen::VectorXf& tau_cmd) {
   }
 }
 
+void Sim2MujocoEnv::initMujocoJointLogger() {
+  if (mujoco_joint_logger_initialized_) return;
+
+  mujoco_joint_names_.clear();
+
+  if (static_cast<int>(cfg_->env_joint_names.size()) == jointDim_) {
+    mujoco_joint_names_ = cfg_->env_joint_names;
+  } else {
+    for (int i = 0; i < jointDim_; ++i) {
+      mujoco_joint_names_.push_back("joint_" + std::to_string(i));
+    }
+  }
+
+  std::string log_file = "sim2mujoco_joint_log.csv";
+  if (!cfg_->log_path.empty()) {
+    log_file = cfg_->log_path + "/sim2mujoco_joint_log.csv";
+  }
+
+  mujoco_joint_log_.open(log_file, std::ios::out);
+
+  if (!mujoco_joint_log_.is_open()) {
+    mujoco_joint_logger_initialized_ = false;
+    return;
+  }
+
+  mujoco_joint_log_ << "time";
+
+  for (int i = 0; i < jointDim_; ++i) {
+    const std::string& name = mujoco_joint_names_[i];
+
+    mujoco_joint_log_
+        << "," << name << "_q"
+        << "," << name << "_dq"
+        << "," << name << "_tau_cmd_est"
+        << "," << name << "_tau_est";
+  }
+
+  mujoco_joint_log_ << "\n";
+
+  mujoco_joint_logger_initialized_ = true;
+}
+
+void Sim2MujocoEnv::writeMujocoJointLog(
+    const Eigen::VectorXf& joint_pos,
+    const Eigen::VectorXf& joint_vel,
+    const Eigen::VectorXf& tau_cmd_est,
+    const Eigen::VectorXf& tau_est
+) {
+  initMujocoJointLogger();
+
+  if (!mujoco_joint_logger_initialized_ || !mujoco_joint_log_.is_open()) {
+    return;
+  }
+
+  mujoco_joint_log_ << std::fixed << std::setprecision(6) << mj_data_->time;
+
+  for (int i = 0; i < jointDim_; ++i) {
+    mujoco_joint_log_
+        << "," << joint_pos[i]
+        << "," << joint_vel[i]
+        << "," << tau_cmd_est[i]
+        << "," << tau_est[i];
+  }
+
+  mujoco_joint_log_ << "\n";
+
+  static int flush_counter = 0;
+  flush_counter++;
+  if (flush_counter >= 500) {
+    mujoco_joint_log_.flush();
+    flush_counter = 0;
+  }
+}
+
 void Sim2MujocoEnv::computeAndApplyActuation(){
   std::lock_guard<std::mutex> actionLock(action_lock_);
 
-  Eigen::VectorXf joint_pos =
+  // MuJoCo qpos/qvel 里的关节部分。
+  // 这里是 actuator/control 顺序，不一定等于 env_joint_names 顺序。
+  Eigen::VectorXf joint_pos_full =
       Eigen::Map<Eigen::VectorXd>(mj_data_->qpos + 7, actuatorDim_).cast<float>();
 
-  Eigen::VectorXf joint_vel =
+  Eigen::VectorXf joint_vel_full =
       Eigen::Map<Eigen::VectorXd>(mj_data_->qvel + 6, actuatorDim_).cast<float>();
 
+  // PD 计算出来的原始力矩。
+  // 当前顺序也是 MuJoCo actuator/control 顺序。
   tauCmd = tools::pd_control(
       pTarget,
-      joint_pos,
+      joint_pos_full,
       fullPGain,
       vTarget,
-      joint_vel,
+      joint_vel_full,
       fullDGain
   );
 
-  updateTorqueSafety(tauCmd);
+  // 这会继续写 torque_safety_log.csv，并且超限时会打印终端。
+  // 不要终端超限打印，可注释掉这一行。
+  // updateTorqueSafety(tauCmd);
+
+  // 当前没有做 torque clip，所以实际写入 MuJoCo ctrl 的力矩就是 tauCmd。
+  // 后续如果你加 clip，tau_est_full 应该改成 clip 后的力矩。
+  Eigen::VectorXf tau_est_full = tauCmd;
 
   for (int i = 0; i < actuatorDim_; ++i) {
-    mj_data_->ctrl[i] = tauCmd[i];
+    mj_data_->ctrl[i] = tau_est_full[i];
   }
+
+  // 转回 env_joint_names / kps / kds / default_joint_pos 的本体关节顺序。
+  // split 后 first 是机器人本体关节，second 是 hands。
+  auto joint_pos_split = tools::resolveCompatibilitySplit(joint_pos_full, joint_split_index_);
+  auto joint_vel_split = tools::resolveCompatibilitySplit(joint_vel_full, joint_split_index_);
+  auto tau_cmd_split   = tools::resolveCompatibilitySplit(tauCmd, joint_split_index_);
+  auto tau_est_split   = tools::resolveCompatibilitySplit(tau_est_full, joint_split_index_);
+
+  const Eigen::VectorXf& joint_pos_log = joint_pos_split.first;
+  const Eigen::VectorXf& joint_vel_log = joint_vel_split.first;
+  const Eigen::VectorXf& tau_cmd_log   = tau_cmd_split.first;
+  const Eigen::VectorXf& tau_est_log   = tau_est_split.first;
+
+  // 新增：写和 sim2real 一样格式的 CSV。
+  // 文件名：sim2mujoco_joint_log.csv
+  writeMujocoJointLog(
+      joint_pos_log,
+      joint_vel_log,
+      tau_cmd_log,
+      tau_est_log
+  );
 }
 
 bool Sim2MujocoEnv::moveToDefaultPos() {

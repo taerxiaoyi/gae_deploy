@@ -1,6 +1,10 @@
 // sim2/real/sim2real_env.cpp
 #include "sim2/real/sim2real_env.h"
 
+#include <iomanip>
+#include <algorithm>
+
+
 Sim2RealEnv::Sim2RealEnv(const std::string& net_interface,
                          std::shared_ptr<const BaseRobotConfig> cfg,
                          std::shared_ptr<StateMachine> state_machine)
@@ -241,6 +245,86 @@ bool Sim2RealEnv::isRunning() const {
   return running_.load();
 }
 
+void Sim2RealEnv::initRealJointLogger() {
+  if (real_joint_logger_initialized_) return;
+
+  real_joint_log_start_time_ = std::chrono::steady_clock::now();
+
+  real_joint_names_.clear();
+
+  if (static_cast<int>(cfg_->env_joint_names.size()) == jointDim_) {
+    real_joint_names_ = cfg_->env_joint_names;
+  } else {
+    for (int i = 0; i < jointDim_; ++i) {
+      real_joint_names_.push_back("joint_" + std::to_string(i));
+    }
+  }
+
+  std::string log_file = "sim2real_joint_log.csv";
+  if (!cfg_->log_path.empty()) {
+    log_file = cfg_->log_path + "/sim2real_joint_log.csv";
+  }
+
+  real_joint_log_.open(log_file, std::ios::out);
+
+  if (!real_joint_log_.is_open()) {
+    real_joint_logger_initialized_ = false;
+    return;
+  }
+
+  real_joint_log_ << "time";
+
+  for (int i = 0; i < jointDim_; ++i) {
+    const std::string& name = real_joint_names_[i];
+
+    real_joint_log_
+        << "," << name << "_q"
+        << "," << name << "_dq"
+        << "," << name << "_tau_cmd_est"
+        << "," << name << "_tau_est";
+  }
+
+  real_joint_log_ << "\n";
+
+  real_joint_logger_initialized_ = true;
+}
+
+void Sim2RealEnv::writeRealJointLog(const Eigen::VectorXf& tau_cmd_est) {
+  initRealJointLogger();
+
+  if (!real_joint_logger_initialized_ || !real_joint_log_.is_open()) {
+    return;
+  }
+
+  const double t = std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - real_joint_log_start_time_
+  ).count();
+
+  real_joint_log_ << std::fixed << std::setprecision(6) << t;
+
+  for (int i = 0; i < jointDim_; ++i) {
+    const float q = robot_backend_raw_state_.joint_pos[i];
+    const float dq = robot_backend_raw_state_.joint_vel[i];
+    const float tau_cmd = tau_cmd_est[i];
+    const float tau_est = robot_backend_raw_state_.joint_motor_tau_est[i];
+
+    real_joint_log_
+        << "," << q
+        << "," << dq
+        << "," << tau_cmd
+        << "," << tau_est;
+  }
+
+  real_joint_log_ << "\n";
+
+  static int flush_counter = 0;
+  flush_counter++;
+  if (flush_counter >= 200) {
+    real_joint_log_.flush();
+    flush_counter = 0;
+  }
+}
+
 void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   updateRobotState();
   BaseEnv::parseCMDData(cmd, false);
@@ -270,6 +354,9 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
     robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
   }
+  Eigen::VectorXf tau_cmd_est =(robot_backend_action_.joint_pos - robot_backend_raw_state_.joint_pos).cwiseProduct(robot_backend_action_.kp)
+                              + (robot_backend_action_.joint_vel - robot_backend_raw_state_.joint_vel).cwiseProduct(robot_backend_action_.kd);
+  writeRealJointLog(tau_cmd_est);
   robot_backend_->sendAction(robot_backend_action_);
 
   // publish keypoints

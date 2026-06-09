@@ -120,6 +120,7 @@ namespace CustomTypes {
     struct RobotBackendRawState {
       Eigen::VectorXf joint_pos;
       Eigen::VectorXf joint_vel;
+      Eigen::VectorXf joint_motor_tau_est;
       Eigen::Vector4f root_quat;
       Eigen::Vector3f root_ang_vel;
       Eigen::Vector3f root_lin_vel;
@@ -129,6 +130,7 @@ namespace CustomTypes {
       RobotBackendRawState(int jointDim = 12) {
         joint_pos       = Eigen::VectorXf::Zero(jointDim);
         joint_vel       = Eigen::VectorXf::Zero(jointDim);
+        joint_motor_tau_est       = Eigen::VectorXf::Zero(jointDim);
         root_quat       = Eigen::Vector4f::Zero();
         root_ang_vel    = Eigen::Vector3f::Zero();
         root_lin_vel    = Eigen::Vector3f::Zero();

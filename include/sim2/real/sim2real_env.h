@@ -1,5 +1,10 @@
 // ===== include/sim2/real/g1_sim2real_env.h =====
 #pragma once
+#include <fstream>
+#include <chrono>
+#include <vector>
+#include <string>
+
 #include "sim2/base_env.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 #ifdef USE_WEBCTRL
@@ -32,12 +37,21 @@ public:
   void SendHandsAction() override; 
   
 private:
+  void initRealJointLogger();
+  void writeRealJointLog(const Eigen::VectorXf& tau_cmd_est);
+
   std::string net_interface_;
   mutable bool is_crouch = false;
   mutable bool is_zero = false;
   std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction   robot_backend_action_;
+
+  bool real_joint_logger_initialized_ = false;
+  std::ofstream real_joint_log_;
+  std::chrono::steady_clock::time_point real_joint_log_start_time_;
+  std::vector<std::string> real_joint_names_;
+
 #ifdef USE_WEBCTRL
   std::unique_ptr<ModelHeart> model_heart_;
 #endif
