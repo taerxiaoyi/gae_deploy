@@ -164,23 +164,41 @@ float BodyPose::normalizeInverse(float value, float min_val, float max_val)
 
 void BodyPose::dex3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof) {
   const dex3::HandState_& msg = *(const dex3::HandState_ *)message;
-  if (pre_num_dof ==0){
+  if (pre_num_dof == 0) {
     for (int i = 0; i < num_dof; ++i) {
-        raw_hand_state_.hand_pos[i + pre_num_dof] =
-            normalize(
-                msg.motor_state()[i].q(),
-                dex3_minLimits_left[i],
-                dex3_maxLimits_left[i]
-            );
+        if (i == 1 || i == 2) { // thumb special case
+            raw_hand_state_.hand_pos[i + pre_num_dof] =
+                normalizeInverse(
+                    msg.motor_state()[i].q(),
+                    dex3_minLimits_left[i],
+                    dex3_maxLimits_left[i]
+                );
+        } else {
+            raw_hand_state_.hand_pos[i + pre_num_dof] =
+                normalize(
+                    msg.motor_state()[i].q(),
+                    dex3_minLimits_left[i],
+                    dex3_maxLimits_left[i]
+                );
+        }
     }
   } else {
     for (int i = 0; i < num_dof; ++i) {
-        raw_hand_state_.hand_pos[i + pre_num_dof] =
-            normalize(
-                msg.motor_state()[i].q(),
-                dex3_minLimits_right[i],
-                dex3_maxLimits_right[i]
-            );
+        if (i < 3) { // thumb special case
+            raw_hand_state_.hand_pos[i + pre_num_dof] =
+                normalize(
+                    msg.motor_state()[i].q(),
+                    dex3_minLimits_right[i],
+                    dex3_maxLimits_right[i]
+                );
+        } else {
+            raw_hand_state_.hand_pos[i + pre_num_dof] =
+                normalizeInverse(
+                    msg.motor_state()[i].q(),
+                    dex3_minLimits_right[i],
+                    dex3_maxLimits_right[i]
+                );
+        }
     }
   }
   raw_hands_state_buffer_.SetData(raw_hand_state_);
