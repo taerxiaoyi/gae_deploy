@@ -177,7 +177,7 @@ int main(int argc, char** argv) {
 
     // construct msg
     MocapUE_Msg msg = {0};
-    msg.fps = 120.0f;
+    msg.fps = 100.0f;
     // UE default stand pose 
     if(config->robot_name == "unitree_g1"){
 	    FRC_HIGHLIGHT("[Main] Use G1 pose");
