@@ -279,34 +279,17 @@ void BodyPose::LowStateHgHandler(const void *message) {
 void BodyPose::publisherPose() {
     LowState_ state = low_state_;
     try{
-        // 设置mjData
-        // 设置机器人的世界坐标
-        for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; }
-        // 设置 IMU 的四元数 (qpos[3:7])
-        for (int i = 3; i < 7; i++) { data_->qpos[i] = state.imu_state().quaternion()[i-3]; }
-        // 假设机器人有 N 个自由度, 29
-        for (int i = 7; i < model_->nq; i++) { data_->qpos[i] = state.motor_state()[i-7].q();  }
-        // FRC_INFO("model_->nq: " << model_->nq);  //36
+        // set mjData
+        for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
+        for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数
+        for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[i+7] = state.motor_state()[i].q();  } // 这是机器人自由度的数量，g1是29
+        for (int i = 0; i < model_->nv - 6; i++) { data_->qvel[i+6] = state.motor_state()[i].dq(); } // set qvel
+        for (int i = 0; i < model_->nv - 6; i++) { data_->qacc[i+6] = state.motor_state()[i].ddq(); } // set qacc
 
-        // 设置关节速度 qvel
-        for (int i = 6; i < model_->nv; i++) {
-            data_->qvel[i] = state.motor_state()[i-6].dq(); 
-            // std::cout << "data_->qvel[" << i << "]: " << data_->qvel[i] << std::endl;
-        }
-        // FRC_INFO("model_->nv: " << model_->nv);  //35
-
-        // 设置关节加速度 qacc
-        for (int i = 6; i < model_->nv; i++) {
-            data_->qacc[i] = state.motor_state()[i-6].ddq();
-            // std::cout << "data_->qacc[" << i << "]: " << data_->qacc[i] << std::endl;
-        }   
-        // FRC_INFO("model_->nbody: " << model_->nbody);  //31
-
-        // 前向运动学
-        // mj_forward(model_, data_);
-        // 正向运动学，专注：仅计算正向运动学
+        // 正向运动学
         mj_kinematics(model_, data_);
         
+        // write log
         if (is_log_file_ == true){
             appendData(
                 data_->qpos, model_->nq,        // 关节角度
@@ -318,55 +301,24 @@ void BodyPose::publisherPose() {
             );
         }
 
+        // pub bodypose
         WR_GAE_BodyPose_Msg bodypose_msg_;
         bodypose_msg_.fps = target_fps_;
         bodypose_msg_.timestamp = static_cast<int64_t>(state.tick());
         bodypose_msg_.robot_id = cfg_->getRobotConfig(cfg_->robot_name).id;
-        bodypose_msg_.robot_joint_num = model_->nq - 7;
-        // std::cout << "robot_id: " << bodypose_msg_.robot_id << std::endl;
-        // std::cout << "robot_name: " << cfg_->robot_name << std::endl;
+        bodypose_msg_.robot_joint_num = model_->nq - 7;     // 这是机器人自由度的数量，g1是29
 
-        // 输出关节角度q的值
         for (int i = 0; i < bodypose_msg_.robot_joint_num; i++) {bodypose_msg_.robot_qpos[i] = state.motor_state()[i].q(); }
         for (int i = 0; i < bodypose_msg_.robot_joint_num * 3; i++) {bodypose_msg_.robot_xpos[i] = (float)data_->xpos[i + 6]; }
         for (int i = 0; i < bodypose_msg_.robot_joint_num * 4; i++) {bodypose_msg_.robot_xquat[i] = (float)data_->xquat[i + 8]; }
+        for (int i = 0; i < 4; i++) { bodypose_msg_.robot_rootquat[i] = state.imu_state().quaternion()[i]; }
 
-        // 输出imu的值
-        bodypose_msg_.robot_rootquat[0] = state.imu_state().quaternion()[0];
-        bodypose_msg_.robot_rootquat[1] = state.imu_state().quaternion()[1];
-        bodypose_msg_.robot_rootquat[2] = state.imu_state().quaternion()[2];
-        bodypose_msg_.robot_rootquat[3] = state.imu_state().quaternion()[3];
-        //   std::cout << "IMU wxyz: "
-        //             << bodypose_msg_.robot_rootquat[0] << " "
-        //             << bodypose_msg_.robot_rootquat[1] << " "
-        //             << bodypose_msg_.robot_rootquat[2] << " "
-        //             << bodypose_msg_.robot_rootquat[3] << std::endl;
-
-        // // 输出关节坐标xyz的值
-        // std::vector<float>  bodypose_;
-        // for (int i = 1; i < model_->nbody; i++) {
-        //     const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-        //     mjtNum* pos = data_->xpos + 3*i;
-        //     bodypose_.push_back(static_cast<float>(pos[0] - (data_->xpos + 3)[0]));
-        //     bodypose_.push_back(static_cast<float>(pos[1] - (data_->xpos + 3)[1]));
-        //     bodypose_.push_back(static_cast<float>(pos[2] - (data_->xpos + 3)[2]));
-        // }
-        // // FRC_INFO("model_->nbody: " << model_->nbody);  // 30
-
-        // // 按映射关系把 mocap 的 15 点赋值到 g1_stickman 的对应索引位置
-        // std::vector<int> mapping = {0, 2, 4, 6, 5, 8, 10, 12, 11, 17, 19, 22, 24, 26, 29};
-        // for (int i = 0; i < mapping.size(); ++i) { 
-        //     bodypose_msg_.xyz[3*i] =  bodypose_[3 * mapping[i]];
-        //     bodypose_msg_.xyz[3*i+1] =  bodypose_[3 * mapping[i] + 1];
-        //     bodypose_msg_.xyz[3*i+2] =  bodypose_[3 * mapping[i] + 2];
-        // }
-
-        // 手部信息
         bodypose_msg_.hand_id = hand_cfg_.hand_id;
         bodypose_msg_.hand_joint_num = handsDim_;
         for (int i = 0; i < bodypose_msg_.hand_joint_num; i++) bodypose_msg_.hand_qpos[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
-    
-        // 发布bodypoints_msg_
+
+        // print all data
+
         bodypose_publisher_->Write(bodypose_msg_);
     }
         catch(const std::exception& e)
