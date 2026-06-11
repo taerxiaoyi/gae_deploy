@@ -77,7 +77,7 @@ bool Sim2RealEnv::zeroTorqueState() {
   robot_backend_action_.kd.setConstant(SAFE_KD);
   robot_backend_action_.torque.setZero();
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_moveto_default_pos_btn.pressed != 1 
+  while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_moveto_default_pos_btn.pressed != 1 && cfg_->start == false
 #ifdef USE_WEBCTRL
     && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE
 #endif
@@ -172,7 +172,7 @@ bool Sim2RealEnv::defaultPosState() {
     init_dof_pos = robot_backend_raw_state_.joint_pos;
   }
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_start_policy_btn.pressed != 1
+  while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_start_policy_btn.pressed != 1 && cfg_->actor == false
 #ifdef USE_WEBCTRL
     && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START
 #endif
@@ -207,6 +207,11 @@ bool Sim2RealEnv::defaultPosState() {
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
+  if (cfg_->stop == true) {
+    FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
+    return false;
+  }
+
   if (listenerPtr_ && listenerPtr_->gamepad_.emergency_btn.pressed == 1){
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;

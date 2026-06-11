@@ -82,6 +82,10 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
         }
     }
 
+    if (key == 's') cfg_->start = true;
+    if (key == 'a') cfg_->actor = true;
+    if (key == 'o') cfg_->stop = true;
+
     if(mocap_cfg_->version_ == 3){
         if (key == 'u') {
             int old_lag = lag_value_;

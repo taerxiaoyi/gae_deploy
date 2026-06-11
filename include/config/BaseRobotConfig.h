@@ -107,6 +107,8 @@ public:
     bool enable_sim2real_keyboard_control, enable_mocap_cmd_control, enable_robot_ue5_control, enable_head_gimbal_control, enable_zero_torque_state;
     bool enable_hands_state_publish, enable_hands_cmd_publish;
     bool enable_move_to_default_pose = true;
+    
+    mutable bool start = false, actor = false, stop = false;
 
 protected:
     YAML::Node root_;
