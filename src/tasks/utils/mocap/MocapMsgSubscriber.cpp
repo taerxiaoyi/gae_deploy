@@ -135,6 +135,16 @@ void MocapMsgSubscriber::onMsgAvailable(dds_entity_t reader, void* arg)
 
     int ret = dds_take(reader, samples, &info, 1, 1);
     if (ret > 0 && info.valid_data) {
+        static auto lastTime = std::chrono::steady_clock::now();
+        auto now = std::chrono::steady_clock::now();
+        auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(
+            now - lastTime
+        ).count();
+        if (diff > 20) {
+            std::cout << "时间差超过20ms: " << diff << "ms\n";
+        }
+        lastTime = now;
+
         if(!self->isForzen()) self->last_msg_ = sample;
         self->has_msg_.store(true, std::memory_order_release);
 
