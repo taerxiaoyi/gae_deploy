@@ -253,7 +253,7 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
     double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - blend_start).count();
     double alpha = std::min(1.0, elapsed / blend_duration);
 
-    robot_backend_action_.joint_pos = (1.0 - alpha) * cfg_->default_angles + alpha * jointPTarget;
+    robot_backend_action_.joint_pos = (1.0 - alpha) * robot_backend_raw_state_.joint_pos + alpha * jointPTarget;
     robot_backend_action_.joint_vel = alpha * jointVTarget;
     robot_backend_action_.kp        = jointPGain;
     robot_backend_action_.kd        = jointDGain;
