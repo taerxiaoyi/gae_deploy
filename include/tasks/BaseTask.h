@@ -29,6 +29,18 @@ public:
     :base_task_node_(cfg->getTaskNode("BaseTaskCfg")),
      task_node_(cfg->getTaskNode(task_name))
     {   
+        if (task_node_["enable_action_mask"]) {
+            enable_action_mask_ = task_node_["enable_action_mask"].as<bool>();
+        } else if (base_task_node_["enable_action_mask"]) {
+            enable_action_mask_ = base_task_node_["enable_action_mask"].as<bool>();
+        }
+
+        if (task_node_["action_mask_names"]) {
+            action_mask_names_ = task_node_["action_mask_names"].as<std::vector<std::string>>();
+        } else if (base_task_node_["action_mask_names"]) {
+            action_mask_names_ = base_task_node_["action_mask_names"].as<std::vector<std::string>>();
+        }
+
         // base task config override
         // ---------- action_clip ----------
         if (task_node_["action_clip"]) {
@@ -149,6 +161,9 @@ public:
     virtual int getNumOutputAdditional() const { return num_output_additional_; }
 
 public:
+    bool enable_action_mask_ = false;
+    std::vector<std::string> action_mask_names_;
+
     float action_clip_;
     Eigen::VectorXf action_scale_;
     YAML::Node base_task_node_, task_node_;
@@ -200,6 +215,7 @@ protected:
 
     Eigen::VectorXf observation;
     Eigen::VectorXf action, actionPrev;
+    Eigen::VectorXf action_mask_;
     std::shared_ptr<BasePolicyInferenceEngine> engine_;
     
     // mocap related

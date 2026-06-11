@@ -92,6 +92,30 @@ void KeplerK2Backend::sendAction(const CustomTypes::RobotBackendAction& action) 
     low_cmd_.motor_cmd().at(i).kp()   = action.kp[i];
     low_cmd_.motor_cmd().at(i).kd()   = action.kd[i];
   }
+    // low_cmd_.motor_cmd().at(12).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(13).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(14).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(15).q()    = 0.18f;
+    // low_cmd_.motor_cmd().at(16).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(17).q()    = -1.95f;
+    // low_cmd_.motor_cmd().at(18).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(19).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(20).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(21).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(22).q()    = -0.18f;
+    // low_cmd_.motor_cmd().at(23).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(24).q()    = -1.95f;
+    // low_cmd_.motor_cmd().at(25).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(26).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(27).q()    = 0.0f;
+    
+    // low_cmd_.motor_cmd().at(18).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(19).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(20).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(25).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(26).q()    = 0.0f;
+    // low_cmd_.motor_cmd().at(27).q()    = 0.0f;
+    
   sendCmd(low_cmd_);
 }
 

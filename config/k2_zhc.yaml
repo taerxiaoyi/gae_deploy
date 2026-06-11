@@ -1,0 +1,145 @@
+include: config/base.yaml
+
+kps: [
+    200, 200, 350, 350, 70, 70,
+    200, 200, 350, 350, 70, 70,
+    300, 300,
+    60, 60, 60, 40, 40, 20, 20,
+    60, 60, 60, 40, 40, 20, 20
+]
+kds: [
+    15, 15, 15, 15, 2, 2,
+    15, 15, 15, 15, 2, 2,
+    15, 15,
+    2, 2, 2, 2, 2, 1, 1,
+    2, 2, 2, 2, 2, 1, 1
+]
+default_joint_pos: [
+    0.0, 0.0, -0.1, 0.3, -0.2, 0.0, 
+    0.0, 0.0, -0.1, 0.3, -0.2, 0.0,
+    0.0, 0.0,  
+    0.35, 0.18, 0.0, -1.95, 0.0, 0.0, 0.0,
+    0.35, -0.18, 0.0, -1.95, 0.0, 0.0, 0.0
+]
+torque_limit: [
+    # left leg
+    163.0, 130.0, 484.0, 306.0, 509.0, 314.0,
+    # right leg
+    163.0, 130.0, 484.0, 306.0, 509.0, 314.0,
+    # waist
+    163.0, 163.0,
+    # left arm
+    130.0, 130.0, 163.0, 60.0, 31.0, 15.0, 15.0,
+    # right arm
+    130.0, 130.0, 163.0, 60.0, 31.0, 15.0, 15.0
+]
+
+torque_clip: [
+    0.9, 0.9, 0.9, 0.9, 0.9, 0.9,
+    0.9, 0.9, 0.9, 0.9, 0.9, 0.9,
+    0.9, 0.9,
+    0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9,
+    0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9
+]
+
+safe_ratio: [
+    0.8, 0.6, 0.8, 0.8, 0.8, 0.8,
+    0.8, 0.6, 0.8, 0.8, 0.8, 0.8,
+    0.8, 0.8,
+    0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8,
+    0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8
+]
+actor_joint_names: [
+    'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint',
+    'left_hip_yaw_joint', 'right_hip_yaw_joint', 'waist_yaw_joint',
+    'left_hip_pitch_joint', 'right_hip_pitch_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint',
+    'left_knee_pitch_joint', 'right_knee_pitch_joint', 'left_shoulder_roll_joint', 'right_shoulder_roll_joint',
+    'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint',
+    'left_ankle_roll_joint', 'right_ankle_roll_joint', 'left_elbow_pitch_joint', 'right_elbow_pitch_joint',
+    'left_elbow_yaw_joint', 'right_elbow_yaw_joint',
+    'left_wrist_pitch_joint', 'right_wrist_pitch_joint',
+    'left_wrist_yaw_joint', 'right_wrist_yaw_joint'
+]
+
+env_joint_names: [
+    'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_hip_pitch_joint', 'left_knee_pitch_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
+    'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_hip_pitch_joint', 'right_knee_pitch_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
+    'waist_roll_joint', 'waist_yaw_joint',
+    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_pitch_joint', 'left_elbow_yaw_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint',
+    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
+]
+
+root_height: 1.0
+body_parts_dof:
+    left_leg_dof: 6
+    right_leg_dof: 6
+    torso_dof: 2
+    left_arm_dof: 7
+    right_arm_dof: 7
+num_actions: 28
+
+# custom
+robot_name: kepler_k2
+log_name: k2
+enable_sim2real_keyboard_control: true
+xml_variants:
+    box: resources/robots/k2/scene_28dof.xml
+gamepad_type: unitree
+task_registers:
+    # - task: CmdTask
+    #   key: '1'
+    - task: MocapTask
+      key: '3'
+
+tasks:
+    BaseTaskCfg:
+        enable_action_mask: true
+        action_mask_names: [
+            'left_elbow_yaw_joint', 'right_elbow_yaw_joint',
+            "left_wrist_pitch_joint", "right_wrist_pitch_joint",
+            "left_wrist_yaw_joint", "right_wrist_yaw_joint"
+        ]
+        action_clip: 20.0
+        action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
+        self_obs_scale:
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 0.25
+
+    CmdTaskCfg:
+        base_dir_path: "resources/policies/k2/cmd/k2_cmd_0228_wxy"
+        override_yaml_path: "cmdTask.yaml"
+        policy_path: "cmdTask.pt"
+        engine_path: "cmdTask.engine"
+        num_obs: 93
+        num_actions: 28
+        num_output_additional: 0
+        num_hidden: 630
+        # num_hidden: 1350
+        
+        # custom task cfg
+        cmd_init: [0.0, 0.0, 0.0]
+        max_cmd: [0.8, 0.5, 1.57]
+        min_cmd: [-0.8, -0.5, -1.57]
+        obs_scale_cmd: [2.0, 2.0, 0.25]
+
+    MocapTaskCfg:
+        base_dir_path: "resources/policies/k2/teleop/0608_k2_teleop13"
+        override_yaml_path: "teleopTask.yaml"
+        policy_path: "teleopTask.pt"
+        engine_path: "teleopTask.engine"
+        num_obs: 0 # num_obs define by json file
+        num_actions: 28
+        num_output_additional: 90
+        num_hidden: 0 # num_hidden define by json file
+
+        # custom task cfg
+        self_obs_scale_heading: 0.5
+        json_path: "teleopTask.json"
+
