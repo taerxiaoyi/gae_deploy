@@ -104,10 +104,8 @@ int main(int argc, char** argv) {
 #endif
 
   // create printing log folder
-  std::string log_path = tools::createLogFolder("log");
+  std::string log_path;
   GlobalSettings::setLogEnabled(true);
-  GlobalSettings::setLogPath(log_path);
-  DBG_INFO("Log save to: " << GlobalSettings::getLogPath());
 
   ProgramOptions opts;
   std::string exec_name = tools::getExecFileName(argv);
@@ -199,6 +197,34 @@ int main(int argc, char** argv) {
   try {
     config = tools::loadConfig(opts.config_name);
     tools::adjustConfigByOpts(config, opts);
+
+    // create log folder after loading yaml, so the folder name can include robot_name and mode
+    std::string name_tag;
+
+    if (!config->log_name.empty()) {
+      // First priority: yaml log_name
+      name_tag = config->log_name;
+    } else if (!config->robot_name.empty()) {
+      // Second priority: yaml robot_name
+      name_tag = config->robot_name;
+    } else {
+      // Last fallback: command config name, such as pm01 / k2
+      name_tag = opts.config_name;
+    }
+
+    std::string mode_tag = opts.mode;
+    if (mode_tag == "sim2mujoco") {
+      mode_tag = "mujoco";
+    } else if (mode_tag == "sim2real") {
+      mode_tag = "real";
+    }
+
+    std::string log_suffix = name_tag + "_" + mode_tag;
+
+    log_path = tools::createLogFolder("log", log_suffix);
+    GlobalSettings::setLogPath(log_path);
+    DBG_INFO("Log save to: " << GlobalSettings::getLogPath());
+
     if(config->robot_id > 0) FRC_HIGHLIGHT("[Main] Create Robot with id: "<< config->robot_id);
 
     // save log path
