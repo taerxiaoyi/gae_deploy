@@ -106,7 +106,7 @@ tasks:
             action: 1
 
     CmdTaskCfg:
-        base_dir_path: "resources/policies/pm01/0414_pm01_cmd"
+        base_dir_path: "resources/policies/pm01/cmd/0414_pm01_cmd"
         override_yaml_path: "cmdTask.yaml"
         policy_path: "cmdTask.pt"
         engine_path: "cmdTask.engine"
