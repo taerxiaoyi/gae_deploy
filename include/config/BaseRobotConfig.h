@@ -32,6 +32,8 @@ struct RobotConfig {
     std::vector<std::string> body_names, track_keypoints_names, left_wrist_names, right_wrist_names;
     Eigen::VectorXi dst_idx, src_idx;
     int body_size, id;
+    std::string robot_state_topic        = "";
+    std::string robot_state_switch_topic = "";
 };
 
 struct GimbalConfig {
@@ -103,7 +105,7 @@ public:
     std::string log_path, log_name;
 
     // control related
-    bool enable_sim2real_keyboard_control, enable_mocap_cmd_control, enable_robot_ue5_control, enable_head_gimbal_control, enable_zero_torque_state;
+    bool enable_sim2real_keyboard_control, enable_mocap_cmd_control, enable_robot_ue5_control, enable_head_gimbal_control, enable_zero_torque_state, enable_shutdown_motion_service;
     bool enable_hands_state_publish, enable_hands_cmd_publish;
     bool enable_move_to_default_pose = true;
 

@@ -11,6 +11,8 @@
 #include <wlrobot/idl/hg/IMUState_.hpp>
 #include <wlrobot/idl/hg/LowCmd_.hpp>
 #include <wlrobot/idl/hg/LowState_.hpp>
+#include <wlrobot/idl/hg/Robotstate_.hpp>
+#include <wlrobot/idl/hg/RobotstateSwitch_.hpp>
 
 // hands
 #include <wlrobot/idl/hg/HandCmd_.hpp>

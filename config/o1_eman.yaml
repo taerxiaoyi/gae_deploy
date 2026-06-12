@@ -35,6 +35,7 @@ task_registers:
     - task: MocapTask
       key: '3'
 enable_zero_torque_state: false
+enable_shutdown_motion_service: false
 
 tasks:
     BaseTaskCfg:

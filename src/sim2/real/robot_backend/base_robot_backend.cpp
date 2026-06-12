@@ -13,6 +13,9 @@ BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, c
     ).count(),
     std::memory_order_relaxed
   );
+
+  // robot cfg related
+  robot_cfg_ = cfg->getRobotConfig(cfg->robot_name);
 }
 
 void BaseRobotBackend::initChannel() {
@@ -109,6 +112,9 @@ bool BaseRobotBackend::getRawAction(CustomTypes::RobotBackendAction& out) {
 void BaseRobotBackend::printRobotStatus() {
   FRC_INFO("[BaseRobotBackend.printRobotStatus]========== Robot Status ==========");
   auto robot_backend_raw_state = raw_state_buffer_.GetCopy();
+
+  // Current Robot State
+  FRC_INFO("Current Robot State: " << current_robot_state_);
 
   // Tick
   FRC_INFO("Tick: " << robot_backend_raw_state.tick);

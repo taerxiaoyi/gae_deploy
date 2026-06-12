@@ -82,11 +82,13 @@ RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node) {
     RobotConfig config;
 
     // ---------- string list ----------
-    config.body_names            = node["body_names"].as<std::vector<std::string>>();
-    config.track_keypoints_names = node["track_keypoints_names"].as<std::vector<std::string>>();
-    config.left_wrist_names      = node["left_wrist_names"].as<std::vector<std::string>>();
-    config.right_wrist_names     = node["right_wrist_names"].as<std::vector<std::string>>();
-    config.id                    = node["id"].as<int>();
+    config.body_names               = node["body_names"].as<std::vector<std::string>>();
+    config.track_keypoints_names    = node["track_keypoints_names"].as<std::vector<std::string>>();
+    config.left_wrist_names         = node["left_wrist_names"].as<std::vector<std::string>>();
+    config.right_wrist_names        = node["right_wrist_names"].as<std::vector<std::string>>();
+    config.id                       = node["id"].as<int>();
+    config.robot_state_topic        = get_optional_string(node, "robot_state_topic");
+    config.robot_state_switch_topic = get_optional_string(node, "robot_state_switch_topic");
 
     // ---------- int list -> Eigen ----------
     auto dst_vec = node["dst_idx"].as<std::vector<int>>();
@@ -267,5 +269,6 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_hands_state_publish       = root_["enable_hands_state_publish"].as<bool>();
     enable_hands_cmd_publish         = root_["enable_hands_cmd_publish"].as<bool>();
     enable_zero_torque_state         = root_["enable_zero_torque_state"].as<bool>();
+    enable_shutdown_motion_service   = root_["enable_shutdown_motion_service"].as<bool>();
 }
 

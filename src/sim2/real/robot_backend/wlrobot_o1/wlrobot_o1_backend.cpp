@@ -12,13 +12,86 @@ WlrobotO1Backend::WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
 void WlrobotO1Backend::initChannel() {
   BaseRobotBackend::initChannel();
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
-  shutdownMotionService();
+  initRobotStateChannels();
+  if (cfg_->enable_shutdown_motion_service) shutdownMotionService();
   BaseRobotBackend::checkMsgType();
   wlrobot_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);  
 }
 
+void WlrobotO1Backend::initRobotStateChannels() {
+  robot_state_subscriber_ = std::make_unique<ChannelSubscriber<Robotstate_>>(robot_cfg_.robot_state_topic);
+  robot_state_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->RobotStateHandler(message);
+    }, 1
+  );
+}
+
+void WlrobotO1Backend::RobotStateHandler(const void *message) {
+  const Robotstate_& msg = *(const Robotstate_ *)message;
+  current_robot_state_   = static_cast<uint32_t>(msg.mode());
+  robot_state_received_  = true;
+}
+
 void WlrobotO1Backend::shutdownMotionService() {
- 
+  robot_state_switch_publisher_ = std::make_unique<ChannelPublisher<RobotstateSwitch_>>(robot_cfg_.robot_state_switch_topic);
+  robot_state_switch_publisher_->InitChannel();
+  RobotstateSwitch_ robot_state_switch{};
+
+  int kMaxRetry = 5;
+  int kSleepSec = 2;
+  int retry = 0;
+
+  while (!robot_state_received_ && retry < kMaxRetry) {
+    FRC_INFO("[WlrobotO1Backend.shutdownMotionService] Waiting to receive robot state...");
+    sleep(kSleepSec);
+    ++retry;
+  }
+
+  if (!robot_state_received_) {
+    FRC_ERROR("[WlrobotO1Backend.shutdownMotionService] Failed to receive robot state.");
+    std::exit(0);
+  }
+
+  retry = 0;
+  while (current_robot_state_ == 1 && retry < kMaxRetry) {
+    FRC_INFO("[WlrobotO1Backend.shutdownMotionService] Exiting initial mode, "
+                    << "current_state=" << static_cast<int>(current_robot_state_.load())
+                    << ", switch_mode=2"
+                    << ", retry=" << retry + 1 << "/" << kMaxRetry);
+
+    robot_state_switch.switch_mode(2);
+    robot_state_switch_publisher_->Write(robot_state_switch);
+
+    sleep(kSleepSec);
+    ++retry;
+  }
+
+  if (current_robot_state_ == 1) {
+    FRC_INFO("[WlrobotO1Backend.shutdownMotionService] Failed to exit initial mode, " << "current_state=" << static_cast<int>(current_robot_state_.load()));
+    std::exit(0);
+  }
+
+  retry = 0;
+  while (current_robot_state_ != 7 && retry < kMaxRetry) {
+    FRC_INFO("[WlrobotO1Backend.shutdownMotionService] Trying to enter zero torque/debug mode, "
+                    << "current_state=" << static_cast<int>(current_robot_state_.load())
+                    << ", switch_mode=7"
+                    << ", retry=" << retry + 1 << "/" << kMaxRetry);
+
+    robot_state_switch.switch_mode(7);
+    robot_state_switch_publisher_->Write(robot_state_switch);
+
+    sleep(kSleepSec);
+    ++retry;
+  }
+
+  if (current_robot_state_ != 7) {
+    FRC_INFO("[WlrobotO1Backend.shutdownMotionService] Failed to enter debug mode, " << "current_state=" << static_cast<int>(current_robot_state_.load()));
+    std::exit(0);
+  }
+
+  FRC_INFO("[WlrobotO1Backend.shutdownMotionService] Debug Mode switched successfully, " << "current_state=" << static_cast<int>(current_robot_state_.load()));
 }
 
 void WlrobotO1Backend::initHgChannels() {
@@ -117,6 +190,8 @@ void WlrobotO1Backend::initHgLowstateChannels() {
       this->LowStateHgHandler(message);
     }, 1
   );
+
+  initRobotStateChannels();
 }
 
 // for simulate robot

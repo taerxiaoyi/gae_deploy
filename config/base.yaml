@@ -174,6 +174,9 @@ robots:
         dst_idx: [0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
 
+        robot_state_topic: "rt/robotstate"
+        robot_state_switch_topic: "rt/robotstate_switch"
+
     kepler_k2: 
         id: 2
         body_names: [
@@ -286,6 +289,7 @@ enable_head_gimbal_control: false
 enable_hands_state_publish: true
 enable_hands_cmd_publish: true
 enable_zero_torque_state: true
+enable_shutdown_motion_service: true
 
 # webctrl
 mocap_ue5_web_topic: WR/MocapUE

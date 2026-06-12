@@ -1,5 +1,16 @@
 # Change log
 
+## [1.2.0.1] - 2026-06-11
+
+### Added
+- Support for Wlrobot O1 to switch to debug mode automatically
+
+### Changed
+- Deploy policy version starts from 1.2.0
+
+### Fixed
+- Fix blending phrase current pos error
+
 ## [1.4.8] - 2026-05-29
 
 ### Added
