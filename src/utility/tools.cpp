@@ -313,7 +313,6 @@ namespace tools {
     
     void changeToWebCtrlModeTopic(std::shared_ptr<BaseRobotConfig> config) {
         config->enable_webctrl           = true;
-        config->enable_zero_torque_state = true;
         config->mocap_ue5_topic          = config->mocap_ue5_web_topic;
         config->mocap_ue5_response_topic = config->mocap_ue5_web_response_topic;
         config->mocap_ue5_hands_topic    = config->mocap_ue5_hands_web_topic;
