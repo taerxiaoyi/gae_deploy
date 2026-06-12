@@ -352,6 +352,9 @@ namespace tools {
         if (opts.hands_order_reversed) config->hands_order_reversed = opts.hands_order_reversed;
         config->checkHandTypeValidity(config->hands_type);
 
+        // zero torque related
+        if (opts.enable_zero_torque) config->enable_zero_torque_state = opts.enable_zero_torque;
+
         if (opts.no_default_pose) {
             config->enable_zero_torque_state = false;
             config->enable_move_to_default_pose = false;

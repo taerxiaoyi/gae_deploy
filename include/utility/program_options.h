@@ -28,6 +28,7 @@ struct ProgramOptions {
     bool enable_gimbal = false;
     bool enable_webctrl = false;
     bool no_default_pose = false;
+    bool enable_zero_torque = false;
     bool enable_robot_ue5_control = false;
 };
 
