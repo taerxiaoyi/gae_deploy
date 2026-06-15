@@ -295,6 +295,7 @@ enable_shutdown_motion_service: true
 mocap_ue5_web_topic: WR/MocapUE
 mocap_ue5_web_response_topic: WR/MocapUEResponse
 mocap_ue5_hands_web_topic: WR/MocapUEHand
+mocap_ue5_head_gimbal_web_topic: WR/MocapUEHeadGimbal
 robot_ue5_web_topic: WR/RobotUE
 hands_state_web_topic: WR/HandState
 hands_cmd_web_topic: WR/MocapUEHandCmdResponse

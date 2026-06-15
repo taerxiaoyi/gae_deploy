@@ -177,6 +177,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mocap_ue5_web_topic             = withPrefix("mocap_ue5_web_topic");
     mocap_ue5_web_response_topic    = withPrefix("mocap_ue5_web_response_topic");
     mocap_ue5_hands_web_topic       = withPrefix("mocap_ue5_hands_web_topic");
+    mocap_ue5_head_gimbal_web_topic = withPrefix("mocap_ue5_head_gimbal_web_topic");
     hands_state_web_topic           = withPrefix("hands_state_web_topic");
     hands_cmd_web_topic             = withPrefix("hands_cmd_web_topic");
     web_cmds_topic                  = withPrefix("web_cmds_topic");

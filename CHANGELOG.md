@@ -4,6 +4,7 @@
 
 ### Added
 - Support for Wlrobot O1 to switch to debug mode automatically
+- Add web ctrl gimbal related topic
 
 ### Changed
 - Deploy policy version starts from 1.2.0
