@@ -1,5 +1,6 @@
 msg_type: "hg"   
 imu_type: "pelvis"  
+target_robot_state: debug_mode
 
 personal_topic_prefix: ""
 unitree_lowcmd_topic: "rt/lowcmd"

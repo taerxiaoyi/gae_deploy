@@ -114,7 +114,7 @@ void BaseRobotBackend::printRobotStatus() {
   auto robot_backend_raw_state = raw_state_buffer_.GetCopy();
 
   // Current Robot State
-  FRC_INFO("Current Robot State: " << current_robot_state_);
+  FRC_INFO("Current Robot State: " << static_cast<int>(current_robot_state_.load()));
 
   // Tick
   FRC_INFO("Tick: " << robot_backend_raw_state.tick);

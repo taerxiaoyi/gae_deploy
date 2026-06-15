@@ -64,7 +64,7 @@ public:
     std::string robot_name, hands_type, head_gimbal_type;
 
     // eman
-    std::string msg_type, imu_type;
+    std::string msg_type, imu_type, target_robot_state;
     std::string personal_topic_prefix;
     std::string lowcmd_topic, lowstate_topic;
     std::string unitree_lowcmd_topic, unitree_lowstate_topic;

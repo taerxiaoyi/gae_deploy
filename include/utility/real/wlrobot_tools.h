@@ -34,6 +34,21 @@ enum class Mode {
   AB = 1   // Parallel Control for A/B Joints
 };
 
+// Robot state enum
+enum class RobotState : uint8_t {
+  NONE_MODE           = 0x00,  
+  INIT_MODE           = 0x01,  // 初始化模式
+  DISABLE_MODE        = 0x02,  // 零力矩模式
+  DAMP_MODE           = 0x03,  // 阻尼模式
+  ZERO_MODE           = 0x04,  // 回零模式
+  LOCO_MODE           = 0x05,  // 运控模式
+  GAE_MODE            = 0x06,  // GAE模式
+  DEBUG_MODE          = 0x07,  // 调试模式
+  ERROR_MODE          = 0x08,  // 故障模式
+  MAINTAIN_MODE       = 0x09,  // 维护模式（升级，校正，产检等，暂不使用）
+  SQUAT_MODE          = 0x0A   // 半蹲模式（可能不使用）
+};
+
 namespace wlrobot_tools {
   void init_cmd_hg(LowCmd_& cmd, uint8_t mode_machine, Mode mode_pr);
 }

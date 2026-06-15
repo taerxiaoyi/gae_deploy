@@ -4,6 +4,7 @@
 
 ### Added
 - Support for Wlrobot O1 to switch to debug mode automatically
+- Support for Wlrobot O1 to switch to GAE mode automatically
 - Add web ctrl gimbal related topic
 
 ### Changed

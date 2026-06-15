@@ -1,0 +1,68 @@
+include: config/base.yaml
+target_robot_state: gae_mode
+unitree_lowcmd_topic: rt/lowcmd_gae
+
+kps: [
+    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
+    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
+    40.179, 28.501, 28.501,
+    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778,
+    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778
+]
+kds: [
+    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
+    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
+    2.557, 1.814, 1.814,
+    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068,
+    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068
+]
+default_joint_pos: [G mod
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+    0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0
+]
+num_actions: 29
+
+# custom
+robot_name: wlrobot_o1
+log_name: o1_eman
+xml_variants:
+    box: resources/robots/o1_urdf/scene_29dof.xml
+    wuji: resources/robots/o1_hand/scene_o1_hand.xml
+    brainco_revo2: resources/robots/o1_hand/scene_o1_hand.xml
+gamepad_type: logitech
+task_registers:
+    - task: MocapTask
+      key: '3'
+enable_zero_torque_state: false
+
+tasks:
+    BaseTaskCfg:
+        action_clip: 20.0
+        action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
+        self_obs_scale:
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 0.25
+
+    MocapTaskCfg:
+        base_dir_path: "resources/policies/o1/0417-o1-1"
+        override_yaml_path: "teleopTask.yaml"
+        policy_path: "teleopTask.pt"
+        engine_path: "teleopTask.engine"
+        num_obs: 0 # num_obs define by json file
+        num_actions: 29
+        num_output_additional: 90
+        num_hidden: 0 # num_hidden define by json file
+
+        # custom task cfg
+        self_obs_scale_heading: 0.5
+        json_path: "teleopTask.json"

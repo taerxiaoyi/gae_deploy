@@ -149,6 +149,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     gamepad_type                    = root_["gamepad_type"].as<std::string>();
     msg_type                        = root_["msg_type"].as<std::string>();
     imu_type                        = root_["imu_type"].as<std::string>();
+    target_robot_state              = root_["target_robot_state"].as<std::string>();
 
     // topic related
     personal_topic_prefix           = root_["personal_topic_prefix"].as<std::string>();

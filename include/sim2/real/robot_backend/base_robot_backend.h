@@ -64,7 +64,7 @@ protected:
 
   RobotConfig robot_cfg_;
 
-  std::atomic <uint32_t> current_robot_state_{0};
+  std::atomic <uint8_t> current_robot_state_{0};
   std::atomic_bool robot_state_received_{false};
 };
 

@@ -33,6 +33,8 @@ gamepad_type: logitech
 task_registers:
     - task: DanceTask
       key: '1'
+enable_zero_torque_state: false
+enable_shutdown_motion_service: false
 
 tasks:
     BaseTaskCfg:

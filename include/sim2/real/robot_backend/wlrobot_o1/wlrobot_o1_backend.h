@@ -34,6 +34,8 @@ private:
     
     std::unique_ptr<ChannelPublisher<RobotstateSwitch_>> robot_state_switch_publisher_;    // Robot state switch publisher
     std::unique_ptr<ChannelSubscriber<Robotstate_>> robot_state_subscriber_;                // Robot state subscriber
+    RobotState target_robot_state_ = RobotState::DEBUG_MODE;
+
 
     // for simulate robot
     std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             
