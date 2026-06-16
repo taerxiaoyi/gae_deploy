@@ -35,17 +35,26 @@ Style rule:
 Example:
 #1
 python plot/plot_joint_log_with_limits.py \
-      log/20260616_1109_k2_mujoco/sim2mujoco_joint_log.csv \
+      log/20260616_1111_k2_real/sim2real_joint_log.csv \
       --limit-yaml config/k2.yaml
 
 #2    
 python plot/plot_joint_log_with_limits.py \
-    log/20260616_1109_k2_mujoco/sim2mujoco_joint_log.csv \
+    log/20260616_1111_k2_real/sim2real_joint_log.csv \
+    --limit-yaml config/k2.yaml \
+    --start 15 \
+    --end 20 \
+    --out-dir log/20260616_1111_k2_real/plots_10_40 \
+    --dpi 400
+
+python plot_joint_log_with_limits.py \
+    log/20260615_1740_k2_mujoco/sim2mujoco_joint_log.csv \
     --limit-yaml config/k2.yaml \
     --start 10 \
-    --end 40 \
-    --out-dir log/20260615_1740_k2_mujoco/plots_10_40 \
-    --dpi 400
+    --end 20 \
+    --out-dir log/20260616_1111_k2_real/plots_10_20 \
+    --dpi 200 \
+    --font-size 14
 """
 
 import argparse
@@ -55,10 +64,11 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.ticker import AutoMinorLocator
 
 # Plot style convention:
 #   actual feedback values: blue solid
-#   action/command values: black dashed
+#   action/command values: orange dashed
 #   hard limits: red dashed
 #   safe torque limits: orange dash-dot
 ACTUAL_COLOR = "tab:blue"
@@ -67,23 +77,46 @@ LIMIT_COLOR = "red"
 SAFE_COLOR = "orange"
 
 
-def set_one_row_legend(ax, fontsize: int = 9):
+def set_one_row_legend(ax, fontsize: Optional[int] = None):
     """Draw each subplot legend in one row with multiple columns."""
     handles, labels = ax.get_legend_handles_labels()
     if not handles:
         return
-    ax.legend(
-        handles,
-        labels,
+
+    kwargs = dict(
+        handles=handles,
+        labels=labels,
         loc="lower center",
         bbox_to_anchor=(0.5, 1.01),
         ncol=len(handles),
-        fontsize=fontsize,
         frameon=True,
         borderaxespad=0.2,
         columnspacing=1.0,
         handlelength=2.5,
     )
+    if fontsize is not None:
+        kwargs["fontsize"] = fontsize
+    ax.legend(**kwargs)
+
+
+def apply_axis_ticks_and_grid(ax):
+    """Enable clear major/minor ticks and grids on one subplot."""
+    ax.minorticks_on()
+
+    # AutoMinorLocator gives several minor ticks between neighboring major ticks.
+    # It is safe here because all three panels use ordinary linear axes.
+    ax.xaxis.set_minor_locator(AutoMinorLocator())
+    ax.yaxis.set_minor_locator(AutoMinorLocator())
+
+    ax.tick_params(axis="both", which="major", length=7, width=1.1, direction="inout")
+    ax.tick_params(axis="both", which="minor", length=3.5, width=0.8, direction="in")
+
+    # 关键：sharex=True 时，上面子图默认隐藏 x 轴刻度数字。
+    # 这里强制每个子图都显示 x 轴刻度数字。
+    ax.tick_params(axis="x", which="both", labelbottom=True)
+
+    ax.grid(True, which="major", linestyle="-", linewidth=0.65, alpha=0.38)
+    ax.grid(True, which="minor", linestyle=":", linewidth=0.45, alpha=0.28)
 
 
 def parse_args():
@@ -104,6 +137,30 @@ def parse_args():
     parser.add_argument("--start", type=float, default=None, help="Optional start time in seconds.")
     parser.add_argument("--end", type=float, default=None, help="Optional end time in seconds.")
     parser.add_argument("--dpi", type=int, default=200, help="Saved figure DPI.")
+    parser.add_argument(
+        "--font-size",
+        type=int,
+        default=16,
+        help="Base font size for labels and text. Default: 13.",
+    )
+    parser.add_argument(
+        "--tick-font-size",
+        type=int,
+        default=None,
+        help="Tick label font size. Default: same as --font-size.",
+    )
+    parser.add_argument(
+        "--legend-font-size",
+        type=int,
+        default=None,
+        help="Legend font size. Default: --font-size - 1.",
+    )
+    parser.add_argument(
+        "--title-font-size",
+        type=int,
+        default=None,
+        help="Figure title font size. Default: --font-size + 2.",
+    )
     parser.add_argument(
         "--no-show-limit-lines",
         action="store_true",
@@ -447,7 +504,7 @@ def plot_joint(
     tau_est = pd.to_numeric(df[f"{joint}_tau_est"], errors="coerce")
 
     # A slightly larger figure keeps one-row legends readable.
-    fig, axes = plt.subplots(3, 1, figsize=(15, 11.5), sharex=True)
+    fig, axes = plt.subplots(3, 1, figsize=(16, 12.5), sharex=True)
 
     # Position panel:
     #   q is actual feedback -> blue solid
@@ -498,7 +555,7 @@ def plot_joint(
             )
 
     axes[0].set_ylabel("Position (rad)")
-    axes[0].grid(True)
+    apply_axis_ticks_and_grid(axes[0])
     set_one_row_legend(axes[0])
 
     # Velocity panel:
@@ -524,7 +581,7 @@ def plot_joint(
             )
 
     axes[1].set_ylabel("Velocity (rad/s)")
-    axes[1].grid(True)
+    apply_axis_ticks_and_grid(axes[1])
     set_one_row_legend(axes[1])
 
     # Torque panel:
@@ -584,11 +641,11 @@ def plot_joint(
 
     axes[2].set_ylabel("Torque (Nm)")
     axes[2].set_xlabel("Time (s)")
-    axes[2].grid(True)
+    apply_axis_ticks_and_grid(axes[2])
     set_one_row_legend(axes[2])
 
     fig.suptitle(joint, y=0.995)
-    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.975], h_pad=2.2)
+    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.975], h_pad=1.5)
 
     safe_name = joint.replace("/", "_")
     fig.savefig(out_dir / f"{safe_name}.png", dpi=dpi)
@@ -596,6 +653,20 @@ def plot_joint(
 
 def main():
     args = parse_args()
+
+    tick_font_size = args.tick_font_size if args.tick_font_size is not None else args.font_size
+    legend_font_size = args.legend_font_size if args.legend_font_size is not None else max(args.font_size - 1, 8)
+    title_font_size = args.title_font_size if args.title_font_size is not None else args.font_size + 2
+
+    plt.rcParams.update({
+        "font.size": args.font_size,
+        "axes.labelsize": args.font_size,
+        "xtick.labelsize": tick_font_size,
+        "ytick.labelsize": tick_font_size,
+        "legend.fontsize": legend_font_size,
+        "figure.titlesize": title_font_size,
+        "axes.unicode_minus": False,
+    })
 
     csv_path = Path(args.csv_path)
     if not csv_path.exists():
