@@ -1,3 +1,3 @@
 [submodule "library/robot_shared"]
 	path = library/robot_shared
-	url = https://github.com/Zhijie-He/robot_shared
+	url = git@192.168.0.199:locomotion/robot_shared
