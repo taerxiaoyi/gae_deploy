@@ -398,6 +398,7 @@ void Sim2MujocoEnv::initMujocoJointLogger() {
     mujoco_joint_log_
         << "," << name << "_q"
         << "," << name << "_dq"
+        << "," << name << "_q_target"
         << "," << name << "_tau_cmd_est"
         << "," << name << "_tau_est";
   }
@@ -410,6 +411,7 @@ void Sim2MujocoEnv::initMujocoJointLogger() {
 void Sim2MujocoEnv::writeMujocoJointLog(
     const Eigen::VectorXf& joint_pos,
     const Eigen::VectorXf& joint_vel,
+    const Eigen::VectorXf& joint_target_pos,
     const Eigen::VectorXf& tau_cmd_est,
     const Eigen::VectorXf& tau_est
 ) {
@@ -425,6 +427,7 @@ void Sim2MujocoEnv::writeMujocoJointLog(
     mujoco_joint_log_
         << "," << joint_pos[i]
         << "," << joint_vel[i]
+        << "," << joint_target_pos[i]
         << "," << tau_cmd_est[i]
         << "," << tau_est[i];
   }
@@ -506,11 +509,13 @@ void Sim2MujocoEnv::computeAndApplyActuation(){
   // split 后 first 是机器人本体关节，second 是 hands。
   auto joint_pos_split = tools::resolveCompatibilitySplit(joint_pos_full, joint_split_index_);
   auto joint_vel_split = tools::resolveCompatibilitySplit(joint_vel_full, joint_split_index_);
+  auto target_pos_split = tools::resolveCompatibilitySplit(pTarget, joint_split_index_);
   auto tau_cmd_split   = tools::resolveCompatibilitySplit(tauCmd, joint_split_index_);
   auto tau_est_split   = tools::resolveCompatibilitySplit(tau_applied_full, joint_split_index_);
 
   const Eigen::VectorXf& joint_pos_log = joint_pos_split.first;
   const Eigen::VectorXf& joint_vel_log = joint_vel_split.first;
+  const Eigen::VectorXf& joint_target_pos_log = target_pos_split.first;
   const Eigen::VectorXf& tau_cmd_log   = tau_cmd_split.first;
   const Eigen::VectorXf& tau_est_log   = tau_est_split.first;
 
@@ -520,6 +525,7 @@ void Sim2MujocoEnv::computeAndApplyActuation(){
   writeMujocoJointLog(
       joint_pos_log,
       joint_vel_log,
+      joint_target_pos_log,
       tau_cmd_log,
       tau_est_log
   );

@@ -287,6 +287,7 @@ void Sim2RealEnv::initRealJointLogger() {
     real_joint_log_
         << "," << name << "_q"
         << "," << name << "_dq"
+        << "," << name << "_q_target"
         << "," << name << "_tau_cmd_est"
         << "," << name << "_tau_est";
   }
@@ -312,12 +313,14 @@ void Sim2RealEnv::writeRealJointLog(const Eigen::VectorXf& tau_cmd_est) {
   for (int i = 0; i < jointDim_; ++i) {
     const float q = robot_backend_raw_state_.joint_pos[i];
     const float dq = robot_backend_raw_state_.joint_vel[i];
+    const float q_target = robot_backend_action_.joint_pos[i];
     const float tau_cmd = tau_cmd_est[i];
     const float tau_est = robot_backend_raw_state_.joint_motor_tau_est[i];
 
     real_joint_log_
         << "," << q
         << "," << dq
+        << "," << q_target
         << "," << tau_cmd
         << "," << tau_est;
   }

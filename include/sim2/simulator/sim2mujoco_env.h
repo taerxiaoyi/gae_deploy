@@ -32,7 +32,13 @@ private:
   void updateTorqueSafety(const Eigen::VectorXf& tau_cmd);
 
   void initMujocoJointLogger();
-  void writeMujocoJointLog(const Eigen::VectorXf& joint_pos, const Eigen::VectorXf& joint_vel, const Eigen::VectorXf& tau_cmd_est, const Eigen::VectorXf& tau_est);
+  void writeMujocoJointLog(
+    const Eigen::VectorXf& joint_pos,
+    const Eigen::VectorXf& joint_vel,
+    const Eigen::VectorXf& joint_target_pos,
+    const Eigen::VectorXf& tau_cmd_est,
+    const Eigen::VectorXf& tau_est
+);
   void initMujocoTorqueClip();
 
   std::thread step_thread_;
