@@ -155,6 +155,22 @@ bool Sim2RealEnv::moveToDefaultPos() {
     }
     moveToDefaultPosTimer.wait();
   }
+
+  if (cfg_->robot_name == "kepler_k2"){
+    sleep(1);
+    updateRobotState();
+    Eigen::VectorXf now_dof_pos = robot_backend_raw_state_.joint_pos;
+    Eigen::VectorXf dof_pos_gap(28);
+    dof_pos_gap << 
+        0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f,
+        0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f,
+        0.05f, 0.05f,
+        0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.05f,
+        0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.05f;
+
+    for (int i = 0; i < jointDim_; ++i) {if (abs(now_dof_pos[i] - cfg_->default_angles[i]) > 0.2) return false;}
+  }
+
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
   return true;
 }
