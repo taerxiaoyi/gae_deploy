@@ -3,6 +3,7 @@ set -e
 
 INSTALL_DIR="install"
 OUTPUT_DIR="packages"
+POLICY_DEPLOY_DIR="install/share/policy_deploy"
 
 function info() { echo -e "\033[1;36m[INFO]\033[0m $1"; }
 function ok()   { echo -e "\033[1;32m[OK]\033[0m $1"; }
@@ -19,9 +20,9 @@ mkdir -p "$OUTPUT_DIR"
 info "是否检查web ctrl?(y/n)"
 read -r webctrl_answer
 if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
-    RUNTIME_CONF="setup/etc/runtime.conf"
+    RUNTIME_CONF="install/etc/runtime.conf"
     TASK_NAME=$(grep '^TASK=' "$RUNTIME_CONF" | cut -d'=' -f2-)
-    TASK_CONFIG="config/${TASK_NAME}.yaml"
+    TASK_CONFIG="${POLICY_DEPLOY_DIR}/config/${TASK_NAME}.yaml"
 
     if [ -z "$TASK_NAME" ] || [ ! -f "$TASK_CONFIG" ]; then
         err "cannot find task config from ${RUNTIME_CONF}: ${TASK_CONFIG}"
@@ -42,14 +43,13 @@ if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
 
     case "$ROBOT_NAME" in
         unitree_g1)
-            RESOURCE_DIR="resources/robots/g1"
-            POLICY_DIR="resources/policies/g1"
+            RESOURCE_DIR="${POLICY_DEPLOY_DIR}/resources/robots/g1"
+            POLICY_DIR="${POLICY_DEPLOY_DIR}/resources/policies/g1"
             ;;
         wlrobot_o1)
-            RESOURCE_DIR="resources/robots/o1_hand"
-            POLICY_DIR="resources/policies/o1"
+            RESOURCE_DIR="${POLICY_DEPLOY_DIR}/resources/robots/o1_hand"
+            POLICY_DIR="${POLICY_DEPLOY_DIR}/resources/policies/o1"
             ;;
-        kepler_k2) RESOURCE_DIR="resources/robots/k2" ;;
         *)
             err "unsupported robot_name=${ROBOT_NAME} in ${TASK_CONFIG}"
             exit 1
