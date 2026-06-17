@@ -1,14 +1,6 @@
 // sim2/real/sim2real_env.cpp
 #include "sim2/real/sim2real_env.h"
 
-#include <iomanip>
-#include <algorithm>
-
-#include <iostream>
-#include <iomanip>
-using namespace std;
-
-
 Sim2RealEnv::Sim2RealEnv(const std::string& net_interface,
                          std::shared_ptr<const BaseRobotConfig> cfg,
                          std::shared_ptr<StateMachine> state_machine)

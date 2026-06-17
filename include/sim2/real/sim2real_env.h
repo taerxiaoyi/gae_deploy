@@ -4,6 +4,10 @@
 #include <chrono>
 #include <vector>
 #include <string>
+#include <iomanip>
+#include <algorithm>
+#include <iostream>
+using namespace std;
 
 #include "sim2/base_env.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
