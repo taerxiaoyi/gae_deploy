@@ -4,6 +4,10 @@
 #include <iomanip>
 #include <algorithm>
 
+#include <iostream>
+#include <iomanip>
+using namespace std;
+
 
 Sim2RealEnv::Sim2RealEnv(const std::string& net_interface,
                          std::shared_ptr<const BaseRobotConfig> cfg,
@@ -165,10 +169,14 @@ bool Sim2RealEnv::moveToDefaultPos() {
         0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f,
         0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f,
         0.05f, 0.05f,
-        0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.05f,
-        0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.05f;
+        0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.1f,
+        0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.1f;
 
-    for (int i = 0; i < jointDim_; ++i) {if (abs(now_dof_pos[i] - cfg_->default_angles[i]) > 0.2) return false;}
+    std::cout << setw(8) << "|" << setw(12) << "now_dof_pos" << "|" << setw(8)  << "default_pos" << " | " << setw(8) << "abs(gap)" << " | " << setw(8)  << "set_gap" << " | " << std::endl;
+    for (int i = 0; i < jointDim_; ++i) {
+      std::cout << setw(5) << i << ": |" << setw(12) << now_dof_pos[i] << " | " << setw(10)  << cfg_->default_angles[i] << " | " <<  fixed << setprecision(6) << abs(now_dof_pos[i] - cfg_->default_angles[i]) << " | " << setw(8)  << dof_pos_gap[i] << " | " << std::endl;
+      if (abs(now_dof_pos[i] - cfg_->default_angles[i]) > dof_pos_gap[i]) return false;
+    }
   }
 
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
