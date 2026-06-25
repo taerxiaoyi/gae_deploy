@@ -11,6 +11,20 @@ inline size_t getElementSize(nvinfer1::DataType dtype) {
     }
 }
 
+static void dumpFloatBin(const std::string& path, const float* data, size_t count)
+{
+    std::ofstream ofs(path, std::ios::binary);
+    if (!ofs) {
+        throw std::runtime_error("Failed to open dump file: " + path);
+    }
+
+    ofs.write(reinterpret_cast<const char*>(data), count * sizeof(float));
+
+    if (!ofs) {
+        throw std::runtime_error("Failed to write dump file: " + path);
+    }
+}
+
 TensorRT10InferenceEngine::TensorRT10InferenceEngine(std::shared_ptr<const BaseRobotConfig> cfg,
                                                  std::shared_ptr<const BaseTaskCfg> task_cfg,
                                                  const std::string& device,
@@ -102,6 +116,39 @@ Eigen::VectorXf TensorRT10InferenceEngine::predict(const Eigen::VectorXf& observ
     input.head(obDim) = observation;
     if (hiddenDim > 0) input.tail(hiddenDim) = prev_hidden_state_;
 
+    // === 检查输入 dtype ===
+    if (input_dtype_ != nvinfer1::DataType::kFLOAT) {
+        throw std::runtime_error("Only FLOAT input dump is supported for obs.bin");
+    }
+
+    // === 检查 Eigen input size 是否和 TensorRT engine 输入一致 ===
+    const size_t expectedInputBytes = static_cast<size_t>(input.size()) * sizeof(float);
+    if (expectedInputBytes != inputSize_) {
+        throw std::runtime_error(
+            "Input size mismatch: Eigen input bytes = " + std::to_string(expectedInputBytes) +
+            ", TensorRT input bytes = " + std::to_string(inputSize_)
+        );
+    }
+
+    // === 第 1000 次 predict 时 dump obs.bin ===
+    static std::atomic<uint64_t> predictCounter{0};
+    const uint64_t currentPredictCount =
+        predictCounter.fetch_add(1, std::memory_order_relaxed) + 1;
+
+    if (currentPredictCount == 1000) {
+        const char* envPath = std::getenv("TRT_DUMP_OBS_PATH");
+        std::cout << "000000" << std::endl;
+        std::string dumpPath = envPath ? std::string(envPath) : std::string("obs.bin");
+
+        dumpFloatBin(dumpPath, input.data(), static_cast<size_t>(input.size()));
+
+        DBG_INFO("[TensorRT10InferenceEngine.predict] Dumped obs at predict count "
+                 << currentPredictCount
+                 << " to " << dumpPath
+                 << ", float count = " << input.size()
+                 << ", bytes = " << expectedInputBytes);
+    }
+
     cudaMemcpy(buffers_[0], input.data(), inputSize_, cudaMemcpyHostToDevice);
 
     context_->enqueueV3(stream_);
@@ -110,6 +157,19 @@ Eigen::VectorXf TensorRT10InferenceEngine::predict(const Eigen::VectorXf& observ
     const int total_output_len = outputSize_ / getElementSize(output_dtype_);
     std::vector<float> output_data(total_output_len);
     cudaMemcpy(output_data.data(), buffers_[1], outputSize_, cudaMemcpyDeviceToHost);
+    
+    if (currentPredictCount == 1000) {
+        const char* outEnvPath = std::getenv("TRT_DUMP_OUTPUT_PATH");
+        std::string outDumpPath = outEnvPath ? std::string(outEnvPath) : std::string("output.bin");
+
+        dumpFloatBin(outDumpPath, output_data.data(), static_cast<size_t>(output_data.size()));
+
+        DBG_INFO("[TensorRT10InferenceEngine.predict] Dumped output at predict count "
+                << currentPredictCount
+                << " to " << outDumpPath
+                << ", float count = " << output_data.size()
+                << ", bytes = " << output_data.size() * sizeof(float));
+    }
 
     Eigen::VectorXf output = Eigen::Map<Eigen::VectorXf>(output_data.data(), total_output_len);
     Eigen::VectorXf actionWithAdditonalState = output.head(acDim + outputAdditionalDim);
