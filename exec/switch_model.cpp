@@ -313,6 +313,10 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     std::string topic_name  = g_result["topic_name"].as<std::string>();
     std::string lang        = g_result["lang"].as<std::string>();
     bool enable_webctrl     = g_result["webctrl"].as<bool>();
+    bool no_default_pose    = g_result["no_default_pose"].as<bool>();
+    bool enable_zero_torque = g_result["enable_zero_torque"].as<bool>();
+    bool gimbal             = g_result["gimbal"].as<bool>();
+    bool robotue            = g_result["robotue"].as<bool>();
 
     // ======== 更新 BodyPose 中的手部配置 ========
     if (hand == WR_GAE_ModelSwitch_NOFINGER) hands_type = "box";
@@ -339,6 +343,13 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
 
     if (g_result.count("version")) model_cmd += " --version";
     if (g_result.count("webctrl")) model_cmd += " --webctrl";
+    if (g_result.count("no_default_pose")) model_cmd += " --no_default_pose";
+    if (g_result.count("enable_zero_torque")) model_cmd += " --enable_zero_torque";
+    if (g_result.count("gimbal")) model_cmd += " --gimbal";
+    if (g_result.count("robotue")) model_cmd += " --robotue";
+
+    FRC_INFO("[switch_model.StartProcess] " << model_cmd);
+    log_GAE->publisher(model_cmd, 1);
 
     if (openpty(&pty_master_fd, &pty_slave_fd, nullptr, nullptr, nullptr) < 0) {
         perror("openpty");
@@ -544,10 +555,14 @@ int main(int argc, char** argv) {
       ("d,device", "Device to use: cpu or cuda", cxxopts::value<std::string>()->default_value("cuda"))
       ("engine", "Inference engine type: libtorch | tensorrt", cxxopts::value<std::string>()->default_value("tensorrt"))
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
+      ("no_default_pose", "disable move to default pose", cxxopts::value<bool>()->default_value("false"))
+      ("enable_zero_torque", "enable zero torque", cxxopts::value<bool>()->default_value("false"))
       ("interface", "Interface of cyclonedds", cxxopts::value<std::string>())
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
-      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""));
-    
+      ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""))
+      ("gimbal", "Enable head gimbal", cxxopts::value<bool>()->default_value("false"))
+      ("robotue", "Enable robot ue control", cxxopts::value<bool>()->default_value("false"));
+
       g_result = options.parse(argc, argv);
    
     if (!g_result.count("mode") || !g_result.count("config")) {
