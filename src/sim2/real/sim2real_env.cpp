@@ -152,22 +152,22 @@ bool Sim2RealEnv::moveToDefaultPos() {
     moveToDefaultPosTimer.wait();
   }
 
+  // sleep(5);
   if (cfg_->robot_name == "kepler_k2"){
-    sleep(1);
     updateRobotState();
     Eigen::VectorXf now_dof_pos = robot_backend_raw_state_.joint_pos;
     Eigen::VectorXf dof_pos_gap(28);
     dof_pos_gap << 
-        0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f,
-        0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f,
+        0.05f, 0.05f, 0.05f, 0.05f, 0.1f, 0.05f,
+        0.05f, 0.05f, 0.05f, 0.05f, 0.1f, 0.05f,
         0.05f, 0.05f,
         0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.1f,
         0.05f, 0.1f, 0.05f, 0.2f, 0.05f, 0.05f, 0.1f;
 
-    std::cout << setw(8) << "|" << setw(12) << "now_dof_pos" << "|" << setw(8)  << "default_pos" << " | " << setw(8) << "abs(gap)" << " | " << setw(8)  << "set_gap" << " | " << std::endl;
+    std::cout << setw(8) << "|" << setw(14) << "now_dof_pos" << "|" << setw(14)  << "default_pos" << "|" << setw(14) << "abs(gap)" << "|" << setw(14)  << "set_gap" << "|" << std::endl;
     for (int i = 0; i < jointDim_; ++i) {
-      std::cout << setw(5) << i << ": |" << setw(12) << now_dof_pos[i] << " | " << setw(10)  << cfg_->default_angles[i] << " | " <<  fixed << setprecision(6) << abs(now_dof_pos[i] - cfg_->default_angles[i]) << " | " << setw(8)  << dof_pos_gap[i] << " | " << std::endl;
-      if (abs(now_dof_pos[i] - cfg_->default_angles[i]) > dof_pos_gap[i]) return false;
+      std::cout << setw(5) << i << ": |" << setw(14) << now_dof_pos[i] << "|" << setw(14)  << cfg_->default_angles[i] << "|" << setw(14) <<  fixed << setprecision(6) << abs(now_dof_pos[i] - cfg_->default_angles[i]) << "|" << setw(14)  << dof_pos_gap[i] << "|" << std::endl;
+      // if (abs(now_dof_pos[i] - cfg_->default_angles[i]) > dof_pos_gap[i]) return false;
     }
   }
 

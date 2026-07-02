@@ -137,7 +137,6 @@ Eigen::VectorXf TensorRT10InferenceEngine::predict(const Eigen::VectorXf& observ
 
     if (currentPredictCount == 1000) {
         const char* envPath = std::getenv("TRT_DUMP_OBS_PATH");
-        std::cout << "000000" << std::endl;
         std::string dumpPath = envPath ? std::string(envPath) : std::string("obs.bin");
 
         dumpFloatBin(dumpPath, input.data(), static_cast<size_t>(input.size()));

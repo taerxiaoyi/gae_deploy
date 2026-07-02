@@ -124,6 +124,7 @@ void KeplerK2Backend::sendCmd(LowCmd_& cmd) {
   dds_low_command.mode_pr()      = static_cast<uint8_t>(mode_pr_);
   dds_low_command.mode_machine() = mode_machine_;
 
+  // std::cout << "q: ";
   for (size_t i = 0; i < jointDim_; ++i) {
     dds_low_command.motor_cmd().at(i).mode() = 1;  // 1:Enable, 0:Disable
     dds_low_command.motor_cmd().at(i).tau()  = cmd.motor_cmd().at(i).tau();
@@ -131,7 +132,11 @@ void KeplerK2Backend::sendCmd(LowCmd_& cmd) {
     dds_low_command.motor_cmd().at(i).dq()   = cmd.motor_cmd().at(i).dq();
     dds_low_command.motor_cmd().at(i).kp()   = cmd.motor_cmd().at(i).kp();
     dds_low_command.motor_cmd().at(i).kd()   = cmd.motor_cmd().at(i).kd();
+    // if (i == 1){
+    //   std::cout << setw(4) << cmd.motor_cmd().at(i).q();
+    // }
   }
+  // std::cout << std::endl;
 
   dds_low_command.crc() = unitree_tools::Crc32Core((uint32_t *)&dds_low_command,(sizeof(dds_low_command) >> 2) - 1);
   lowcmd_publisher_->Write(dds_low_command);

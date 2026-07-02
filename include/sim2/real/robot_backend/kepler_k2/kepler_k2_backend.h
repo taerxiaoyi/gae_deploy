@@ -1,4 +1,6 @@
 #pragma once
+#include <iomanip>
+using namespace std;
 
 #include "utility/real/kepler_tools.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
