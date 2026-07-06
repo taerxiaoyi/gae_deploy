@@ -226,6 +226,7 @@ bool Sim2RealEnv::defaultPosState() {
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
   if (cfg_->stop == true) {
+    is_zero_state = true;
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;
   }
@@ -417,6 +418,7 @@ void Sim2RealEnv::run() {
   BaseEnv::runControlLoop();
   if (is_crouch == true) moveToCrouch();
   if (is_zero == true) moveToZero();
+  if (is_zero_state == true) zeroTorqueState();
 }
 
 void Sim2RealEnv::setUserInputPtr(std::shared_ptr<Listener> listener){

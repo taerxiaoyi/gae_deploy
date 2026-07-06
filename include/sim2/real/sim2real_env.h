@@ -47,6 +47,7 @@ private:
   std::string net_interface_;
   mutable bool is_crouch = false;
   mutable bool is_zero = false;
+  mutable bool is_zero_state = false;
   std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction   robot_backend_action_;
