@@ -70,10 +70,24 @@ public:
                           self_obs_T * self_obs_dim +
                           task_obs_T * task_obs_dim;
         } else if (version_ == 3) {
+            mocap_quat_init_     = false;
+            
             lag_shift_min_ = j["lags"]["shift_range"][0].get<int>();
             lag_shift_max_ = j["lags"]["shift_range"][1].get<int>();
 
             keypoints   = 11 * 7;
+            num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
+            num_hidden_ = 25 * keypoints +
+                          self_obs_T * self_obs_dim +
+                          task_obs_T * task_obs_dim;
+        } else if (version_ == 4) {
+            mocap_quat_init_     = false;
+            mocap_ue_msg_verson_ = "v2";
+
+            lag_shift_min_ = j["lags"]["shift_range"][0].get<int>();
+            lag_shift_max_ = j["lags"]["shift_range"][1].get<int>();
+
+            keypoints   = 23 * 7;
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
             num_hidden_ = 25 * keypoints +
                           self_obs_T * self_obs_dim +
@@ -86,12 +100,14 @@ public:
 
 public:
     // model related params
-    int num_flags               = 1;
+    int num_flags                    = 1;
     float self_obs_scale_heading_;
-    int version_                = 1;    
-    int lag_shift_min_          = 0;
-    int lag_shift_max_          = 0;
-                                              
+    int version_                     = 1;    
+    int lag_shift_min_               = 0;
+    int lag_shift_max_               = 0;
+    bool mocap_quat_init_            = true;
+    std::string mocap_ue_msg_verson_ = "v1";
+    
 private:
     std::string json_path_;
 };
@@ -109,7 +125,8 @@ public:
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservationV1(const CustomTypes::RobotData& robotData);
-    void resolveTaskObservationV2(const CustomTypes::RobotData& robotData);
+    void resolveTaskObservationV2_3(const CustomTypes::RobotData& robotData);
+    void resolveTaskObservationV4(const CustomTypes::RobotData& robotData);
     void reset(bool mocap_quat_init = true) override;
     void resolveMocaUECMD();
     void changeFlags();

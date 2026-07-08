@@ -44,12 +44,14 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
                                        bool enable_body,
                                        bool enable_hand,
                                        bool enable_cmd,
-                                       bool enable_head_gimbal)
+                                       bool enable_head_gimbal,
+                                       const std::string& mocapue_msg_version)
     :cfg_(cfg),
      enable_body_(enable_body),
      enable_hand_(enable_hand),
      enable_cmd_(enable_cmd),
-     enable_head_gimbal_(enable_head_gimbal)
+     enable_head_gimbal_(enable_head_gimbal),
+     mocapue_msg_version_(mocapue_msg_version)
 {
     std::string error_msg;
     error_msg = "predefine:failed_create_dds_participant";
@@ -58,10 +60,21 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
     
     // body pose topic
     if(enable_body_) {   
-        error_msg = "predefine:failed_create_dds_topic";
-        topic_    = createTopic(participant_, &MocapUE_Msg_desc, cfg_->mocap_ue5_topic, error_msg);
-        error_msg = "predefine:failed_create_dds_reader";
-        reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgAvailable, error_msg); 
+        if (mocapue_msg_version_ == "v1") {
+            error_msg = "predefine:failed_create_dds_topic";
+            topic_    = createTopic(participant_, &MocapUE_Msg_desc, cfg_->mocap_ue5_topic, error_msg);
+            error_msg = "predefine:failed_create_dds_reader";
+            reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgV1Available, error_msg); 
+        } else if (mocapue_msg_version_ == "v2") {
+            error_msg = "predefine:failed_create_dds_topic";
+            topic_    = createTopic(participant_, &MocapUE_MsgV2_desc, cfg_->mocap_ue5_topic, error_msg);
+            error_msg = "predefine:failed_create_dds_reader";
+            reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgV2Available, error_msg); 
+        } else {
+            error_msg = "Unsupported mocap ue msg version: " + mocapue_msg_version_;
+            FRC_ERROR("[MocapMsgSubscriber.createParticipant] " << error_msg);
+            throw std::runtime_error("[MocapMsgSubscriber.createParticipant] " + error_msg);
+        }
     }
 
     // hand topic
@@ -125,7 +138,7 @@ void MocapMsgSubscriber::waitForInit() {
     }
 }
 
-void MocapMsgSubscriber::onMsgAvailable(dds_entity_t reader, void* arg)
+void MocapMsgSubscriber::onMsgV1Available(dds_entity_t reader, void* arg)
 {
     auto* self = static_cast<MocapMsgSubscriber*>(arg);
 
@@ -135,14 +148,36 @@ void MocapMsgSubscriber::onMsgAvailable(dds_entity_t reader, void* arg)
 
     int ret = dds_take(reader, samples, &info, 1, 1);
     if (ret > 0 && info.valid_data) {
-        if(!self->isForzen()) self->last_msg_ = sample;
+        if(!self->isFrozen()) self->last_msg_ = sample;
         self->has_msg_.store(true, std::memory_order_release);
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
             self->first_msg_received_ = true;
             self->init_cv_.notify_all();
-            FRC_HIGHLIGHT("[MocapMsgSubscriber.onMsgAvailable] predefine:first_mocap_data_received");
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.onMsgV1Available] predefine:first_mocap_data_received");
+        }
+    }
+}
+
+void MocapMsgSubscriber::onMsgV2Available(dds_entity_t reader, void* arg)
+{
+    auto* self = static_cast<MocapMsgSubscriber*>(arg);
+
+    MocapUE_MsgV2 sample;
+    void* samples[1] = { &sample };
+    dds_sample_info_t info;
+
+    int ret = dds_take(reader, samples, &info, 1, 1);
+    if (ret > 0 && info.valid_data) {
+        if(!self->isFrozen()) self->last_msg_v2_ = sample;
+        self->has_msg_v2_.store(true, std::memory_order_release);
+
+        if (!self->first_msg_received_) {
+            std::lock_guard<std::mutex> lk(self->init_mutex_);
+            self->first_msg_received_ = true;
+            self->init_cv_.notify_all();
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.onMsgV2Available] predefine:first_mocap_data_received");
         }
     }
 }
@@ -215,6 +250,17 @@ MocapUE_Msg MocapMsgSubscriber::subscribeMsg() const
         std::exit(EXIT_FAILURE);
     }
 }
+
+MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2() const
+{
+    if(ready()){
+        return last_msg_v2_;
+    } else {
+        FRC_CRITICAL("[MocapMsgSubscriber.subscribeMsgV2] predefine:no_mocap_data_available");
+        std::exit(EXIT_FAILURE);
+    }
+}
+
 
 MocapUEHandData_Msg MocapMsgSubscriber::subscribeHand() const
 {

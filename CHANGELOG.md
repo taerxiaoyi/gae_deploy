@@ -1,5 +1,10 @@
 # Change log
 
+## [1.2.0.2] - 2026-07-08
+
+### Added
+- Add Mocap Task V4 prase logic and V4 idl support
+
 ## [1.2.0.1] - 2026-06-11
 
 ### Added

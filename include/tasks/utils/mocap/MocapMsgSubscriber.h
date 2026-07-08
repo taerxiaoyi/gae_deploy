@@ -10,6 +10,7 @@
 #include "utility/logger.h"
 #include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/MocapUEMsg.h"
+#include "tasks/utils/mocap/MocapUEMsgV2.h"
 #include "tasks/utils/mocap/MocapUEHandData.h"
 #include "tasks/utils/mocap/MocapUECMDData.h"
 #include "tasks/utils/mocap/MocapUEHeadGimbalData.h"
@@ -20,12 +21,18 @@ public:
                        bool enable_body = true,
                        bool enable_hand = true,
                        bool enable_cmd  = false,
-                       bool enable_head_gimbal  = false);
+                       bool enable_head_gimbal  = false,
+                       const std::string& mocapue_msg_version = "v1");
     ~MocapMsgSubscriber();
 
     // --- UE body pose subscribe ---
     MocapUE_Msg subscribeMsg() const;
-    bool ready() const { return has_msg_.load(std::memory_order_acquire); }
+    MocapUE_MsgV2 subscribeMsgV2() const;
+    bool ready() const { 
+        if (mocapue_msg_version_ == "v1") return has_msg_.load(std::memory_order_acquire);
+        if (mocapue_msg_version_ == "v2") return has_msg_v2_.load(std::memory_order_acquire);
+        return false;
+    }
 
     // --- UE hand subscribe ---
     MocapUEHandData_Msg subscribeHand() const;
@@ -44,7 +51,7 @@ public:
         freeze_mocap_.store(enable, std::memory_order_release);
     }
 
-    bool isForzen() const {
+    bool isFrozen() const {
         return freeze_mocap_.load(std::memory_order_acquire);
     }
 
@@ -56,13 +63,15 @@ private:
 
     void waitForInit();
 
-    static void onMsgAvailable(dds_entity_t reader, void* arg);
+    static void onMsgV1Available(dds_entity_t reader, void* arg);
+    static void onMsgV2Available(dds_entity_t reader, void* arg);
     static void onHandAvailable(dds_entity_t reader, void* arg);
     static void onCmdAvailable(dds_entity_t reader, void* arg);
     static void onHeadGimbalAvailable(dds_entity_t reader, void* arg);
 
 private:
     bool enable_body_, enable_hand_, enable_cmd_, enable_head_gimbal_;
+    std::string mocapue_msg_version_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
 
     // body
@@ -71,6 +80,9 @@ private:
     dds_entity_t reader_{0};
     MocapUE_Msg last_msg_{};
     std::atomic<bool> has_msg_{false};
+    MocapUE_MsgV2 last_msg_v2_{};
+    std::atomic<bool> has_msg_v2_{false};
+
 
     std::mutex init_mutex_;
     std::condition_variable init_cv_;

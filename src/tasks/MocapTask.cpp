@@ -14,6 +14,8 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
         FRC_ERROR("[MocapTask.Const] MocapTask requires MocapTaskCfg");
         throw std::runtime_error("MocapTask requires MocapTaskCfg");
     }
+    BaseTask::reset(mocap_cfg_->mocap_quat_init_);
+
     DBG_INFO("[MocapTask.Const] MocapTask version: " << mocap_cfg_->version_);
     // 1. get track_keypoints index
     const auto& body_names            = mocap_cfg_->robot_cfg_.body_names;
@@ -38,7 +40,10 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     DBG_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
-    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, cfg_->enable_mocap_cmd_control);
+    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, 
+                                                           cfg_->enable_mocap_cmd_control, 
+                                                           cfg_->enable_head_gimbal_control,
+                                                           mocap_cfg_->mocap_ue_msg_verson_);
 
     // 4. used for MocapTask with hands
     // initialize left_wrist_ids_
@@ -193,7 +198,9 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
    if(mocap_cfg_->version_ == 1){
         resolveTaskObservationV1(raw_obs);
     } else if(mocap_cfg_->version_ == 2 || mocap_cfg_->version_ == 3){
-        resolveTaskObservationV2(raw_obs);
+        resolveTaskObservationV2_3(raw_obs);
+    }  else if(mocap_cfg_->version_ == 4){
+        resolveTaskObservationV4(raw_obs);
     } else {
         FRC_ERROR("[MocapTask.resolveTaskObservation] Unsupported MocapTask version: " << mocap_cfg_->version_);
         throw std::runtime_error("Unsupported MocapTask version: " + std::to_string(mocap_cfg_->version_));
@@ -273,7 +280,7 @@ void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) 
     observation.tail(mask_.size()) = mask_;
 }
 
-void MocapTask::resolveTaskObservationV2(const CustomTypes::RobotData& raw_obs) {
+void MocapTask::resolveTaskObservationV2_3(const CustomTypes::RobotData& raw_obs) {
     // 1. Length of self observation 
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
 
@@ -303,7 +310,7 @@ void MocapTask::resolveTaskObservationV2(const CustomTypes::RobotData& raw_obs) 
 
     if (expected_len != actual_len) {
         throw std::runtime_error(
-            "[MocapTask.resolveTaskObservationV2] Observation dimension mismatch! "
+            "[MocapTask.resolveTaskObservationV2_3] Observation dimension mismatch! "
             "Expected=" + std::to_string(expected_len) +
             ", Actual=" + std::to_string(actual_len) +
             " | self_obs=" + std::to_string(self_obs_len) +
@@ -311,6 +318,43 @@ void MocapTask::resolveTaskObservationV2(const CustomTypes::RobotData& raw_obs) 
     }
 
     // 10. Concatenate results into the observation vector 
+    observation.tail(keypoints.size()) = keypoints;
+}
+
+void MocapTask::resolveTaskObservationV4(const CustomTypes::RobotData& raw_obs) {
+    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
+
+    auto msg = mocap_receiver_->subscribeMsgV2();
+
+    constexpr int kKeypointNum = 23;
+    constexpr int kKeypointDim = 7;
+
+    Eigen::VectorXf keypoints(kKeypointNum * kKeypointDim);
+    keypoints.setZero();
+
+    for (int i = 0; i < kKeypointNum; ++i) {
+        keypoints[i * 7 + 0] = msg.xyz[i * 3 + 0];
+        keypoints[i * 7 + 1] = msg.xyz[i * 3 + 1];
+        keypoints[i * 7 + 2] = msg.xyz[i * 3 + 2];
+
+        keypoints[i * 7 + 3] = msg.wxyz[i * 4 + 0];
+        keypoints[i * 7 + 4] = msg.wxyz[i * 4 + 1];
+        keypoints[i * 7 + 5] = msg.wxyz[i * 4 + 2];
+        keypoints[i * 7 + 6] = msg.wxyz[i * 4 + 3];
+    }
+
+    const int actual_len = self_obs_len + static_cast<int>(keypoints.size());
+
+    if (observation.size() != actual_len) {
+        throw std::runtime_error(
+            "[MocapTask.resolveTaskObservationV4] Observation dimension mismatch! "
+            "Expected=" + std::to_string(observation.size()) +
+            ", Actual=" + std::to_string(actual_len) +
+            " | self_obs=" + std::to_string(self_obs_len) +
+            ", keypoints=" + std::to_string(keypoints.size())
+        );
+    }
+
     observation.tail(keypoints.size()) = keypoints;
 }
 
@@ -327,3 +371,4 @@ void MocapTask::reset(bool mocap_quat_init) {
 void MocapTask::changeFlags() {
     flags_.setOnes();
 }
+
