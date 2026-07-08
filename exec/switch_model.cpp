@@ -75,14 +75,26 @@ std::string exec_cmd(const std::string &cmd) {
     return result;
 }
 
-bool update_cyclone_interface() {
-    // ---------- 1. Auto detect Wi-Fi interface ----------
-    auto get_eth_iface = []() -> std::string {
-        std::string iface = exec_cmd("nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
-        iface.erase(std::remove(iface.begin(), iface.end(), '\n'), iface.end());
-        return iface;
-    };
+std::string get_eth_iface(){
+    // 选择名字最短的已连接的有限网口作为首选
+    std::string output = exec_cmd("nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
+    FRC_INFO("[switch_model.get_eth_iface] nmcli output: " << output);
+    std::istringstream iss(output);
+    std::string line;
+    std::string iface;
 
+    while (std::getline(iss, line)) {
+        if (line.empty()) {
+            continue;
+        }
+        if (iface.empty() || line.size() < iface.size()) {
+            iface = line;
+        }
+    }
+    return iface;
+}
+
+bool update_cyclone_interface() {
     std::string iface;
     if (g_result["interface"].count()) {
         iface = g_result["interface"].as<std::string>();
