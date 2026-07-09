@@ -378,9 +378,9 @@ void Sim2MujocoEnv::initMujocoJointLogger() {
     }
   }
 
-  std::string log_file = "sim2mujoco_joint_log.csv";
+  std::string log_file = "joint_log.csv";
   if (!cfg_->log_path.empty()) {
-    log_file = cfg_->log_path + "/sim2mujoco_joint_log.csv";
+    log_file = cfg_->log_path + "/joint_log.csv";
   }
 
   mujoco_joint_log_.open(log_file, std::ios::out);

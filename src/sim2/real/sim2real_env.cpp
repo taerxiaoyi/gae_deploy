@@ -73,6 +73,11 @@ bool Sim2RealEnv::zeroTorqueState() {
   robot_backend_action_.kd.setConstant(SAFE_KD);
   robot_backend_action_.torque.setZero();
 
+  updateRobotState();
+  Eigen::VectorXf tau_cmd_est =(robot_backend_action_.joint_pos - robot_backend_raw_state_.joint_pos).cwiseProduct(robot_backend_action_.kp)
+                              + (robot_backend_action_.joint_vel - robot_backend_raw_state_.joint_vel).cwiseProduct(robot_backend_action_.kd);
+  writeRealJointLog(tau_cmd_est);
+
   while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_moveto_default_pos_btn.pressed != 1 && cfg_->start == false
 #ifdef USE_WEBCTRL
     && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE
@@ -144,6 +149,10 @@ bool Sim2RealEnv::moveToDefaultPos() {
     robot_backend_action_.torque.setZero();
     robot_backend_->sendAction(robot_backend_action_);
 
+    Eigen::VectorXf tau_cmd_est =(robot_backend_action_.joint_pos - robot_backend_raw_state_.joint_pos).cwiseProduct(robot_backend_action_.kp)
+                                + (robot_backend_action_.joint_vel - robot_backend_raw_state_.joint_vel).cwiseProduct(robot_backend_action_.kd);
+    writeRealJointLog(tau_cmd_est);
+
     if (handsDim_ > 0){
       hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
       hands_backend_->processHandsAction(robot_backend_action_.hands);
@@ -201,6 +210,10 @@ bool Sim2RealEnv::defaultPosState() {
     robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
     robot_backend_->sendAction(robot_backend_action_);
+
+    Eigen::VectorXf tau_cmd_est =(robot_backend_action_.joint_pos - robot_backend_raw_state_.joint_pos).cwiseProduct(robot_backend_action_.kp)
+                                + (robot_backend_action_.joint_vel - robot_backend_raw_state_.joint_vel).cwiseProduct(robot_backend_action_.kd);
+    writeRealJointLog(tau_cmd_est);
 
     if (handsDim_ > 0){
       hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
@@ -284,9 +297,9 @@ void Sim2RealEnv::initRealJointLogger() {
     }
   }
 
-  std::string log_file = "sim2real_joint_log.csv";
+  std::string log_file = "joint_log.csv";
   if (!cfg_->log_path.empty()) {
-    log_file = cfg_->log_path + "/sim2real_joint_log.csv";
+    log_file = cfg_->log_path + "/joint_log.csv";
   }
 
   real_joint_log_.open(log_file, std::ios::out);
