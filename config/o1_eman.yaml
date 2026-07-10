@@ -35,7 +35,6 @@ task_registers:
     - task: MocapTask
       key: '3'
 enable_zero_torque_state: false
-enable_shutdown_motion_service: false
 
 tasks:
     BaseTaskCfg:
@@ -53,7 +52,7 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        base_dir_path: "resources/policies/o1/0417-o1-1"
+        base_dir_path: "resources/policies/o1/0710-o1-v3-3"
         override_yaml_path: "teleopTask.yaml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
