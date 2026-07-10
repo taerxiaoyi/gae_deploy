@@ -1,0 +1,73 @@
+include: config/base.yaml
+
+kps: [
+    100, 100, 100, 150, 40, 40, 
+    100, 100, 100, 150, 40, 40, 
+    400, 400, 400,
+    90, 60, 20, 60, 20, 20, 20,
+    90, 60, 20, 60, 20, 20, 20
+]
+kds: [
+    2, 2, 2, 4, 2, 2, 
+    2, 2, 2, 4, 2, 2,
+    5, 5, 5,
+    2, 1, 0.4, 1, 1, 1, 1,
+    2, 1, 0.4, 1, 1, 1, 1
+]
+default_joint_pos: [
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
+    -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+    0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0
+]
+num_actions: 29
+
+# custom
+robot_name: unitree_g1
+log_name: g1_stable_mocap
+enable_mocap_cmd_control: false
+xml_variants:
+    box: resources/robots/g1/scene_29dof.xml
+    dex3: resources/robots/g1/scene_29dof_dex3.xml
+    inspire_dfx: resources/robots/g1_inspire_hand/scene_29dof_inspire_hand.xml
+    brainco_revo2: resources/robots/g1_inspire_hand/scene_29dof_inspire_hand.xml
+gamepad_type: unitree
+task_registers:
+    - task: StableMocapTask
+      key: '3'
+
+tasks:
+    BaseTaskCfg:
+        action_clip: 10.0
+        action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
+        self_obs_scale:
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 1.0
+
+    StableMocapTaskCfg:
+        base_dir_path: "resources/policies/g1/ct3m_0929_best"
+        policy_path: "teleopTask.pt"
+        openvino_path: "teleopTask.xml"
+        engine_path: "teleopTask.engine"
+        num_obs: 0 # num_obs define by json file
+        num_actions: 29
+        num_output_additional: 90
+        num_hidden: 0 # num_hidden define by json file
+
+        # custom task cfg
+        self_obs_scale_heading: 0.5
+        json_path: "teleopTask.json"
+
+# publish
+is_published: true
+publish_name: SportModel
+publish_version: 1.0.0
+publish_description: Ready to run. Ready to jump. Let’s get moving!

@@ -66,8 +66,3 @@ tasks:
         self_obs_scale_heading: 0.5
         json_path: "teleopTask.json"
 
-# publish
-is_published: true
-publish_name: SportModel
-publish_version: 1.0.0
-publish_description: Ready to run. Ready to jump. Let’s get moving!

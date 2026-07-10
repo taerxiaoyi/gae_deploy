@@ -306,7 +306,7 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     std::string cyclone_file = cyclone_path.string();
 
     // 给config_name赋值
-    std::string config_name = name;
+    std::string config_name;
     for (const auto& model : models) {
         std::cout << "model.publish_name: " << model.publish_name << ", config_name: " << model.config_name << std::endl;
         if (model.publish_name == name) {
@@ -469,7 +469,7 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
 }
 
 void ModelListUpdate() {
-    const std::string config_dir = getPath("config/");
+    const std::string config_dir = getPath("config/publish/");
 
     std::int32_t id_counter = 0;
     models.clear(); // 每次接收到请求时清空旧数据，重新加载
@@ -489,7 +489,7 @@ void ModelListUpdate() {
             ModelTmp tmp;
             tmp.id = id_counter++;
             tmp.publish_name = yaml["publish_name"] ? yaml["publish_name"].as<std::string>() : "";
-            tmp.config_name = entry.path().stem().string();
+            tmp.config_name = "publish/" + entry.path().stem().string();
             tmp.version = yaml["publish_version"] ? yaml["publish_version"].as<std::string>() : "";
             tmp.description = yaml["publish_description"] ? yaml["publish_description"].as<std::string>() : "";
 

@@ -66,9 +66,4 @@ tasks:
         # custom task cfg
         self_obs_scale_heading: 0.5
         json_path: "teleopTask.json"
-
-# publish
-is_published: true
-publish_name: AgileModel
-publish_version: 1.0.0
-publish_description: More agile. Lower latency. Always in sync with you.
+        
