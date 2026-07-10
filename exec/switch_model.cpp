@@ -324,11 +324,6 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     std::string hands_type  = g_result["hands_type"].as<std::string>();
     std::string topic_name  = g_result["topic_name"].as<std::string>();
     std::string lang        = g_result["lang"].as<std::string>();
-    bool enable_webctrl     = g_result["webctrl"].as<bool>();
-    bool no_default_pose    = g_result["no_default_pose"].as<bool>();
-    bool enable_zero_torque = g_result["enable_zero_torque"].as<bool>();
-    bool gimbal             = g_result["gimbal"].as<bool>();
-    bool robotue            = g_result["robotue"].as<bool>();
 
     // ======== 更新 BodyPose 中的手部配置 ========
     if (hand == WR_GAE_ModelSwitch_NOFINGER) hands_type = "box";
