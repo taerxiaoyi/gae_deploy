@@ -22,7 +22,7 @@ read -r webctrl_answer
 if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
     RUNTIME_CONF="install/etc/runtime.conf"
     TASK_NAME=$(grep '^TASK=' "$RUNTIME_CONF" | cut -d'=' -f2-)
-    TASK_CONFIG="${POLICY_DEPLOY_DIR}/config/${TASK_NAME}.yaml"
+    TASK_CONFIG="${POLICY_DEPLOY_DIR}/config/publish/${TASK_NAME}.yaml"
 
     if [ -z "$TASK_NAME" ] || [ ! -f "$TASK_CONFIG" ]; then
         err "cannot find task config from ${RUNTIME_CONF}: ${TASK_CONFIG}"
