@@ -107,6 +107,7 @@ set(COMMON_LIBS
     robot_shared_unitree_sdk2
     robot_shared_custom_cyclonedds_sdk
     robot_shared_westlake_cyclonedds_sdk
+    robot_shared_orindec
 )
 
 ##################### Add additional libs according to rules #####################

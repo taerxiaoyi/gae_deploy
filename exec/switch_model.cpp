@@ -14,6 +14,7 @@
 #include <pty.h>
 #include <termios.h>
 #include <sys/ioctl.h>
+#include <orin_libdec.h>
 
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
@@ -75,33 +76,29 @@ std::string exec_cmd(const std::string &cmd) {
     return result;
 }
 
-std::string get_eth_iface(){
-    // 选择名字最短的已连接的有限网口作为首选
-    std::string output = exec_cmd("nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
-    FRC_INFO("[switch_model.get_eth_iface] nmcli output: " << output);
-    std::istringstream iss(output);
-    std::string line;
-    std::string iface;
-
-    while (std::getline(iss, line)) {
-        if (line.empty()) {
-            continue;
-        }
-        if (iface.empty() || line.size() < iface.size()) {
-            iface = line;
-        }
-    }
-    return iface;
-}
-
 bool update_cyclone_interface() {
+    // ---------- 1. choose interface ----------
     std::string iface;
     if (g_result["interface"].count()) {
         iface = g_result["interface"].as<std::string>();
         FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface: " << iface);
     } else {
         while (true) {
-            iface = get_eth_iface();
+            // Prefer the connected wired network interface with the shortest name.
+            std::string output = exec_cmd("nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
+            FRC_INFO("[switch_model.get_eth_iface] nmcli output: " << output);
+            std::istringstream iss(output);
+            std::string line;
+
+            while (std::getline(iss, line)) {
+                if (line.empty()) {
+                    continue;
+                }
+                if (iface.empty() || line.size() < iface.size()) {
+                    iface = line;
+                }
+            }
+            
             if (iface.empty()) {
                 FRC_ERROR("[switch_model.update_cyclone_interface] predefine:interface_not_found");
                 if (log_GAE) log_GAE->publisher("[60100010] Ethernet interface not found, retrying in 2 seconds...", 3);
@@ -281,7 +278,11 @@ void ProcessLogLine(std::string& line) {
 }
 
 void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
-    if (is_running) return;
+    if (is_running) {
+        DBG_INFO("[switch_model.StartProcess] is_running: " << is_running << ", model_pid: " << model_pid);
+        FRC_WARN("[switch_model.StartProcess] model is already running");
+        return;
+    }
 
     if (!update_cyclone_interface()) {
         FRC_ERROR("[switch_model.StartProcess] Failed to update CycloneDDS interface, cannot start model");
@@ -305,16 +306,6 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     }
     std::string cyclone_file = cyclone_path.string();
 
-    // 给config_name赋值
-    std::string config_name;
-    for (const auto& model : models) {
-        std::cout << "model.publish_name: " << model.publish_name << ", config_name: " << model.config_name << std::endl;
-        if (model.publish_name == name) {
-            config_name = model.config_name;
-            break;
-        }
-    }
-
     // ======== 从命令行参数读取 ========
     std::string mode        = g_result["mode"].as<std::string>();
     std::string device      = g_result["device"].as<std::string>();
@@ -324,6 +315,16 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     std::string hands_type  = g_result["hands_type"].as<std::string>();
     std::string topic_name  = g_result["topic_name"].as<std::string>();
     std::string lang        = g_result["lang"].as<std::string>();
+
+    // 给config_name赋值
+    std::string config_name;
+    for (const auto& model : models) {
+        FRC_INFO("[switch_model.StartProcess] model.publish_name: " << model.publish_name << ", config_name: " << model.config_name);
+        if (model.publish_name == name) {
+            config_name = model.config_name;
+            break;
+        }
+    }
 
     // ======== 更新 BodyPose 中的手部配置 ========
     if (hand == WR_GAE_ModelSwitch_NOFINGER) hands_type = "box";
@@ -335,28 +336,32 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     body_pose->initHandState();
 
     // ======== 拼接命令 ========
-    std::string model_cmd =
-        "export CYCLONEDDS_URI=" + cyclone_file + " ; " +
-        build_path + "/g1"
-        " -m " + mode +
-        " -c " + config_name +
-        " -d " + device +
-        " --net " + net_iface +
-        " --engine " + engine +
-        " --precision " + precision +
-        " --hands_type " + hands_type +
-        " --topic_name " + topic_name +
-        " --lang " + lang;
+    std::vector<std::string> gae_args = {
+        "-m", mode,
+        "-c", config_name,
+        "-d", device,
+        "--net", net_iface,
+        "--engine", engine,
+        "--precision", precision,
+        "--hands_type", hands_type,
+        "--topic_name", topic_name,
+        "--lang", lang,
+    };
 
-    if (g_result.count("version")) model_cmd += " --version";
-    if (g_result.count("webctrl")) model_cmd += " --webctrl";
-    if (g_result.count("no_default_pose")) model_cmd += " --no_default_pose";
-    if (g_result.count("enable_zero_torque")) model_cmd += " --enable_zero_torque";
-    if (g_result.count("gimbal")) model_cmd += " --gimbal";
-    if (g_result.count("robotue")) model_cmd += " --robotue";
+    if (g_result.count("version")) gae_args.push_back("--version");
+    if (g_result.count("webctrl")) gae_args.push_back("--webctrl");
+    if (g_result.count("no_default_pose")) gae_args.push_back("--no_default_pose");
+    if (g_result.count("enable_zero_torque")) gae_args.push_back("--enable_zero_torque");
+    if (g_result.count("gimbal")) gae_args.push_back("--gimbal");
+    if (g_result.count("robotue")) gae_args.push_back("--robotue");
 
-    FRC_INFO("[switch_model.StartProcess] " << model_cmd);
-    log_GAE->publisher(model_cmd, 1);
+    std::string gae_args_str;
+    for (const auto& arg : gae_args) {
+        if (!gae_args_str.empty()) gae_args_str += " ";
+        gae_args_str += arg;
+    }
+    FRC_INFO("[switch_model.StartProcess] gae_args_str: " << gae_args_str);
+    log_GAE->publisher("gae_args_str: " + gae_args_str, 1);
 
     if (openpty(&pty_master_fd, &pty_slave_fd, nullptr, nullptr, nullptr) < 0) {
         perror("openpty");
@@ -384,12 +389,33 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
         // 子进程不再需要 master/slave 原 fd
         close(pty_master_fd);
         close(pty_slave_fd);
+        
+        if (cfg->robot_name == "wlrobot_o1_backup"){
+            const char  *gae_enc_path = "./G1.enc"; 
+            std::vector<const char*> gae_argv;
+            gae_argv.reserve(gae_args.size() + 2);
+            gae_argv.push_back("g1");
+            for (const auto& arg : gae_args) gae_argv.push_back(arg.c_str()); 
+            gae_argv.push_back(nullptr);
 
-        // 不再需要 stdbuf
-        execl("/bin/bash", "bash", "-c", model_cmd.c_str(), nullptr);
+            int ret = 0;
+            ret = orin_gae_dec(gae_enc_path, gae_argv.data());
+            if (ret != 0) {
+                fprintf(stderr, "orin_dec: orin_gae_dec failed (ret=%d)\n", ret);
+            }
+            _exit(1);
+        } else {
+            std::string build_path = fs::canonical("/proc/self/exe").parent_path().string();
+            std::string model_cmd = build_path + "/g1";
+            for (const auto& arg : gae_args) {
+                if (!model_cmd.empty()) model_cmd += " ";
+                model_cmd += arg;
+            }
 
-        perror("execl failed");
-        _exit(1);
+            execl("/bin/bash", "bash", "-c", model_cmd.c_str(), nullptr);
+            perror("execl failed");
+            _exit(1);
+        }
     }
 
     close(pty_slave_fd);
@@ -459,7 +485,7 @@ void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
     model_response_msg_.timestamp = static_cast<int32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count());
 
-    if (msg.cmds == WR_GAE_ModelSwitch_LOAD_MODEL && !is_running) StartProcess(model_response_msg_.name, model_response_msg_.hand);
+    if (msg.cmds == WR_GAE_ModelSwitch_LOAD_MODEL) StartProcess(model_response_msg_.name, model_response_msg_.hand);
     if (msg.cmds == WR_GAE_ModelSwitch_KILL_MODEL) StopProcess();
 }
 
