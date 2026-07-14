@@ -86,10 +86,9 @@ bool update_cyclone_interface() {
         while (true) {
             // Prefer the connected wired network interface with the shortest name.
             std::string output = exec_cmd("nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
-            FRC_INFO("[switch_model.get_eth_iface] nmcli output: " << output);
+            FRC_INFO("[switch_model.update_cyclone_interface] ethernet:connected output: " << output);
             std::istringstream iss(output);
             std::string line;
-
             while (std::getline(iss, line)) {
                 if (line.empty()) {
                     continue;
@@ -104,7 +103,7 @@ bool update_cyclone_interface() {
                 if (log_GAE) log_GAE->publisher("[60100010] Ethernet interface not found, retrying in 2 seconds...", 3);
                 std::this_thread::sleep_for(std::chrono::seconds(2));
             } else {
-                FRC_INFO("[switch_model.update_cyclone_interface] Detected Ethernet interface: " << iface);
+                FRC_INFO("[switch_model.update_cyclone_interface] Chosen Ethernet interface: " << iface);
                 break;
             }
         }
@@ -468,14 +467,10 @@ void StopProcess() {
 }
 
 void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
-    std::cout << "===============================================" << std::endl;
-    std::cout << "modelid: " << msg.id << std::endl;
-    std::cout << "modelname: " << msg.name << std::endl;
-    std::cout << "cmds: " << msg.cmds << std::endl;
-    std::cout << "hand: " << msg.hand << std::endl;
-    std::cout << "timestamp: " << msg.timestamp << std::endl;
-    std::cout << "===============================================" << std::endl;
-    log_GAE->publisher("ModelSwitch signal received. modelid = " + std::to_string(msg.id) + ", modelname = " + msg.name + ", cmds = " + std::to_string(msg.cmds) + ", hand = " + std::to_string(msg.hand) + ", timestamp = " + std::to_string(msg.timestamp), 1);
+    FRC_INFO("[switch_model.ModelHandler] ModelSwitch signal received. modelid = " << msg.id << ", modelname = " << msg.name 
+        << ", cmds = " << msg.cmds << ", hand = " << msg.hand << ", timestamp = " << msg.timestamp);
+    log_GAE->publisher("ModelSwitch signal received. modelid = " + std::to_string(msg.id) + ", modelname = " + msg.name 
+        + ", cmds = " + std::to_string(msg.cmds) + ", hand = " + std::to_string(msg.hand) + ", timestamp = " + std::to_string(msg.timestamp), 1);
 
     WR_GAE_ModelSwitch_Msg model_response_msg_;
     model_response_msg_.id   = msg.id;
@@ -522,6 +517,7 @@ void ModelListUpdate() {
     }
 
     FRC_INFO("[switch_model.ModelListUpdate] Model list updated.");
+    log_GAE->publisher("Model list updated.", 1);
 
     // // 打印models
     // std::cout << "Loaded models:" << std::endl;
@@ -535,6 +531,8 @@ void ModelListUpdate() {
 }
 
 void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
+    FRC_INFO("[switch_model.ModelListHandler] Model list request received.");
+    log_GAE->publisher("Model list request received.", 1);
     // 更新模型列表
     ModelListUpdate();
 
@@ -566,6 +564,7 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
     // 发送
     model_list_response_pub->Write(*msg);
     FRC_INFO("[switch_model.ModelListHandler] Model list sent successfully.");
+    log_GAE->publisher("Model list sent successfully.", 1);
 
     // 释放
     sleep(1);
@@ -612,8 +611,7 @@ int main(int argc, char** argv) {
     if (!update_cyclone_interface()) return -1;
 
     log_GAE = std::make_shared<LogGAE>(cfg);
-    log_GAE->publisher("Program switch_model started.", 1);
-    FRC_INFO("[switch_model.main] Program switch_model started ...");
+
     body_pose = std::make_shared<BodyPose>(cfg);
 
     ModelListUpdate();
@@ -656,6 +654,9 @@ int main(int argc, char** argv) {
         ModelListHandler
     );
     model_list_sub->InitChannel(); 
+
+    FRC_INFO("[switch_model.main] Program switch_model started.");
+    log_GAE->publisher("Program switch_model started.", 1);
 
     while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
     return 0;
