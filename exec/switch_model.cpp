@@ -77,97 +77,309 @@ std::string exec_cmd(const std::string &cmd) {
 }
 
 bool update_cyclone_interface() {
-    // ---------- 1. choose interface ----------
-    std::string iface;
-    if (g_result["interface"].count()) {
-        iface = g_result["interface"].as<std::string>();
-        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface: " << iface);
-    } else {
-        while (true) {
-            // Prefer the connected wired network interface with the shortest name.
-            std::string output = exec_cmd("nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1");
-            FRC_INFO("[switch_model.update_cyclone_interface] ethernet:connected output: " << output);
-            std::istringstream iss(output);
-            std::string line;
-            while (std::getline(iss, line)) {
-                if (line.empty()) {
-                    continue;
-                }
-                if (iface.empty() || line.size() < iface.size()) {
-                    iface = line;
-                }
+    // ---------- 1. choose interfaces ----------
+    std::string iface2in;
+    std::string iface2out;
+
+    if (g_result["interface2in"].count()) {
+        iface2in = g_result["interface2in"].as<std::string>();
+        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface2in: "
+                 << iface2in);
+    }
+
+    if (g_result["interface2out"].count()) {
+        iface2out = g_result["interface2out"].as<std::string>();
+        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface2out: "
+                 << iface2out);
+    }
+
+    // interface2in 或 interface2out 中任意一个没有配置时，
+    // 使用之前的逻辑自动寻找已连接且名称最短的有线网卡。
+    while (iface2in.empty() || iface2out.empty()) {
+        std::string output = exec_cmd(
+            "nmcli -t -f DEVICE,TYPE,STATE dev | "
+            "grep ':ethernet:connected' | cut -d: -f1"
+        );
+
+        FRC_INFO("[switch_model.update_cyclone_interface] ethernet:connected output: "
+                 << output);
+
+        std::istringstream iss(output);
+        std::string line;
+        std::string auto_iface;
+
+        while (std::getline(iss, line)) {
+            if (line.empty()) {
+                continue;
             }
-            
-            if (iface.empty()) {
-                FRC_ERROR("[switch_model.update_cyclone_interface] predefine:interface_not_found");
-                if (log_GAE) log_GAE->publisher("[60100010] Ethernet interface not found, retrying in 2 seconds...", 3);
-                std::this_thread::sleep_for(std::chrono::seconds(2));
-            } else {
-                FRC_INFO("[switch_model.update_cyclone_interface] Chosen Ethernet interface: " << iface);
-                break;
+
+            // 保持之前的逻辑：选择名称最短的已连接有线网卡
+            if (auto_iface.empty() || line.size() < auto_iface.size()) {
+                auto_iface = line;
             }
+        }
+
+        if (auto_iface.empty()) {
+            FRC_ERROR(
+                "[switch_model.update_cyclone_interface] "
+                "predefine:interface_not_found"
+            );
+
+            if (log_GAE) {
+                log_GAE->publisher(
+                    "[60100010] Ethernet interface not found, "
+                    "retrying in 2 seconds...",
+                    3
+                );
+            }
+
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+            continue;
+        }
+
+        // 谁没有配置，就给谁赋自动检测到的网卡
+        if (iface2in.empty()) {
+            iface2in = auto_iface;
+            FRC_INFO(
+                "[switch_model.update_cyclone_interface] "
+                "Automatically chosen interface2in: "
+                << iface2in
+            );
+        }
+
+        if (iface2out.empty()) {
+            iface2out = auto_iface;
+            FRC_INFO(
+                "[switch_model.update_cyclone_interface] "
+                "Automatically chosen interface2out: "
+                << iface2out
+            );
         }
     }
 
     // ---------- 2. Resolve program path ----------
     fs::path exec_path;
+
     try {
         exec_path = fs::canonical("/proc/self/exe");
     } catch (const std::exception &e) {
-        FRC_ERROR("[switch_model.update_cyclone_interface] predefine:failed_get_program_path" << e.what());
-        if (log_GAE) log_GAE->publisher("[60100100] Failed to get program path: " + std::string(e.what()), 3);
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "predefine:failed_get_program_path: "
+            << e.what()
+        );
+
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100100] Failed to get program path: "
+                + std::string(e.what()),
+                3
+            );
+        }
+
         return false;
     }
 
     fs::path script_dir = exec_path.parent_path();
-    fs::path p1 = (script_dir / "../etc/cyclonedds_webctrl.xml").lexically_normal();
-    fs::path p2 = (script_dir / "../setup/etc/cyclonedds_webctrl.xml").lexically_normal();
+
+    fs::path p1 =
+        (script_dir / "../etc/cyclonedds_webctrl.xml").lexically_normal();
+
+    fs::path p2 =
+        (script_dir / "../setup/etc/cyclonedds_webctrl.xml").lexically_normal();
+
     fs::path cyclone_path;
-    if (fs::exists(p1)) { cyclone_path = p1;
-    } else if (fs::exists(p2)) { cyclone_path = p2;
+
+    if (fs::exists(p1)) {
+        cyclone_path = p1;
+    } else if (fs::exists(p2)) {
+        cyclone_path = p2;
     } else {
-        FRC_ERROR("[switch_model.update_cyclone_interface] no valid CycloneDDS config found. tried: "
-                << p1 << " and " << p2);
-        if (log_GAE) log_GAE->publisher(
-            "[60100101] CycloneDDS config not found: " + p1.string() + " or " + p2.string(), 3);
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "no valid CycloneDDS config found. tried: "
+            << p1 << " and " << p2
+        );
+
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100101] CycloneDDS config not found: "
+                + p1.string() + " or " + p2.string(),
+                3
+            );
+        }
+
         return false;
     }
+
     std::string cyclone_file = cyclone_path.string();
 
-    // ---------- 3. Open and update CycloneDDS XML ----------
+    // ---------- 3. Open CycloneDDS XML ----------
     std::ifstream in(cyclone_file);
+
     if (!in.is_open()) {
-        FRC_ERROR("[switch_model.update_cyclone_interface] predefine:unable_open_CycloneDDS_file" << cyclone_file);
-        if (log_GAE) log_GAE->publisher("[60100101] Unable to open CycloneDDS file: " + std::string(cyclone_file), 3);
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "predefine:unable_open_CycloneDDS_file: "
+            << cyclone_file
+        );
+
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100101] Unable to open CycloneDDS file: "
+                + cyclone_file,
+                3
+            );
+        }
+
         return false;
     }
 
     std::stringstream buffer;
     buffer << in.rdbuf();
+
     std::string content = buffer.str();
     in.close();
 
-    std::string updated = std::regex_replace(
-        content,
-        std::regex(R"(name=\"[^\"]*\")"),
-        "name=\"" + iface + "\""
+    // ---------- 4. Update Domain Id="0" ----------
+    // Domain 0 使用 interface2in
+    std::regex domain0_regex(
+        R"((<Domain\s+Id\s*=\s*"0"[^>]*>[\s\S]*?<NetworkInterface\s+[^>]*name\s*=\s*")[^"]*("))"
     );
 
-    std::ofstream out(cyclone_file);
-    if (!out.is_open()) {
-        FRC_ERROR("[switch_model.update_cyclone_interface] predefine:unable_write_CycloneDDS_file" << cyclone_file);
-        if (log_GAE) log_GAE->publisher("[60100102] Unable to write CycloneDDS file: " + std::string(cyclone_file), 3);
+    if (!std::regex_search(content, domain0_regex)) {
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "Domain Id=\"0\" NetworkInterface not found"
+        );
+
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100103] Domain Id=\"0\" NetworkInterface not found in: "
+                + cyclone_file,
+                3
+            );
+        }
+
         return false;
     }
 
-    out << updated;
+    content = std::regex_replace(
+        content,
+        domain0_regex,
+        "$1" + iface2in + "$2",
+        std::regex_constants::format_first_only
+    );
+
+    // ---------- 5. Update Domain Id="1" ----------
+    // Domain 1 使用 interface2out
+    std::regex domain1_regex(
+        R"((<Domain\s+Id\s*=\s*"1"[^>]*>[\s\S]*?<NetworkInterface\s+[^>]*name\s*=\s*")[^"]*("))"
+    );
+
+    if (!std::regex_search(content, domain1_regex)) {
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "Domain Id=\"1\" NetworkInterface not found"
+        );
+
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100104] Domain Id=\"1\" NetworkInterface not found in: "
+                + cyclone_file,
+                3
+            );
+        }
+
+        return false;
+    }
+
+    content = std::regex_replace(
+        content,
+        domain1_regex,
+        "$1" + iface2out + "$2",
+        std::regex_constants::format_first_only
+    );
+
+    // ---------- 6. Write CycloneDDS XML ----------
+    std::ofstream out(cyclone_file);
+
+    if (!out.is_open()) {
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "predefine:unable_write_CycloneDDS_file: "
+            << cyclone_file
+        );
+
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100102] Unable to write CycloneDDS file: "
+                + cyclone_file,
+                3
+            );
+        }
+
+        return false;
+    }
+
+    out << content;
+
+    if (!out.good()) {
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "Failed while writing CycloneDDS file: "
+            << cyclone_file
+        );
+
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100102] Failed while writing CycloneDDS file: "
+                + cyclone_file,
+                3
+            );
+        }
+
+        out.close();
+        return false;
+    }
+
     out.close();
 
-    // ---------- 4. Set environment variable ----------
-    setenv("CYCLONEDDS_URI", cyclone_file.c_str(), 1);
+    // ---------- 7. Set environment variable ----------
+    if (setenv("CYCLONEDDS_URI", cyclone_file.c_str(), 1) != 0) {
+        FRC_ERROR(
+            "[switch_model.update_cyclone_interface] "
+            "Failed to set CYCLONEDDS_URI"
+        );
 
-    FRC_INFO("[switch_model.update_cyclone_interface] CycloneDDS interface updated to: " << iface);
-    FRC_INFO("[switch_model.update_cyclone_interface] CYCLONEDDS_URI = " << cyclone_file);
+        if (log_GAE) {
+            log_GAE->publisher(
+                "[60100105] Failed to set CYCLONEDDS_URI: "
+                + cyclone_file,
+                3
+            );
+        }
+
+        return false;
+    }
+
+    FRC_INFO(
+        "[switch_model.update_cyclone_interface] "
+        "CycloneDDS Domain 0 interface updated to: "
+        << iface2in
+    );
+
+    FRC_INFO(
+        "[switch_model.update_cyclone_interface] "
+        "CycloneDDS Domain 1 interface updated to: "
+        << iface2out
+    );
+
+    FRC_INFO(
+        "[switch_model.update_cyclone_interface] "
+        "CYCLONEDDS_URI = "
+        << cyclone_file
+    );
 
     return true;
 }
@@ -589,7 +801,8 @@ int main(int argc, char** argv) {
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("no_default_pose", "disable move to default pose", cxxopts::value<bool>()->default_value("false"))
       ("enable_zero_torque", "enable zero torque", cxxopts::value<bool>()->default_value("false"))
-      ("interface", "Interface of cyclonedds", cxxopts::value<std::string>())
+      ("interface2in", "Interface of cyclonedds to in", cxxopts::value<std::string>())
+      ("interface2out", "Interface of cyclonedds to out", cxxopts::value<std::string>())
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
       ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""))
       ("gimbal", "Enable head gimbal", cxxopts::value<bool>()->default_value("false"))
