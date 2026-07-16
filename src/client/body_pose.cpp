@@ -15,13 +15,34 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
 
     //  初始化打印信息
     is_log_file_ = false;
-    if (is_log_file_ == true){
+    if (is_log_file_) {
         std::time_t t = std::time(nullptr);
         std::tm tm{};
         localtime_r(&t, &tm);
+
         std::ostringstream oss;
         oss << std::put_time(&tm, "%Y-%m-%d_%H-%M-%S");
-        bodylog_filename_ = "bodylog_data_" + oss.str() + ".log";
+
+        std::filesystem::path log_dir =
+            std::filesystem::current_path().parent_path()/ "log"/ "bodypose";
+
+        std::error_code ec;
+        std::filesystem::create_directories(log_dir, ec);
+
+        if (ec) {
+            std::cerr << "[BodyPose] failed to create log directory: "
+                    << log_dir
+                    << ", error: "
+                    << ec.message()
+                    << std::endl;
+
+            // 创建失败时退回当前 build 目录
+            bodylog_filename_ = "bodylog_data_" + oss.str() + ".log";
+        } else {
+            bodylog_filename_ = (log_dir / ("bodylog_data_" + oss.str() + ".log")).string();
+        }
+
+        std::cout << "[BodyPose] log file: " << bodylog_filename_ << std::endl;
     }
 
     // init lowstate
@@ -48,30 +69,50 @@ BodyPose::BodyPose(std::shared_ptr<const BaseRobotConfig> cfg)
 }
 
 BodyPose::~BodyPose() {
-    if (is_log_file_ == true){
-        writeJsonToFile(bodylog_filename_);
-    }
-    fileClear();
 
-    // 1. 停止订阅，防止回调触发已销毁对象
-    if (lowstate_subscriber_) {
-        lowstate_subscriber_.reset();  // 调用 unique_ptr 析构，停止内部线程
-    }
+    std::cout << "[BodyPose] stopping subscribers..." << std::endl;
 
-    // 2. 停止发布器（可选，防止多线程写入）
-    if (bodypose_publisher_) {
-        bodypose_publisher_.reset();
-    }
+    // 先停止会调用 publisherPose/appendData 的订阅器
+    lowstate_subscriber_.reset();
 
-    // 3. 再释放 MuJoCo 资源
+    dex3_leftHandstate_subscriber_.reset();
+    dex3_rightHandstate_subscriber_.reset();
+
+    wuji_leftHandstate_subscriber_.reset();
+    wuji_rightHandstate_subscriber_.reset();
+
+    inspire_handstate_subscriber_.reset();
+
+    BrainCo_leftHandstate_subscriber_.reset();
+    BrainCo_rightHandstate_subscriber_.reset();
+
+    // 发布器也停止
+    bodypose_publisher_.reset();
+
     if (data_) {
         mj_deleteData(data_);
         data_ = nullptr;
     }
+
     if (model_) {
         mj_deleteModel(model_);
         model_ = nullptr;
     }
+
+    // 确定没有回调继续写 vector 后，再保存
+    if (is_log_file_) {
+        std::cout << "[BodyPose] saving "
+                  << qpos_log_.size()
+                  << " frames to "
+                  << bodylog_filename_
+                  << std::endl;
+
+        writeJsonToFile(bodylog_filename_);
+    }
+
+    fileClear();
+
+    std::cout << "[BodyPose] destroyed." << std::endl;
 }
 
 void BodyPose::initHandState() {
@@ -330,9 +371,9 @@ void BodyPose::publisherPose() {
         // }
 
         // robot root quaternion to euler angles
-        // Eigen::Quaternionf root_quat(bodypose_msg_.robot_rootquat[3], bodypose_msg_.robot_rootquat[0], bodypose_msg_.robot_rootquat[1], bodypose_msg_.robot_rootquat[2]);
-        // Eigen::Vector3f euler_angles = root_quat.toRotationMatrix().eulerAngles(0, 1, 2);
-        // std::cout << "  Robot Root Yaw Angle: " << euler_angles[2] * 180 / M_PI << std::endl;
+        Eigen::Quaternionf root_quat(bodypose_msg_.robot_rootquat[3], bodypose_msg_.robot_rootquat[0], bodypose_msg_.robot_rootquat[1], bodypose_msg_.robot_rootquat[2]);
+        Eigen::Vector3f euler_angles = root_quat.toRotationMatrix().eulerAngles(0, 1, 2);
+        std::cout << "  Robot Root Yaw Angle: " << euler_angles[2] * 180 / M_PI << std::endl;
 
         // // bodypose_msg_.hand_qpos
         // std::cout << "  Hand ID: " << bodypose_msg_.hand_id << std::endl;

@@ -1,6 +1,8 @@
 #include <iostream>
 #include <chrono>
 #include <string>
+#include <csignal>
+#include <atomic>
 
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
@@ -22,6 +24,12 @@ std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<BodyPose> body_pose = nullptr;
 std::shared_ptr<ModelHeart> model_heart_ = nullptr;
 
+std::atomic_bool stop_flag{false};
+
+void signalHandler(int) {
+    stop_flag = true;
+}
+
 static int32_t now_sec() {
     return static_cast<int32_t>(
         std::chrono::duration_cast<std::chrono::seconds>(
@@ -31,6 +39,8 @@ static int32_t now_sec() {
 }
 
 int main(int argc, char** argv) {
+    std::signal(SIGINT, signalHandler);
+
     cxxopts::Options options("publisher", "combined publisher");
     tools::addCommonRobotOptions(options);
 
@@ -301,7 +311,12 @@ int main(int argc, char** argv) {
         else if (sel == "5") {
             body_pose = std::make_shared<BodyPose>(cfg);
 
-            while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
+            while (!stop_flag) {
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+            }
+
+            body_pose.reset();  // 触发析构，保存数据
+            return 0;
         }
         else if (sel == "6") {
             model_heart_ = std::make_shared<ModelHeart>(cfg);
