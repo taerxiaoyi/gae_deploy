@@ -291,7 +291,57 @@ void BodyPose::publisherPose() {
         bodypose_msg_.hand_joint_num = handsDim_;
         for (int i = 0; i < bodypose_msg_.hand_joint_num; i++) bodypose_msg_.hand_qpos[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
 
-        // print all data
+        // // print all data
+        // std::cout << "BodyPose Publisher:" << std::endl;
+        // std::cout << "  FPS: " << bodypose_msg_.fps << std::endl;
+        // std::cout << "  Timestamp: " << bodypose_msg_.timestamp << std::endl;
+        // std::cout << "  Robot ID: " << bodypose_msg_.robot_id << std::endl;
+        // std::cout << "  Robot Joint Num: " << bodypose_msg_.robot_joint_num << std::endl;
+
+        // // bodypose_msg_.robot_qpos
+        // std::cout << "  Robot Joint Positions (qpos): " << std::endl;
+        // for (int i = 0; i < bodypose_msg_.robot_joint_num; i++) {
+        //     std::cout << bodypose_msg_.robot_qpos[i] << " ";
+        // }
+        // std::cout << std::endl;
+
+        // // bodypose_msg_.robot_xpos每三个一行
+        // std::cout << " Robot Joint Positions (x, y, z):" << std::endl;
+        // for (int i = 0; i < bodypose_msg_.robot_joint_num * 3; i++) {
+        //     std::cout << bodypose_msg_.robot_xpos[i] << " ";
+        //     if (i % 3 == 2) {
+        //         std::cout << std::endl;
+        //     }
+        // }
+
+        // // bodypose_msg_.robot_xquat每四个一行
+        // std::cout << " Robot Joint Quaternions (w, x, y, z):" << std::endl;
+        // for (int i = 0; i < bodypose_msg_.robot_joint_num * 4; i++) {
+        //     std::cout << bodypose_msg_.robot_xquat[i] << " ";
+        //     if (i % 4 == 3) {
+        //         std::cout << std::endl;
+        //     }
+        // }
+
+        // // bodypose_msg_.robot_rootquat
+        // std::cout << "  Robot Root Quaternion: ";
+        // for (int i = 0; i < 4; i++) {
+        //     std::cout << bodypose_msg_.robot_rootquat[i] << " ";
+        // }
+
+        // robot root quaternion to euler angles
+        // Eigen::Quaternionf root_quat(bodypose_msg_.robot_rootquat[3], bodypose_msg_.robot_rootquat[0], bodypose_msg_.robot_rootquat[1], bodypose_msg_.robot_rootquat[2]);
+        // Eigen::Vector3f euler_angles = root_quat.toRotationMatrix().eulerAngles(0, 1, 2);
+        // std::cout << "  Robot Root Yaw Angle: " << euler_angles[2] * 180 / M_PI << std::endl;
+
+        // // bodypose_msg_.hand_qpos
+        // std::cout << "  Hand ID: " << bodypose_msg_.hand_id << std::endl;
+        // std::cout << "  Hand Joint Num: " << bodypose_msg_.hand_joint_num << std::endl;
+        // std::cout << "  Hand Joint Positions (qpos): ";
+        // for (int i = 0; i < bodypose_msg_.hand_joint_num; i++) {
+        //     std::cout << bodypose_msg_.hand_qpos[i] << " ";
+        // }
+        // std::cout << std::endl;
 
         bodypose_publisher_->Write(bodypose_msg_);
     }
