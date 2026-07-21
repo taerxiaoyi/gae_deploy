@@ -254,10 +254,12 @@ void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
 
 bool WlrobotO1Backend::isGAEMode() {
   // only relsove gae switch to locomotion case
-  if (cfg_->target_robot_state == "gae_mode" && current_robot_state_.load() == static_cast<uint8_t>(RobotState::GAE_MODE)) {
-    return true;
-  } else {
-    return false;
+  if (cfg_->target_robot_state == "gae_mode") {
+    if (current_robot_state_.load() == static_cast<uint8_t>(RobotState::GAE_MODE)){
+      return true;
+    } else {
+      return false;
+    }
   }
 
   return true;
