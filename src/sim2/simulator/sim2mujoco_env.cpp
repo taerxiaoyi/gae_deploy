@@ -79,7 +79,7 @@ void Sim2MujocoEnv::step() {
   BaseEnv::runControlLoop();
 }
 
-void Sim2MujocoEnv::SendHandsAction(){
+void Sim2MujocoEnv::sendHandsAction(){
   std::lock_guard<std::mutex> lock(hands_mutex_);
   for (int i = 0; i < handsDim_; ++i) handsPTarget[i] = robot_backend_hands_.joint_pos[i];
 }

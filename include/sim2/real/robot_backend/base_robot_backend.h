@@ -41,6 +41,9 @@ public:
 
   virtual void printRobotStatus();
   virtual void printJoystickStatus();
+
+  // for gae model switch
+  virtual bool isGAEMode() { return true; };
   
 protected:
   float control_dt_;

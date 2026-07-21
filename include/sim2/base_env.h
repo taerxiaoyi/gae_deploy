@@ -36,7 +36,10 @@ public:
   void runControlLoop(); // 公共控制主循环（供子类调用）
   void handsControlLoop();
   void headGimbalControlLoop();
-  virtual void SendHandsAction() = 0;
+  virtual void sendHandsAction() = 0;
+  
+  // gae mode switch related
+  virtual bool checkIsGaeMode() { return true; }
 
 protected:
   std::shared_ptr<StateMachine> state_machine_ = nullptr;

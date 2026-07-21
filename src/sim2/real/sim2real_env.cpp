@@ -281,7 +281,7 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   robot_backend_->publishMocapUsedMsg(msg);
 }
 
-void Sim2RealEnv::SendHandsAction(){
+void Sim2RealEnv::sendHandsAction(){
   hands_backend_->sendHandCmd(robot_backend_hands_);
   if (cfg_->enable_hands_state_publish) hands_backend_->publishHandsState();
   if (cfg_->enable_hands_cmd_publish) hands_backend_->publishHandsCmd(robot_backend_hands_);
@@ -378,4 +378,8 @@ void Sim2RealEnv::moveToZero() {
     moveToZeroTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveToZero] Reached zero position.");
+}
+
+bool Sim2RealEnv::checkIsGaeMode(){
+  return robot_backend_->isGAEMode();
 }

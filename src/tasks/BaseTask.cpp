@@ -101,10 +101,10 @@ CustomTypes::Action BaseTask::getAction(const CustomTypes::RobotData &robotData)
 }
 
 CustomTypes::Action BaseTask::getActionWarmUp(const CustomTypes::RobotData &robotData){
-    is_warm_up_ = true;
-    CustomTypes::Action robotAction = getAction(robotData);
-    is_warm_up_ = false;
-    return robotAction;
+  is_warm_up_ = true;
+  CustomTypes::Action robotAction = getAction(robotData);
+  is_warm_up_ = false;
+  return robotAction;
 }
 
 void BaseTask::processAdditionalState(const Eigen::VectorXf& additionalState) {

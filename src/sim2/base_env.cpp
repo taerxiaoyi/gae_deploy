@@ -34,10 +34,14 @@ void BaseEnv::runControlLoop() {
 
     int print_interval = cfg_->print_interval;
     while (isRunning()) {
-        // == 状态机 step ==
+        // == state machine step ==
         if (state_machine_) {
             auto t_start = std::chrono::high_resolution_clock::now();
-            state_machine_->step();
+            if(checkIsGaeMode()) {
+                state_machine_->step();
+            } else {
+                state_machine_->stepWarmUp();
+            }
             auto t_end = std::chrono::high_resolution_clock::now();
 
             double dt = std::chrono::duration<double, std::milli>(t_end - t_start).count();
@@ -53,7 +57,7 @@ void BaseEnv::runControlLoop() {
             }
         }
 
-        // == 等待动作 ==
+        // == wait for action ==
         auto actionPtr = jointCMDBufferPtr_->GetData();
         while (!actionPtr) {
             FRC_INFO("[BaseEnv.runControlLoop] Waiting For actions!");
@@ -64,7 +68,7 @@ void BaseEnv::runControlLoop() {
         {
             std::lock_guard<std::mutex> lock(action_lock_);
             const auto& cmd = *actionPtr;
-            applyAction(cmd);  // 委托子类执行
+            applyAction(cmd); // let child class actuate
         }
         controlTimer.wait();
     }
@@ -106,7 +110,7 @@ void BaseEnv::handsControlLoop(){
         auto msg = hands_mocap_subscriber_->subscribeHand();
         if (msg.enable) for (int i = 0; i < handsDim_; ++i) robot_backend_hands_.joint_pos[i] = msg.joints[i];
         hands_backend_->processHandsAction(robot_backend_hands_);
-        SendHandsAction();
+        sendHandsAction();
         handsControlTimer.wait();
     }
 }

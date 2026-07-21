@@ -24,6 +24,9 @@ public:
     void LowCmdHgHandler(const void *message);
     void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) override;
     
+    // for gae model switch
+    bool isGAEMode() override;
+    
 private:
     uint8_t mode_machine_;
     Mode mode_pr_;

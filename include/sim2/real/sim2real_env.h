@@ -29,8 +29,9 @@ public:
 
   bool isRunning() const override; 
   void applyAction(const jointCMD& cmd) override;  
-  void SendHandsAction() override; 
-  
+  void sendHandsAction() override; 
+  bool checkIsGaeMode() override;
+
 private:
   std::string net_interface_;
   mutable bool is_crouch = false;
