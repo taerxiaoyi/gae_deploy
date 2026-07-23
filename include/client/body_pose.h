@@ -12,6 +12,7 @@
 #include "types/CustomTypes.h"
 #include "utility/data_buffer.h"
 #include "tasks/utils/mocap/MocapUEMsg.h"
+#include "tasks/utils/mocap/MocapUEMsgV2.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
 
 #include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
@@ -37,6 +38,7 @@ class BodyPose {
     void initHandStateSub();
     void startPubBodyPose();
     MocapUE_Msg getRobot15MocapMsg();
+    MocapUE_MsgV2 getRobot23MocapMsg();
     
     // Hands variable
     HandConfig hand_cfg_;
@@ -59,8 +61,7 @@ class BodyPose {
         const mjtNum* qvel, int nv,
         const mjtNum* qacc,
         const mjtNum* xpos, int nbody,
-        const mjtNum* xquat,
-        const std::array<float, 4>& quaternion_);
+        const mjtNum* xquat);
     void writeJsonToFile(const std::string& filename) const;
     void fileClear();
 

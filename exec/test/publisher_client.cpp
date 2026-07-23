@@ -312,18 +312,39 @@ int main(int argc, char** argv) {
             }
         }
         else if (sel == "5") {
-            // body_pose = std::make_shared<BodyPose>(cfg);
-            // body_pose->startPubBodyPose();
+                std::cout << "[BodyPose] Commands:\n"
+                          << "  0 -> PubBodyPose\n"
+                          << "  1 -> PubRobot15MocapMsg\n"
+                          << "  2 -> PubRobot23MocapMsg\n"
+                          << "Input: ";
+                std::string key;
+                std::cin >> key;
 
-            body_pose = std::make_shared<BodyPose>(cfg);
-            custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
-            custom::ChannelPublisher<MocapUE_Msg> pub(cfg->mocap_ue5_topic, &MocapUE_Msg_desc);
-            pub.InitChannel();
-            while (true) {
-                MocapUE_Msg mocap_ue_msg_;
-                mocap_ue_msg_ = body_pose->getRobot15MocapMsg();
-                pub.Write(mocap_ue_msg_);
-            }
+                body_pose = std::make_shared<BodyPose>(cfg);
+                if (key == "0") {
+                    body_pose->startPubBodyPose();
+                } else if (key == "1") {
+                    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+                    custom::ChannelPublisher<MocapUE_Msg> pub(cfg->mocap_ue5_topic, &MocapUE_Msg_desc);
+                    pub.InitChannel();
+                    while (true) {
+                        MocapUE_Msg mocap_ue_msg_;
+                        mocap_ue_msg_ = body_pose->getRobot15MocapMsg();
+                        pub.Write(mocap_ue_msg_);
+                    }
+                } else if (key == "2") {
+                    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+                    custom::ChannelPublisher<MocapUE_MsgV2> pub(cfg->mocap_ue5_topic, &MocapUE_MsgV2_desc);
+                    pub.InitChannel();
+                    while (true) {
+                        MocapUE_MsgV2 mocap_ue_msg_v2_;
+                        mocap_ue_msg_v2_ = body_pose->getRobot23MocapMsg();
+                        pub.Write(mocap_ue_msg_v2_);
+                    }
+                } else {
+                    std::cerr << "[BodyPose] Invalid input: " << key << std::endl;
+                    return 0;
+                }
 
             while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
