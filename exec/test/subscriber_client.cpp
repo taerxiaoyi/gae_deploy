@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include <memory>
 #include <string>
 #include <thread>
@@ -80,9 +81,6 @@ void PrintFaultCode(const WR_GAE_FaultCode_Msg& msg) {
     std::cout << "reserve  : " << static_cast<int>(msg.reserve) << "\n";
 }
 
-#include <iostream>
-#include <iomanip>
-
 void PrintBodyPose(const WR_GAE_BodyPose_Msg& msg) {
     std::cout << "====== [BodyPoseMsg] ======\n";
 
@@ -119,6 +117,32 @@ void PrintBodyPose(const WR_GAE_BodyPose_Msg& msg) {
         std::cout << std::setw(10) << msg.robot_rootquat[i] << " ";
     }
     std::cout << "\n";
+
+    // Convert robot_rootquat to Roll, Pitch, Yaw
+    Eigen::Quaternionf q(
+        msg.robot_rootquat[0],  // w
+        msg.robot_rootquat[1],  // x
+        msg.robot_rootquat[2],  // y
+        msg.robot_rootquat[3]   // z
+    );
+    float w = q.w();
+    float x = q.x();
+    float y = q.y();
+    float z = q.z();
+    // Roll (x-axis rotation)
+    float roll = std::atan2(2.0f * (w * x + y * z), 1.0f - 2.0f * (x * x + y * y) );
+    // Pitch (y-axis rotation)
+    float sinp = 2.0f * (w * y - z * x);
+    float pitch;
+    if (std::abs(sinp) >= 1.0f) pitch = std::copysign(M_PI / 2.0f, sinp); // 防止数值误差
+    else pitch = std::asin(sinp);
+    // Yaw (z-axis rotation)
+    float yaw = std::atan2(2.0f * (w * z + x * y), 1.0f - 2.0f * (y * y + z * z) );
+    std::cout << std::fixed << std::setprecision(4)
+          << "Roll : "  << roll  * 180.0f / M_PI << " deg, "
+          << "Pitch: " << pitch * 180.0f / M_PI << " deg, "
+          << "Yaw  : "   << yaw   * 180.0f / M_PI << " deg\n";
+
 
     std::cout.unsetf(std::ios::floatfield);
     std::cout << std::setprecision(6);
@@ -185,7 +209,7 @@ int main(int argc, char** argv) {
 
     /* ===== 创建 Subscriber（一次）===== */
     if (choice == "1") {
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_Inference_Msg>>(
             cfg->inference_topic,
             &WR_GAE_Inference_Msg_desc,
@@ -194,7 +218,7 @@ int main(int argc, char** argv) {
         sub->InitChannel();
     }
     else if (choice == "2") {
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_LogGAE_Msg>>(
             cfg->log_gae_topic,
             &WR_GAE_LogGAE_Msg_desc,
@@ -220,7 +244,7 @@ int main(int argc, char** argv) {
             return -1;
         }
 
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
             topic,
             &WR_GAE_ModelSwitch_Msg_desc,
@@ -246,7 +270,7 @@ int main(int argc, char** argv) {
             return -1;
         }
 
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_WebCmds_Msg>>(
             topic,
             &WR_GAE_WebCmds_Msg_desc,
@@ -272,7 +296,7 @@ int main(int argc, char** argv) {
             return -1;
         }
 
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_SpecCmds_Msg>>(
             topic,
             &WR_GAE_SpecCmds_Msg_desc,
@@ -298,7 +322,7 @@ int main(int argc, char** argv) {
             return -1;
         }
 
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_ModelList_Msg>>(
             topic,
             &WR_GAE_ModelList_Msg_desc,
@@ -307,7 +331,7 @@ int main(int argc, char** argv) {
         sub->InitChannel();
     }
     else if (choice == "7") {
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_FaultCode_Msg>>(
             cfg->fault_code_topic,
             &WR_GAE_FaultCode_Msg_desc,
@@ -316,7 +340,7 @@ int main(int argc, char** argv) {
         sub->InitChannel();
     }
     else if (choice == "8") {
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_BodyPose_Msg>>(
             cfg->body_pose_topic,
             &WR_GAE_BodyPose_Msg_desc,
@@ -325,7 +349,7 @@ int main(int argc, char** argv) {
         sub->InitChannel();
     }
     else if (choice == "9") {
-        auto sub = std::make_unique<
+        static auto sub = std::make_unique<
             custom::ChannelSubscriber<WR_GAE_ModelHeart_Msg>>(
             cfg->model_heart_topic,
             &WR_GAE_ModelHeart_Msg_desc,

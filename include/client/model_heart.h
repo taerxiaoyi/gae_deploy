@@ -15,6 +15,7 @@ class ModelHeart {
  private:
 
   float fps;
+  bool is_run_ = true;
   std::thread pub_thread_;
   std::unique_ptr<custom::ChannelPublisher<WR_GAE_ModelHeart_Msg>> model_heart_publisher_;
 };

@@ -544,7 +544,7 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     else if (hand == WR_GAE_ModelSwitch_RESERVE1) hands_type = "inspire_dfx";
     else if (hand == WR_GAE_ModelSwitch_RESERVE2) hands_type = "brainco_revo2";
     cfg->hands_type = hands_type;
-    body_pose->initHandState();
+    body_pose->initHandStateSub();
 
     // ======== 拼接命令 ========
     std::vector<std::string> gae_args = {
@@ -765,14 +765,6 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         msg->model._buffer[i].description = strdup(models[i].description.c_str());
     }
 
-    // // 测试打印
-    // for (uint32_t i = 0; i < msg->model._length; ++i) {
-    //     std::cout << "Model id: " << msg->model._buffer[i].id
-    //               << ", name: " << msg->model._buffer[i].name
-    //               << ", version " << msg->model._buffer[i].version
-    //               << ", description: " << msg->model._buffer[i].description << std::endl;
-    // }
-
     // 发送
     model_list_response_pub->Write(*msg);
     FRC_INFO("[switch_model.ModelListHandler] Model list sent successfully.");
@@ -826,6 +818,7 @@ int main(int argc, char** argv) {
     log_GAE = std::make_shared<LogGAE>(cfg);
 
     body_pose = std::make_shared<BodyPose>(cfg);
+    body_pose->startPubBodyPose();
 
     ModelListUpdate();
 

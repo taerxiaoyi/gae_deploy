@@ -11,9 +11,15 @@
 #include "client/msg/BodyPoseMsg.h"
 #include "types/CustomTypes.h"
 #include "utility/data_buffer.h"
+#include "tasks/utils/mocap/MocapUEMsg.h"
+#include "tasks/utils/mocap/MocapMsgSubscriber.h"
 
 #include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
 namespace custom = alan::robot::channel;
+
+// hands inspire
+#include "unitree/idl/go2/MotorStates_.hpp"
+namespace inspire = unitree_go::msg::dds_;
 
 // hands dex3
 #include <unitree/idl/hg/HandState_.hpp>
@@ -27,24 +33,50 @@ class BodyPose {
  public:
     BodyPose(std::shared_ptr<const BaseRobotConfig> cfg);
     ~BodyPose();
-    void initHandState();
+    void initLowStateSub();
+    void initHandStateSub();
+    void startPubBodyPose();
+    MocapUE_Msg getRobot15MocapMsg();
     
     // Hands variable
     HandConfig hand_cfg_;
+    RobotConfig robot_cfg_;
 
  private:  
+    void LowStateHgHandler(const void *message);
+    void pubBodyPose();
+
+    float normalize(float value, float min_val, float max_val);
+    float normalizeInverse(float value, float min_val, float max_val);
+    void dex3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+    void wujiHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+    void inspireHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+    void revo2HandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
+
+    void initLogFile();
+    void appendData(
+        const mjtNum* qpos, int nq,
+        const mjtNum* qvel, int nv,
+        const mjtNum* qacc,
+        const mjtNum* xpos, int nbody,
+        const mjtNum* xquat,
+        const std::array<float, 4>& quaternion_);
+    void writeJsonToFile(const std::string& filename) const;
+    void fileClear();
+
     std::shared_ptr<const BaseRobotConfig> cfg_;
     
     // BodyPositions variable
     mjModel* model_;
     mjData* data_;
     char error[1000] = "Could not load model";
-    double target_fps_;
-    std::chrono::steady_clock::time_point last_time_;
+    double bodypose_pub_hz_;
     std::unique_ptr<custom::ChannelPublisher<WR_GAE_BodyPose_Msg>> bodypose_publisher_;
 
-    bool is_log_file_;
-    bool is_first_pub_ = true;
+    bool is_log_file_ = false;
+    std::thread publisher_thread_;
+    std::atomic<bool> run_bodypose_pub_{false};
+    std::atomic<bool> is_receive_lowstate_{false};
     std::string bodylog_filename_;
     std::vector<std::vector<mjtNum>> qpos_log_;
     std::vector<std::vector<mjtNum>> qvel_log_;
@@ -73,10 +105,10 @@ class BodyPose {
     std::unique_ptr<ChannelSubscriber<wuji::HandState_>> wuji_leftHandstate_subscriber_;
     std::unique_ptr<ChannelSubscriber<wuji::HandState_>> wuji_rightHandstate_subscriber_;
     // inspire_dfx
-    std::unique_ptr<ChannelSubscriber<MotorStates_>> inspire_handstate_subscriber_;
+    std::unique_ptr<ChannelSubscriber<inspire::MotorStates_>> inspire_handstate_subscriber_;
     // BrainCo
-    std::unique_ptr<ChannelSubscriber<BrainCoHandState_>> BrainCo_leftHandstate_subscriber_;
-    std::unique_ptr<ChannelSubscriber<BrainCoHandState_>> BrainCo_rightHandstate_subscriber_;
+    std::unique_ptr<ChannelSubscriber<wuji::BrainCoHandState_>> BrainCo_leftHandstate_subscriber_;
+    std::unique_ptr<ChannelSubscriber<wuji::BrainCoHandState_>> BrainCo_rightHandstate_subscriber_;
 
     static constexpr float dex3_maxLimits_left[7]  = { 1.05f, 1.05f, 1.75f, 0.f, 0.f, 0.f, 0.f };
     static constexpr float dex3_minLimits_left[7]  = {-1.05f, -0.724f, 0.f, -1.57f, -1.75f, -1.57f, -1.75f};
@@ -97,23 +129,4 @@ class BodyPose {
     static constexpr float revo2_minLimits_left[6]  = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     static constexpr float revo2_maxLimits_right[6] = { 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.f, 1000.0f };
     static constexpr float revo2_minLimits_right[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-
-    void appendData(
-        const mjtNum* qpos, int nq,
-        const mjtNum* qvel, int nv,
-        const mjtNum* qacc,
-        const mjtNum* xpos, int nbody,
-        const mjtNum* xquat,
-        const std::array<float, 4>& quaternion_);
-    void writeJsonToFile(const std::string& filename) const;
-    void fileClear();
-
-    void publisherPose();
-    void LowStateHgHandler(const void *message);
-    void dex3HandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    void wujiHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    void inspireHandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    void revo2HandStateHandler(const void *message, const int pre_num_dof, const int num_dof);
-    float normalize(float value, float min_val, float max_val);
-    float normalizeInverse(float value, float min_val, float max_val);
 };

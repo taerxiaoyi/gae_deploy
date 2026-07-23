@@ -26,8 +26,11 @@ std::shared_ptr<ModelHeart> model_heart_ = nullptr;
 
 std::atomic_bool stop_flag{false};
 
-void signalHandler(int) {
-    stop_flag = true;
+void close_all_threads(int signum) {
+  FRC_INFO("[Main] Interrupted with SIGINT: " << signum);
+  if(body_pose) body_pose.reset();
+  if(model_heart_) model_heart_.reset();
+  std::exit(0);
 }
 
 static int32_t now_sec() {
@@ -39,7 +42,7 @@ static int32_t now_sec() {
 }
 
 int main(int argc, char** argv) {
-    std::signal(SIGINT, signalHandler);
+    std::signal(SIGINT, close_all_threads);
 
     cxxopts::Options options("publisher", "combined publisher");
     tools::addCommonRobotOptions(options);
@@ -309,24 +312,28 @@ int main(int argc, char** argv) {
             }
         }
         else if (sel == "5") {
-            body_pose = std::make_shared<BodyPose>(cfg);
+            // body_pose = std::make_shared<BodyPose>(cfg);
+            // body_pose->startPubBodyPose();
 
-            while (!stop_flag) {
-                std::this_thread::sleep_for(std::chrono::seconds(1));
+            body_pose = std::make_shared<BodyPose>(cfg);
+            custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+            custom::ChannelPublisher<MocapUE_Msg> pub(cfg->mocap_ue5_topic, &MocapUE_Msg_desc);
+            pub.InitChannel();
+            while (true) {
+                MocapUE_Msg mocap_ue_msg_;
+                mocap_ue_msg_ = body_pose->getRobot15MocapMsg();
+                pub.Write(mocap_ue_msg_);
             }
 
-            body_pose.reset();  // 触发析构，保存数据
-            return 0;
+            while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
         else if (sel == "6") {
             model_heart_ = std::make_shared<ModelHeart>(cfg);
-
             while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
         else {
             std::cerr << "[Publisher] Unknown selection: " << sel << std::endl;
         }
     }
-
     return 0;
 }

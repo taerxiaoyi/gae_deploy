@@ -9,22 +9,16 @@ ModelHeart::ModelHeart(std::shared_ptr<const BaseRobotConfig> cfg)
 
     pub_thread_ = std::thread(&ModelHeart::publisherLoop, this);
     FRC_INFO("[ModelHeart] ModelHeart publisher started.");
-    pub_thread_.detach();
 }
 
 ModelHeart::~ModelHeart() {
-    // 停止发布器（可选，防止多线程写入）
-    if (model_heart_publisher_) {
-        model_heart_publisher_.reset();
-    }
-    if (pub_thread_.joinable()) {
-        pub_thread_.join(); 
-    }
+    is_run_ = false;
+    if (pub_thread_.joinable()) pub_thread_.join(); 
 }
 
 void ModelHeart::publisherLoop() {
     const auto frame_duration = std::chrono::milliseconds(static_cast<int>(1000.0 / fps));
-    while (true) {   // 你自己的运行标志
+    while (is_run_) {   // 你自己的运行标志
         auto start = std::chrono::steady_clock::now();
 
         WR_GAE_ModelHeart_Msg msg;
@@ -38,16 +32,12 @@ void ModelHeart::publisherLoop() {
         );
 
         // 发布消息
-        if (model_heart_publisher_) {
-            model_heart_publisher_->Write(msg);
-        }
+        if (model_heart_publisher_) model_heart_publisher_->Write(msg);
 
         // 控制消息发布频率
         auto end = std::chrono::steady_clock::now();
         auto elapsed = end - start;
 
-        if (elapsed < frame_duration) {
-            std::this_thread::sleep_for(frame_duration - elapsed);
-        }
+        if (elapsed < frame_duration) std::this_thread::sleep_for(frame_duration - elapsed);
     }
 }
