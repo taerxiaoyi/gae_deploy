@@ -141,6 +141,8 @@ robots:
         ]
         dst_idx: [0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+        mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 17, 19, 22, 24, 26, 29]
+        mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 14, 15, 16, 17, 19, 22, 23, 24, 26, 29, 15, 15, 15]
 
     wlrobot_o1: 
         id: 1
@@ -174,6 +176,8 @@ robots:
         ]
         dst_idx: [0, 4, 6, 10, 12, 17, 19, 22, 24, 26, 29]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+        mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 17, 19, 22, 24, 26, 29]
+        mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 14, 15, 16, 17, 19, 22, 23, 24, 26, 29, 15, 15, 15]
 
         robot_state_topic: "rt/robotstate"
         robot_state_switch_topic: "rt/robotstate_switch"
@@ -207,6 +211,8 @@ robots:
         ]
         dst_idx: [0, 4, 6, 10, 12, 16, 18, 21, 23, 25, 28]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+        mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 16, 18, 21, 23, 25, 28]
+        mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 14, 14, 15, 16, 18, 21, 22, 23, 25, 28, 14, 14, 14]
 
     engine_pm01: 
         id: 3
@@ -228,6 +234,8 @@ robots:
         right_wrist_names:  []
         dst_idx: [0, 4, 6, 10, 12, 15, 17, 18, 20, 22, 23]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+        mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 15, 17, 18, 20, 22, 23]
+        mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 13, 13, 14, 15, 17, 18, 19, 20, 22, 23, 13, 13, 13]
 
 gimbals:
     xianfei: 
@@ -267,7 +275,7 @@ model_heart_pub_hz: 1.0
 print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
-mocap_ue5_topic: MocapUE5G115Topic
+mocap_ue5_topic: MocapUE5G115Topic12
 mocap_ue5_response_topic: MocapUE5G115TopicResponse
 mocap_ue5_hands_topic: MocapUEHand
 mocap_ue5_head_gimbal_topic: MocapUEHeadGimbal

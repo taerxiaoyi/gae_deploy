@@ -5,9 +5,13 @@
 #include <mutex>
 #include <memory>
 #include <thread>
+#ifdef USE_MUJOCO
+#include <mujoco/mujoco.h>
+#endif
 
 #include "dds/dds.h"
 #include "utility/logger.h"
+#include "types/CustomTypes.h"
 #include "config/BaseRobotConfig.h"
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapUEMsgV2.h"
@@ -26,8 +30,8 @@ public:
     ~MocapMsgSubscriber();
 
     // --- UE body pose subscribe ---
-    MocapUE_Msg subscribeMsg() const;
-    MocapUE_MsgV2 subscribeMsgV2() const;
+    MocapUE_Msg subscribeMsg(const std::string tag = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
+    MocapUE_MsgV2 subscribeMsgV2(const std::string tag = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
     bool ready() const { 
         if (mocapue_msg_version_ == "v1") return has_msg_.load(std::memory_order_acquire);
         if (mocapue_msg_version_ == "v2") return has_msg_v2_.load(std::memory_order_acquire);
@@ -113,4 +117,13 @@ private:
 
     // if static mode
     std::atomic<bool> freeze_mocap_{false};
+
+#ifdef USE_MUJOCO
+    // mujoco data
+    char error[1000] = "Could not load model";
+    mjModel* model_;
+    mjData* data_; 
+#endif
+
+    RobotConfig robot_cfg_;
 };

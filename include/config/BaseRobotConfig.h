@@ -30,7 +30,7 @@ struct HandConfig {
 
 struct RobotConfig {
     std::vector<std::string> body_names, track_keypoints_names, left_wrist_names, right_wrist_names;
-    Eigen::VectorXi dst_idx, src_idx;
+    Eigen::VectorXi dst_idx, src_idx, mocap15_idx, mocap23_idx;
     int body_size, id;
     std::string robot_state_topic        = "";
     std::string robot_state_switch_topic = "";
