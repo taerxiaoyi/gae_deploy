@@ -41,17 +41,30 @@ BodyPose::~BodyPose() {
 void BodyPose::initLowStateSub() {
     // init lowstate subscriber
     FRC_INFO("[BodyPose.initLowStateSub] Waiting for lowstate...");
-    ChannelFactory::Instance()->Init(cfg_->domain_id);
-    lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
-    lowstate_subscriber_->InitChannel(
-        [this](const void *message) {
-            if (!is_receive_lowstate_.load()) { 
-                is_receive_lowstate_.store(true);
-                FRC_INFO("[BodyPose.initLowStateSub] Received first lowstate message.");
-            }
-            this->LowStateHgHandler(message);
-        }, 1
-    );
+    unitree_pub::ChannelFactory::Instance()->Init(cfg_->domain_id);
+    if(cfg_->robot_name == "wlrobot_o1"){
+        lowstate_subscriber_o1_ = std::make_unique<unitree_pub::ChannelSubscriber<agile_idl::LowState_>>(cfg_->lowstate_topic);
+        lowstate_subscriber_o1_->InitChannel(
+            [this](const void *message) {
+                if (!is_receive_lowstate_.load()) { 
+                    is_receive_lowstate_.store(true);
+                    FRC_HIGHLIGHT("[BodyPose.initLowStateSub] Received first lowstate message.");
+                }
+                this->o1LowStateHgHandler(message);
+            }, 1
+        );
+    } else {
+        lowstate_subscriber_g1_ = std::make_unique<unitree_pub::ChannelSubscriber<unitree_hg_idl::LowState_>>(cfg_->lowstate_topic);
+        lowstate_subscriber_g1_->InitChannel(
+            [this](const void *message) {
+                if (!is_receive_lowstate_.load()) { 
+                    is_receive_lowstate_.store(true);
+                    FRC_HIGHLIGHT("[BodyPose.initLowStateSub] Received first lowstate message.");
+                }
+                this->LowStateHgHandler(message);
+            }, 1
+        );
+    }
 }
 
 void BodyPose::initHandStateSub() {
@@ -68,13 +81,13 @@ void BodyPose::initHandStateSub() {
         dex3_leftHandstate_subscriber_.reset();
         dex3_rightHandstate_subscriber_.reset();
 
-        dex3_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<dex3::HandState_>>(hand_cfg_.left_state_topic);
+        dex3_leftHandstate_subscriber_  = std::make_unique<unitree_pub::ChannelSubscriber<dex3::HandState_>>(hand_cfg_.left_state_topic);
         dex3_leftHandstate_subscriber_->InitChannel(
             [this](const void *message) {
             this->dex3HandStateHandler(message, 0, left_hand_num_dof_);
             }, 1
         );
-        dex3_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<dex3::HandState_>>(hand_cfg_.right_state_topic);
+        dex3_rightHandstate_subscriber_ = std::make_unique<unitree_pub::ChannelSubscriber<dex3::HandState_>>(hand_cfg_.right_state_topic);
         dex3_rightHandstate_subscriber_->InitChannel(
             [this](const void *message) {
             this->dex3HandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
@@ -84,13 +97,13 @@ void BodyPose::initHandStateSub() {
         wuji_leftHandstate_subscriber_.reset();
         wuji_rightHandstate_subscriber_.reset();
 
-        wuji_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<wuji::HandState_>>(hand_cfg_.left_state_topic);
+        wuji_leftHandstate_subscriber_  = std::make_unique<unitree_pub::ChannelSubscriber<wuji::HandState_>>(hand_cfg_.left_state_topic);
         wuji_leftHandstate_subscriber_->InitChannel(
             [this](const void *message) {
             this->wujiHandStateHandler(message, 0, left_hand_num_dof_);
             }, 1
         );
-        wuji_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<wuji::HandState_>>(hand_cfg_.right_state_topic);
+        wuji_rightHandstate_subscriber_ = std::make_unique<unitree_pub::ChannelSubscriber<wuji::HandState_>>(hand_cfg_.right_state_topic);
         wuji_rightHandstate_subscriber_->InitChannel(
             [this](const void *message) {
             this->wujiHandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
@@ -99,7 +112,7 @@ void BodyPose::initHandStateSub() {
     } else if(hand_cfg_.hand_id == 3 ){
         inspire_handstate_subscriber_.reset();
 
-        inspire_handstate_subscriber_  = std::make_unique<ChannelSubscriber<inspire::MotorStates_>>(hand_cfg_.left_state_topic);
+        inspire_handstate_subscriber_  = std::make_unique<unitree_pub::ChannelSubscriber<inspire::MotorStates_>>(hand_cfg_.left_state_topic);
         inspire_handstate_subscriber_->InitChannel(
             [this](const void *message) {
             this->inspireHandStateHandler(message, 0, handsDim_);
@@ -109,13 +122,13 @@ void BodyPose::initHandStateSub() {
         BrainCo_leftHandstate_subscriber_.reset();
         BrainCo_rightHandstate_subscriber_.reset();
 
-        BrainCo_leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<wuji::BrainCoHandState_>>(hand_cfg_.left_state_topic);
+        BrainCo_leftHandstate_subscriber_  = std::make_unique<unitree_pub::ChannelSubscriber<wuji::BrainCoHandState_>>(hand_cfg_.left_state_topic);
         BrainCo_leftHandstate_subscriber_->InitChannel(
             [this](const void *message) {
             this->revo2HandStateHandler(message, 0, left_hand_num_dof_);
             }, 1
         );
-        BrainCo_rightHandstate_subscriber_ = std::make_unique<ChannelSubscriber<wuji::BrainCoHandState_>>(hand_cfg_.right_state_topic);
+        BrainCo_rightHandstate_subscriber_ = std::make_unique<unitree_pub::ChannelSubscriber<wuji::BrainCoHandState_>>(hand_cfg_.right_state_topic);
         BrainCo_rightHandstate_subscriber_->InitChannel(
             [this](const void *message) {
             this->revo2HandStateHandler(message, left_hand_num_dof_, right_hand_num_dof_);
@@ -142,7 +155,7 @@ void BodyPose::startPubBodyPose()
 MocapUE_Msg BodyPose::getRobot15MocapMsg() {
     MocapUE_Msg mocap_ue_msg_{};
     if (!is_receive_lowstate_.load()) return mocap_ue_msg_;
-    LowState_ state = low_state_;
+    unitree_hg_idl::LowState_ state = low_state_;
     // set mjData
     for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
     for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数
@@ -197,7 +210,7 @@ MocapUE_Msg BodyPose::getRobot15MocapMsg() {
 MocapUE_MsgV2 BodyPose::getRobot23MocapMsg() {
     MocapUE_MsgV2 mocap_ue_msg_v2_{};
     if (!is_receive_lowstate_.load()) return mocap_ue_msg_v2_;
-    LowState_ state = low_state_;
+    unitree_hg_idl::LowState_ state = low_state_;
     // set mjData
     for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
     for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数
@@ -249,8 +262,65 @@ MocapUE_MsgV2 BodyPose::getRobot23MocapMsg() {
     return mocap_ue_msg_v2_;
 }
 
+void BodyPose::o1LowStateHgHandler(const void *message)
+{
+    const agile_idl::LowState_& msg = *(const agile_idl::LowState_ *)message;
+
+    // LowState
+    low_state_.mode_pr(msg.mode_pr());
+    low_state_.mode_machine(msg.mode_machine());
+    low_state_.tick(msg.sequences());
+
+    // IMU（如果类型相同可直接赋值，否则需要逐字段）
+    for (size_t i = 0; i < 4; i++) low_state_.imu_state().quaternion()[i] = msg.imu_state().quaternion()[i];
+
+    // MotorState
+    for (size_t i = 0; i < 32; ++i)
+    {
+        auto &dst = low_state_.motor_state()[i];
+        const auto &src = msg.motor_state()[i];
+
+        dst.mode(src.mode());
+        dst.q(src.q());
+        dst.dq(src.dq());
+        dst.ddq(0.0f);                     // msg中没有
+        dst.tau_est(src.tau_est());
+
+        dst.temperature()[0] = static_cast<int16_t>(src.temperature());
+        dst.temperature()[1] = static_cast<int16_t>(src.temperature());
+
+        dst.vol(0.0f);                    // msg中没有
+        dst.sensor()[0] = 0;
+        dst.sensor()[1] = 0;
+
+        // 如果motorstate没有定义映射，可先放err_code
+        dst.motorstate(src.err_code());
+
+        dst.reserve()[0] = 0;
+        dst.reserve()[1] = 0;
+        dst.reserve()[2] = 0;
+        dst.reserve()[3] = 0;
+    }
+
+    // 多出来的3个电机清零
+    for (size_t i = 32; i < 35; ++i)
+    {
+        low_state_.motor_state()[i] = unitree_hg::msg::dds_::MotorState_();
+    }
+
+    low_state_.wireless_remote() = msg.wireless_remote();
+
+    low_state_.reserve()[0] = 0;
+    low_state_.reserve()[1] = 0;
+    low_state_.reserve()[2] = 0;
+    low_state_.reserve()[3] = 0;
+
+    // CRC建议重新计算，这里先置0
+    low_state_.crc(0);
+}
+
 void BodyPose::LowStateHgHandler(const void *message) {
-    const LowState_& msg = *(const LowState_ *)message;
+    const unitree_hg_idl::LowState_& msg = *(const unitree_hg_idl::LowState_ *)message;
 
     // // CRC verify
     // if (msg.crc() != unitree_tools::Crc32Core((uint32_t *)&msg, (sizeof(LowState_) >> 2) - 1)) {
@@ -273,7 +343,7 @@ void BodyPose::pubBodyPose() {
         auto next_publish_time = std::chrono::steady_clock::now();
 
         while(run_bodypose_pub_.load()){
-            LowState_ state = low_state_;
+            unitree_hg_idl::LowState_ state = low_state_;
             // set mjData
             for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
             for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数

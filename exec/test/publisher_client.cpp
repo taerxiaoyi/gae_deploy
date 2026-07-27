@@ -28,6 +28,7 @@ std::atomic_bool stop_flag{false};
 
 void close_all_threads(int signum) {
   FRC_INFO("[Main] Interrupted with SIGINT: " << signum);
+  stop_flag.store(true);
   if(body_pose) body_pose.reset();
   if(model_heart_) model_heart_.reset();
   std::exit(0);
@@ -60,7 +61,7 @@ int main(int argc, char** argv) {
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
 
     // ===== 主选择循环 =====
-    while (true) {
+    while (!stop_flag.load()) {
         std::cout
             << "\n========== Publisher Menu ==========\n"
             << "  1 -> ModelSwitch Publisher\n"
@@ -85,7 +86,7 @@ int main(int argc, char** argv) {
             bool model_name = false;
             bool model_switch = false;
 
-            while (true) {
+            while (!stop_flag.load()) {
                 if (!model_id) {
                     std::cout << " model id:";
                     std::cin >> msg.id;
@@ -182,7 +183,7 @@ int main(int argc, char** argv) {
             web_cmd_pub.InitChannel();
 
             WR_GAE_WebCmds_Msg msg{};
-            while (true) {
+            while (!stop_flag.load()) {
                 std::cout << "[WebCmds] Commands:\n"
                           << "  0 -> READY_POSE\n"
                           << "  1 -> FOLLOW_START\n"
@@ -230,7 +231,7 @@ int main(int argc, char** argv) {
             spec_cmd_pub.InitChannel();
 
             WR_GAE_SpecCmds_Msg msg{};
-            while (true) {
+            while (!stop_flag.load()) {
                 std::cout << "[SpecCmds] Commands:\n"
                           << "  0 -> Stop\n"
                           << "  1 -> Crouch\n"
@@ -270,7 +271,7 @@ int main(int argc, char** argv) {
                 cfg->model_list_topic, &WR_GAE_ModelList_Msg_desc);
             model_list_response_pub.InitChannel();
 
-            while (true) {
+            while (!stop_flag.load()) {
                 std::cout << "input any value";
                 std::string key;
                 std::cin >> key;
@@ -331,30 +332,32 @@ int main(int argc, char** argv) {
                     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
                     custom::ChannelPublisher<MocapUE_Msg> pub(cfg->mocap_ue5_topic, &MocapUE_Msg_desc);
                     pub.InitChannel();
-                    while (true) {
+                    while (!stop_flag.load()) {
                         MocapUE_Msg mocap_ue_msg_;
                         mocap_ue_msg_ = body_pose->getRobot15MocapMsg();
                         pub.Write(mocap_ue_msg_);
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     }
                 } else if (key == "2") {
                     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
                     custom::ChannelPublisher<MocapUE_MsgV2> pub(cfg->mocap_ue5_topic, &MocapUE_MsgV2_desc);
                     pub.InitChannel();
-                    while (true) {
+                    while (!stop_flag.load()) {
                         MocapUE_MsgV2 mocap_ue_msg_v2_;
                         mocap_ue_msg_v2_ = body_pose->getRobot23MocapMsg();
                         pub.Write(mocap_ue_msg_v2_);
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     }
                 } else {
                     std::cerr << "[BodyPose] Invalid input: " << key << std::endl;
                     return 0;
                 }
 
-            while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
+            while (!stop_flag.load()) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
         else if (sel == "6") {
             model_heart_ = std::make_shared<ModelHeart>(cfg);
-            while (true) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
+            while (!stop_flag.load()) { std::this_thread::sleep_for(std::chrono::seconds(1)); }
         }
         else {
             std::cerr << "[Publisher] Unknown selection: " << sel << std::endl;

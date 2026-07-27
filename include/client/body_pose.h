@@ -7,13 +7,41 @@
 
 #include <mujoco/mujoco.h>
 #include "config/BaseRobotConfig.h"
-#include "utility/real/unitree_tools.h"
 #include "client/msg/BodyPoseMsg.h"
 #include "types/CustomTypes.h"
 #include "utility/data_buffer.h"
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapUEMsgV2.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
+
+// DDS
+#include <unitree/robot/channel/channel_publisher.hpp>
+#include <unitree/robot/channel/channel_subscriber.hpp>
+
+// unitree IDL
+#include <unitree/idl/hg/IMUState_.hpp>
+#include <unitree/idl/hg/LowCmd_.hpp>
+#include <unitree/idl/hg/LowState_.hpp>
+#include <unitree/robot/b2/motion_switcher/motion_switcher_client.hpp>
+
+// wlrobot IDL
+#include <wlrobot/idl/hg/IMUState_.hpp>
+#include <wlrobot/idl/hg/LowCmd_.hpp>
+#include <wlrobot/idl/hg/LowState_.hpp>
+#include <wlrobot/idl/hg/Robotstate_.hpp>
+#include <wlrobot/idl/hg/RobotstateSwitch_.hpp>
+
+// hands
+#include <wlrobot/idl/hg/HandCmd_.hpp>
+#include <wlrobot/idl/hg/HandState_.hpp>
+
+#include <wlrobot/idl/hg/BrainCoHandCmd_.hpp>
+#include <wlrobot/idl/hg/BrainCoHandState_.hpp>
+
+namespace unitree_pub = unitree::robot;
+namespace unitree_hg_idl = unitree_hg::msg::dds_;
+
+namespace agile_idl = agile::msg::dds_;
 
 #include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
 namespace custom = alan::robot::channel;
@@ -45,6 +73,7 @@ class BodyPose {
     RobotConfig robot_cfg_;
 
  private:  
+    void o1LowStateHgHandler(const void *message);
     void LowStateHgHandler(const void *message);
     void pubBodyPose();
 
@@ -92,24 +121,25 @@ class BodyPose {
     std::vector<std::vector<float>>  root_quat_log_;
 
     // LowState variable
-    LowState_ low_state_;
-    std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;
+    unitree_hg_idl::LowState_ low_state_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<unitree_hg_idl::LowState_>> lowstate_subscriber_g1_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<agile_idl::LowState_>> lowstate_subscriber_o1_;
 
     // Hands variable
     int handsDim_, left_hand_num_dof_, right_hand_num_dof_;
     CustomTypes::RobotBackendRawHandState raw_hand_state_;
     DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_; 
     // dex3
-    std::unique_ptr<ChannelSubscriber<dex3::HandState_>> dex3_leftHandstate_subscriber_;
-    std::unique_ptr<ChannelSubscriber<dex3::HandState_>> dex3_rightHandstate_subscriber_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<dex3::HandState_>> dex3_leftHandstate_subscriber_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<dex3::HandState_>> dex3_rightHandstate_subscriber_;
     // wuji
-    std::unique_ptr<ChannelSubscriber<wuji::HandState_>> wuji_leftHandstate_subscriber_;
-    std::unique_ptr<ChannelSubscriber<wuji::HandState_>> wuji_rightHandstate_subscriber_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<wuji::HandState_>> wuji_leftHandstate_subscriber_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<wuji::HandState_>> wuji_rightHandstate_subscriber_;
     // inspire_dfx
-    std::unique_ptr<ChannelSubscriber<inspire::MotorStates_>> inspire_handstate_subscriber_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<inspire::MotorStates_>> inspire_handstate_subscriber_;
     // BrainCo
-    std::unique_ptr<ChannelSubscriber<wuji::BrainCoHandState_>> BrainCo_leftHandstate_subscriber_;
-    std::unique_ptr<ChannelSubscriber<wuji::BrainCoHandState_>> BrainCo_rightHandstate_subscriber_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<wuji::BrainCoHandState_>> BrainCo_leftHandstate_subscriber_;
+    std::unique_ptr<unitree_pub::ChannelSubscriber<wuji::BrainCoHandState_>> BrainCo_rightHandstate_subscriber_;
 
     static constexpr float dex3_maxLimits_left[7]  = { 1.05f, 1.05f, 1.75f, 0.f, 0.f, 0.f, 0.f };
     static constexpr float dex3_minLimits_left[7]  = {-1.05f, -0.724f, 0.f, -1.57f, -1.75f, -1.57f, -1.75f};
