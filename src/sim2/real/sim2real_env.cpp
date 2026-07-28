@@ -297,9 +297,13 @@ void Sim2RealEnv::initRealJointLogger() {
     }
   }
 
-  std::string log_file = "joint_log.csv";
+  std::string str = state_machine_->tasks_[state_machine_->current_task_]->task_cfg_->task_node_["base_dir_path"].as<std::string>();
+  size_t pos = str.find_last_of('/');
+  std::string last = (pos == std::string::npos) ? str : str.substr(pos + 1);
+
+  std::string log_file = last + "_joint_log.csv";
   if (!cfg_->log_path.empty()) {
-    log_file = cfg_->log_path + "/joint_log.csv";
+    log_file = cfg_->log_path + "/" + last + "_joint_log.csv";
   }
 
   real_joint_log_.open(log_file, std::ios::out);

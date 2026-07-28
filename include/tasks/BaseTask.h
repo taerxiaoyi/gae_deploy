@@ -203,6 +203,7 @@ public:
     void processAdditionalState(const Eigen::VectorXf& visualization);
     virtual MocapUE_Msg getMocapUEMsg() const;
     virtual void changeFlags() {};
+    std::shared_ptr<const BaseTaskCfg> task_cfg_;
 
 protected:
     virtual void resolveSelfObservation(const CustomTypes::RobotData& robotData);
@@ -211,7 +212,6 @@ protected:
     int obDim, acDim, outputAdditionalDim, handsDim;
     bool is_warm_up_ = false;
     std::shared_ptr<const BaseRobotConfig> cfg_;
-    std::shared_ptr<const BaseTaskCfg> task_cfg_;
 
     Eigen::VectorXf observation;
     Eigen::VectorXf action, actionPrev;

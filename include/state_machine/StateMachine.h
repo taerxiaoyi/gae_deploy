@@ -47,6 +47,9 @@ public:
     void writeLogLine();
     void copyLogData();
     
+    std::unordered_map<std::string, std::shared_ptr<BaseTask>> tasks_;
+    std::string current_task_;
+    
 protected:
     void getRawObs();
     void packJointAction();
@@ -63,9 +66,7 @@ protected:
     CustomTypes::RobotData robot_data_;
     
     bool single_task_mode_ = false;
-    std::string current_task_;
     std::vector<std::string> task_name_list_;
-    std::unordered_map<std::string, std::shared_ptr<BaseTask>> tasks_;
     std::unordered_map<std::string, char> task_key_map_;
     std::mutex task_lock_;
 
