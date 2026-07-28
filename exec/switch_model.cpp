@@ -14,8 +14,10 @@
 #include <pty.h>
 #include <termios.h>
 #include <sys/ioctl.h>
-#include <orin_libdec.h>
 
+#if USE_ORINDEC
+#include <orin_libdec.h>
+#endif
 #include "config/BaseRobotConfig.h"
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
@@ -84,26 +86,19 @@ bool update_cyclone_interface() {
 
     if (g_result["interface2in"].count()) {
         iface2in = g_result["interface2in"].as<std::string>();
-        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface2in: "
-                 << iface2in);
+        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface2in: " << iface2in);
     }
 
     if (g_result["interface2out"].count()) {
         iface2out = g_result["interface2out"].as<std::string>();
-        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface2out: "
-                 << iface2out);
+        FRC_INFO("[switch_model.update_cyclone_interface] Using predefined interface2out: " << iface2out);
     }
 
     // interface2in 或 interface2out 中任意一个没有配置时，
     // 使用之前的逻辑自动寻找已连接且名称最短的有线网卡。
     while (iface2in.empty() || iface2out.empty()) {
-        std::string output = exec_cmd(
-            "nmcli -t -f DEVICE,TYPE,STATE dev | "
-            "grep ':ethernet:connected' | cut -d: -f1"
-        );
-
-        FRC_INFO("[switch_model.update_cyclone_interface] ethernet:connected output: "
-                 << output);
+        std::string output = exec_cmd( "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1" );
+        FRC_INFO("[switch_model.update_cyclone_interface] ethernet:connected output: " << output);
 
         std::istringstream iss(output);
         std::string line;
@@ -113,7 +108,6 @@ bool update_cyclone_interface() {
             if (line.empty()) {
                 continue;
             }
-
             // 保持之前的逻辑：选择名称最短的已连接有线网卡
             if (auto_iface.empty() || line.size() < auto_iface.size()) {
                 auto_iface = line;
@@ -121,19 +115,10 @@ bool update_cyclone_interface() {
         }
 
         if (auto_iface.empty()) {
-            FRC_ERROR(
-                "[switch_model.update_cyclone_interface] "
-                "predefine:interface_not_found"
-            );
-
+            FRC_ERROR( "[switch_model.update_cyclone_interface] predefine:interface_not_found" );
             if (log_GAE) {
-                log_GAE->publisher(
-                    "[60100010] Ethernet interface not found, "
-                    "retrying in 2 seconds...",
-                    3
-                );
+                log_GAE->publisher( "[60100010] Ethernet interface not found, retrying in 2 seconds...", 3 );
             }
-
             std::this_thread::sleep_for(std::chrono::seconds(2));
             continue;
         }
@@ -141,20 +126,11 @@ bool update_cyclone_interface() {
         // 谁没有配置，就给谁赋自动检测到的网卡
         if (iface2in.empty()) {
             iface2in = auto_iface;
-            FRC_INFO(
-                "[switch_model.update_cyclone_interface] "
-                "Automatically chosen interface2in: "
-                << iface2in
-            );
+            FRC_INFO("[switch_model.update_cyclone_interface] Automatically chosen interface2in: " << iface2in );
         }
-
         if (iface2out.empty()) {
             iface2out = auto_iface;
-            FRC_INFO(
-                "[switch_model.update_cyclone_interface] "
-                "Automatically chosen interface2out: "
-                << iface2out
-            );
+            FRC_INFO( "[switch_model.update_cyclone_interface] Automatically chosen interface2out: " << iface2out );
         }
     }
 
@@ -164,31 +140,16 @@ bool update_cyclone_interface() {
     try {
         exec_path = fs::canonical("/proc/self/exe");
     } catch (const std::exception &e) {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "predefine:failed_get_program_path: "
-            << e.what()
-        );
-
+        FRC_ERROR( "[switch_model.update_cyclone_interface] predefine:failed_get_program_path: " << e.what() );
         if (log_GAE) {
-            log_GAE->publisher(
-                "[60100100] Failed to get program path: "
-                + std::string(e.what()),
-                3
-            );
+            log_GAE->publisher( "[60100100] Failed to get program path: " + std::string(e.what()), 3 );
         }
-
         return false;
     }
 
     fs::path script_dir = exec_path.parent_path();
-
-    fs::path p1 =
-        (script_dir / "../etc/cyclonedds_webctrl.xml").lexically_normal();
-
-    fs::path p2 =
-        (script_dir / "../setup/etc/cyclonedds_webctrl.xml").lexically_normal();
-
+    fs::path p1 = (script_dir / "../etc/cyclonedds_webctrl.xml").lexically_normal();
+    fs::path p2 = (script_dir / "../setup/etc/cyclonedds_webctrl.xml").lexically_normal();
     fs::path cyclone_path;
 
     if (fs::exists(p1)) {
@@ -196,43 +157,22 @@ bool update_cyclone_interface() {
     } else if (fs::exists(p2)) {
         cyclone_path = p2;
     } else {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "no valid CycloneDDS config found. tried: "
-            << p1 << " and " << p2
-        );
-
+        FRC_ERROR("[switch_model.update_cyclone_interface] no valid CycloneDDS config found. tried: " << p1 << " and " << p2 );
         if (log_GAE) {
-            log_GAE->publisher(
-                "[60100101] CycloneDDS config not found: "
-                + p1.string() + " or " + p2.string(),
-                3
-            );
+            log_GAE->publisher( "[60100101] CycloneDDS config not found: " + p1.string() + " or " + p2.string(), 3 );
         }
-
         return false;
     }
-
     std::string cyclone_file = cyclone_path.string();
 
     // ---------- 3. Open CycloneDDS XML ----------
     std::ifstream in(cyclone_file);
 
     if (!in.is_open()) {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "predefine:unable_open_CycloneDDS_file: "
-            << cyclone_file
-        );
-
+        FRC_ERROR( "[switch_model.update_cyclone_interface] predefine:unable_open_CycloneDDS_file: " << cyclone_file );
         if (log_GAE) {
-            log_GAE->publisher(
-                "[60100101] Unable to open CycloneDDS file: "
-                + cyclone_file,
-                3
-            );
+            log_GAE->publisher("[60100101] Unable to open CycloneDDS file: " + cyclone_file, 3);
         }
-
         return false;
     }
 
@@ -244,144 +184,59 @@ bool update_cyclone_interface() {
 
     // ---------- 4. Update Domain Id="0" ----------
     // Domain 0 使用 interface2in
-    std::regex domain0_regex(
-        R"((<Domain\s+Id\s*=\s*"0"[^>]*>[\s\S]*?<NetworkInterface\s+[^>]*name\s*=\s*")[^"]*("))"
-    );
-
+    std::regex domain0_regex( R"((<Domain\s+Id\s*=\s*"0"[^>]*>[\s\S]*?<NetworkInterface\s+[^>]*name\s*=\s*")[^"]*("))" );
     if (!std::regex_search(content, domain0_regex)) {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "Domain Id=\"0\" NetworkInterface not found"
-        );
-
+        FRC_ERROR("[switch_model.update_cyclone_interface] Domain Id=\"0\" NetworkInterface not found" );
         if (log_GAE) {
-            log_GAE->publisher(
-                "[60100103] Domain Id=\"0\" NetworkInterface not found in: "
-                + cyclone_file,
-                3
-            );
+            log_GAE->publisher("[60100103] Domain Id=\"0\" NetworkInterface not found in: " + cyclone_file, 3 );
         }
-
         return false;
     }
-
-    content = std::regex_replace(
-        content,
-        domain0_regex,
-        "$1" + iface2in + "$2",
-        std::regex_constants::format_first_only
-    );
+    content = std::regex_replace(content, domain0_regex, "$1" + iface2in + "$2", std::regex_constants::format_first_only );
 
     // ---------- 5. Update Domain Id="1" ----------
     // Domain 1 使用 interface2out
-    std::regex domain1_regex(
-        R"((<Domain\s+Id\s*=\s*"1"[^>]*>[\s\S]*?<NetworkInterface\s+[^>]*name\s*=\s*")[^"]*("))"
-    );
-
+    std::regex domain1_regex(R"((<Domain\s+Id\s*=\s*"1"[^>]*>[\s\S]*?<NetworkInterface\s+[^>]*name\s*=\s*")[^"]*("))");
     if (!std::regex_search(content, domain1_regex)) {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "Domain Id=\"1\" NetworkInterface not found"
-        );
-
-        if (log_GAE) {
-            log_GAE->publisher(
-                "[60100104] Domain Id=\"1\" NetworkInterface not found in: "
-                + cyclone_file,
-                3
-            );
+        FRC_ERROR("[switch_model.update_cyclone_interface] Domain Id=\"1\" NetworkInterface not found");
+        if (log_GAE) { log_GAE->publisher("[60100104] Domain Id=\"1\" NetworkInterface not found in: " + cyclone_file, 3);
         }
-
         return false;
     }
-
-    content = std::regex_replace(
-        content,
-        domain1_regex,
-        "$1" + iface2out + "$2",
-        std::regex_constants::format_first_only
-    );
+    content = std::regex_replace(content, domain1_regex, "$1" + iface2out + "$2", std::regex_constants::format_first_only );
 
     // ---------- 6. Write CycloneDDS XML ----------
     std::ofstream out(cyclone_file);
-
     if (!out.is_open()) {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "predefine:unable_write_CycloneDDS_file: "
-            << cyclone_file
-        );
-
+        FRC_ERROR("[switch_model.update_cyclone_interface] predefine:unable_write_CycloneDDS_file: " << cyclone_file);
         if (log_GAE) {
-            log_GAE->publisher(
-                "[60100102] Unable to write CycloneDDS file: "
-                + cyclone_file,
-                3
-            );
+            log_GAE->publisher("[60100102] Unable to write CycloneDDS file: " + cyclone_file, 3);
         }
-
         return false;
     }
-
     out << content;
-
     if (!out.good()) {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "Failed while writing CycloneDDS file: "
-            << cyclone_file
-        );
-
+        FRC_ERROR("[switch_model.update_cyclone_interface] Failed while writing CycloneDDS file: " << cyclone_file);
         if (log_GAE) {
-            log_GAE->publisher(
-                "[60100102] Failed while writing CycloneDDS file: "
-                + cyclone_file,
-                3
-            );
+            log_GAE->publisher("[60100102] Failed while writing CycloneDDS file: " + cyclone_file, 3);
         }
-
         out.close();
         return false;
     }
-
     out.close();
 
     // ---------- 7. Set environment variable ----------
     if (setenv("CYCLONEDDS_URI", cyclone_file.c_str(), 1) != 0) {
-        FRC_ERROR(
-            "[switch_model.update_cyclone_interface] "
-            "Failed to set CYCLONEDDS_URI"
-        );
-
+        FRC_ERROR("[switch_model.update_cyclone_interface] Failed to set CYCLONEDDS_URI");
         if (log_GAE) {
-            log_GAE->publisher(
-                "[60100105] Failed to set CYCLONEDDS_URI: "
-                + cyclone_file,
-                3
-            );
+            log_GAE->publisher("[60100105] Failed to set CYCLONEDDS_URI: " + cyclone_file, 3);
         }
-
         return false;
     }
 
-    FRC_INFO(
-        "[switch_model.update_cyclone_interface] "
-        "CycloneDDS Domain 0 interface updated to: "
-        << iface2in
-    );
-
-    FRC_INFO(
-        "[switch_model.update_cyclone_interface] "
-        "CycloneDDS Domain 1 interface updated to: "
-        << iface2out
-    );
-
-    FRC_INFO(
-        "[switch_model.update_cyclone_interface] "
-        "CYCLONEDDS_URI = "
-        << cyclone_file
-    );
-
+    FRC_INFO("[switch_model.update_cyclone_interface] CycloneDDS Domain 0 interface updated to: " << iface2in);
+    FRC_INFO("[switch_model.update_cyclone_interface] CycloneDDS Domain 1 interface updated to: " << iface2out);
+    FRC_INFO("[switch_model.update_cyclone_interface] CYCLONEDDS_URI = " << cyclone_file);
     return true;
 }
 
@@ -493,30 +348,9 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     if (is_running) {
         DBG_INFO("[switch_model.StartProcess] is_running: " << is_running << ", model_pid: " << model_pid);
         FRC_WARN("[switch_model.StartProcess] model is already running");
+        log_GAE->publisher("model is already running", 2);
         return;
     }
-
-    if (!update_cyclone_interface()) {
-        FRC_ERROR("[switch_model.StartProcess] Failed to update CycloneDDS interface, cannot start model");
-        log_GAE->publisher("Failed to update CycloneDDS interface, cannot start model", 3);
-        return;
-    }
-
-    fs::path exec_path = fs::canonical("/proc/self/exe");
-    fs::path script_dir = exec_path.parent_path();
-    std::string build_path = script_dir.string();
-    
-    fs::path p1 = (script_dir / "../etc/cyclonedds_webctrl.xml").lexically_normal();
-    fs::path p2 = (script_dir / "../setup/etc/cyclonedds_webctrl.xml").lexically_normal();
-    fs::path cyclone_path;
-    if (fs::exists(p1)) { cyclone_path = p1;
-    } else if (fs::exists(p2)) { cyclone_path = p2;
-    } else {
-        FRC_ERROR("[switch_model.update_cyclone_interface] no valid CycloneDDS config found. tried: " << p1 << " and " << p2);
-        if (log_GAE) log_GAE->publisher("[60100101] CycloneDDS config not found: " + p1.string() + " or " + p2.string(), 3);
-        return;
-    }
-    std::string cyclone_file = cyclone_path.string();
 
     // ======== 从命令行参数读取 ========
     std::string mode        = g_result["mode"].as<std::string>();
@@ -602,7 +436,8 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
         close(pty_master_fd);
         close(pty_slave_fd);
         
-        if (cfg->robot_name == "wlrobot_o1_backup"){
+#if USE_ORINDEC
+        if (cfg->robot_name == "wlrobot_o1"){
             const char  *gae_enc_path = "./G1.enc"; 
             std::vector<const char*> gae_argv;
             gae_argv.reserve(gae_args.size() + 2);
@@ -616,7 +451,9 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
                 fprintf(stderr, "orin_dec: orin_gae_dec failed (ret=%d)\n", ret);
             }
             _exit(1);
-        } else {
+        } else 
+#endif
+        {
             std::string build_path = fs::canonical("/proc/self/exe").parent_path().string();
             std::string model_cmd = build_path + "/g1";
             for (const auto& arg : gae_args) {
@@ -721,7 +558,7 @@ void ModelListUpdate() {
             tmp.config_name = "publish/" + entry.path().stem().string();
             tmp.version = yaml["publish_version"] ? yaml["publish_version"].as<std::string>() : "";
             tmp.description = yaml["publish_description"] ? yaml["publish_description"].as<std::string>() : "";
-            tmp.publish_name = yaml["bone_version"] ? yaml["bone_version"].as<std::string>() : "";
+            tmp.bone_version = yaml["bone_version"] ? yaml["bone_version"].as<std::string>() : "";
 
             models.push_back(tmp);
 
@@ -817,7 +654,10 @@ int main(int argc, char** argv) {
     cfg = tools::loadConfig(config_name);
     tools::adjustConfigByOpts(cfg, opts);
 
-    if (!update_cyclone_interface()) return -1;
+    if (!update_cyclone_interface()) {
+        FRC_ERROR("[switch_model.mian] Failed to update CycloneDDS interface, cannot start program");
+        return -1;
+    } 
 
     log_GAE = std::make_shared<LogGAE>(cfg);
 

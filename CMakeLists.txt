@@ -107,7 +107,6 @@ set(COMMON_LIBS
     robot_shared_unitree_sdk2
     robot_shared_custom_cyclonedds_sdk
     robot_shared_westlake_cyclonedds_sdk
-    robot_shared_orindec
 )
 
 ##################### Add additional libs according to rules #####################
@@ -178,6 +177,11 @@ endif()
 if (USE_MUJOCO)
     add_compile_definitions(USE_MUJOCO)
     list(APPEND COMMON_LIBS robot_shared_mujoco)
+endif()
+
+if (USE_ORINDEC)
+    add_compile_definitions(USE_ORINDEC)
+    list(APPEND COMMON_LIBS robot_shared_orindec)
 endif()
 
 if(USE_WEBCTRL)
