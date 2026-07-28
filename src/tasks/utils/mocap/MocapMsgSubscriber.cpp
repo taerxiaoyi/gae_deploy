@@ -107,8 +107,8 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
 
 #ifdef USE_MUJOCO
     //init mujoco
-    model_ = mj_loadXML(cfg_->getXMLPath("box").c_str(), nullptr, error, 1000);  // 替换成 G1 的 xml 路径
-    if (!model_)  FRC_ERROR("[BodyPose.Const] predefine:load_xml_model_error" << error << "/n");
+    model_ = mj_loadXML(cfg_->getXMLPath("box").c_str(), nullptr, error, 1000);  
+    if (!model_) FRC_ERROR("[MocapMsgSubscriber.Const] predefine:load_xml_model_error" << error << "/n");
     data_ = mj_makeData(model_); 
 #endif
 }
@@ -249,126 +249,100 @@ void MocapMsgSubscriber::onHeadGimbalAvailable(dds_entity_t reader, void* arg)
     }
 }
 
-MocapUE_Msg MocapMsgSubscriber::subscribeMsg(const std::string tag, const CustomTypes::RobotData& raw_obs) const
+MocapUE_Msg MocapMsgSubscriber::subscribeMsg(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
 {
-    if(ready() && tag == "ue"){
+    if(ready() && msg_type == "ue"){
         return last_msg_;
+    }
 #ifdef USE_MUJOCO
-    } else if(tag == "self_robot") {
-        CustomTypes::RobotData state = raw_obs;
+    else if(msg_type == "self") {
+        if(model_ == nullptr || data_ == nullptr) {
+            FRC_CRITICAL("[MocapMsgSubscriber.subscribeMsg] predefine:mujoco_not_initialized");
+            std::exit(EXIT_FAILURE);
+        }
 
-        // set mjData
-        for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
-        for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.root_rot[i]; } // 设置 root IMU 的四元数
-        for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[i+7] = state.joint_pos[i];  } // 这是机器人自由度的数量，g1是29
-        for (int i = 0; i < model_->nv - 6; i++) { data_->qvel[i+6] = state.joint_vel[i]; } // set qvel
-        for (int i = 0; i < model_->nv - 6; i++) { data_->qacc[i+6] = 0; } // set qacc
-
-        // 正向运动学
+        std::fill(data_->qpos, data_->qpos + model_->nq, 0.0);
+        for (int i = 0; i < 3; i++) { data_->qpos[i] = 0.0; } 
+        data_->qpos[2] = cfg_->root_height;
+        for (int i = 0; i < 4; i++) { data_->qpos[3 + i] = raw_obs.root_rot[i]; } 
+        for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[7 + i] = raw_obs.joint_pos[i]; }
         mj_kinematics(model_, data_);
 
+        const Eigen::VectorXi& mapping = robot_cfg_.mocap15_idx;
+        const int keypoints_num = mapping.size();
+
         MocapUE_Msg mocap_ue_msg_{};
-        // pub bodypose
         mocap_ue_msg_.fps = 0;
         mocap_ue_msg_.timestamp = 0;
 
-        const Eigen::VectorXi& idx = robot_cfg_.mocap15_idx;
-        std::vector<int> mapping(idx.data(), idx.data() + idx.size());
-        // 输出关节坐标xyz的值
-        std::vector<float>  bodypose_xyz_;
-        for (int i = 1; i < model_->nbody; i++) {
-            const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-            mjtNum* pos = data_->xpos + 3*i;
-            bodypose_xyz_.push_back(static_cast<float>(pos[0]));
-            bodypose_xyz_.push_back(static_cast<float>(pos[1]));
-            bodypose_xyz_.push_back(static_cast<float>(pos[2]));
-        }
-        for (int i = 0; i < mapping.size(); ++i) { 
-            mocap_ue_msg_.xyz[3*i]      =  bodypose_xyz_[3*mapping[i]];
-            mocap_ue_msg_.xyz[3*i+1]    =  bodypose_xyz_[3*mapping[i] + 1];
-            mocap_ue_msg_.xyz[3*i+2]    =  bodypose_xyz_[3*mapping[i] + 2];
+        for(int i = 0; i < keypoints_num; i++) {
+            const int body_id = mapping[i] + 1;
+
+            const mjtNum* const body_pose = data_->xpos + 3 * body_id;
+            const mjtNum* const body_quat = data_->xquat + 4 * body_id;
+
+            const int xyz_offset = 3 * static_cast<int>(i);
+            mocap_ue_msg_.xyz[xyz_offset + 0] = static_cast<float>(body_pose[0]);
+            mocap_ue_msg_.xyz[xyz_offset + 1] = static_cast<float>(body_pose[1]);
+            mocap_ue_msg_.xyz[xyz_offset + 2] = static_cast<float>(body_pose[2]);
+
+            const int quat_offset = 4 * static_cast<int>(i);
+            mocap_ue_msg_.wxyz[quat_offset + 0] = static_cast<float>(body_quat[0]);
+            mocap_ue_msg_.wxyz[quat_offset + 1] = static_cast<float>(body_quat[1]);
+            mocap_ue_msg_.wxyz[quat_offset + 2] = static_cast<float>(body_quat[2]);
+            mocap_ue_msg_.wxyz[quat_offset + 3] = static_cast<float>(body_quat[3]);
         }
 
-        // 输出关节坐标wxyz的值
-        std::vector<float>  bodypose_wxyz_;
-        for (int i = 1; i < model_->nbody; i++) {
-            const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-            mjtNum* pos = data_->xquat + 4*i;
-            bodypose_wxyz_.push_back(static_cast<float>(pos[0]));
-            bodypose_wxyz_.push_back(static_cast<float>(pos[1]));
-            bodypose_wxyz_.push_back(static_cast<float>(pos[2]));
-            bodypose_wxyz_.push_back(static_cast<float>(pos[3]));
-        }
-        for (int i = 0; i < mapping.size(); ++i) { 
-            mocap_ue_msg_.wxyz[4*i]     =  bodypose_wxyz_[4*mapping[i]];
-            mocap_ue_msg_.wxyz[4*i+1]   =  bodypose_wxyz_[4*mapping[i] + 1];
-            mocap_ue_msg_.wxyz[4*i+2]   =  bodypose_wxyz_[4*mapping[i] + 2];
-            mocap_ue_msg_.wxyz[4*i+3]   =  bodypose_wxyz_[4*mapping[i] + 3];
-        }
-            
         return mocap_ue_msg_;
+    }
 #endif
-    } else {
+    else {
         FRC_CRITICAL("[MocapMsgSubscriber.subscribeMsg] predefine:no_mocap_data_available");
         std::exit(EXIT_FAILURE);
     }
 }
 
-MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string tag, const CustomTypes::RobotData& raw_obs) const
+MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
 {
-    if(ready() && tag == "ue"){
+    if(ready() && msg_type == "ue"){
         return last_msg_v2_;
 #ifdef USE_MUJOCO
-    } else if(tag == "self_robot") {
-        CustomTypes::RobotData state = raw_obs;
+    } else if(msg_type == "self") {
+        if(model_ == nullptr || data_ == nullptr) {
+            FRC_CRITICAL("[MocapMsgSubscriber.subscribeMsgV2] predefine:mujoco_not_initialized");
+            std::exit(EXIT_FAILURE);
+        }
 
-        // set mjData
-        for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
-        for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.root_rot[i]; } // 设置 root IMU 的四元数
-        for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[i+7] = state.joint_pos[i];  } // 这是机器人自由度的数量，g1是29
-        for (int i = 0; i < model_->nv - 6; i++) { data_->qvel[i+6] = state.joint_vel[i]; } // set qvel
-        for (int i = 0; i < model_->nv - 6; i++) { data_->qacc[i+6] = 0; } // set qacc
-
-        // 正向运动学
+        std::fill(data_->qpos, data_->qpos + model_->nq, 0.0);
+        for (int i = 0; i < 3; i++) { data_->qpos[i] = 0.0; } 
+        data_->qpos[2] = cfg_->root_height;
+        for (int i = 0; i < 4; i++) { data_->qpos[3 + i] = raw_obs.root_rot[i]; } 
+        for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[7 + i] = raw_obs.joint_pos[i]; }
         mj_kinematics(model_, data_);
 
+        const Eigen::VectorXi& mapping = robot_cfg_.mocap23_idx;
+        const int keypoints_num = mapping.size();
+
         MocapUE_MsgV2 mocap_ue_msg_v2_{};
-        // pub bodypose
         mocap_ue_msg_v2_.fps = 0;
         mocap_ue_msg_v2_.timestamp = 0;
 
-        const Eigen::VectorXi& idx = robot_cfg_.mocap23_idx;
-        std::vector<int> mapping(idx.data(), idx.data() + idx.size());
-        // 输出关节坐标xyz的值
-        std::vector<float>  bodypose_xyz_;
-        for (int i = 1; i < model_->nbody; i++) {
-            const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-            mjtNum* pos = data_->xpos + 3*i;
-            bodypose_xyz_.push_back(static_cast<float>(pos[0]));
-            bodypose_xyz_.push_back(static_cast<float>(pos[1]));
-            bodypose_xyz_.push_back(static_cast<float>(pos[2]));
-        }
-        for (int i = 0; i < mapping.size(); ++i) { 
-            mocap_ue_msg_v2_.xyz[3*i]      =  bodypose_xyz_[3*mapping[i]];
-            mocap_ue_msg_v2_.xyz[3*i+1]    =  bodypose_xyz_[3*mapping[i] + 1];
-            mocap_ue_msg_v2_.xyz[3*i+2]    =  bodypose_xyz_[3*mapping[i] + 2];
-        }
+        for(int i = 0; i < keypoints_num; i++) {
+            const int body_id = mapping[i] + 1;
 
-        // 输出关节坐标wxyz的值
-        std::vector<float>  bodypose_wxyz_;
-        for (int i = 1; i < model_->nbody; i++) {
-            const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-            mjtNum* pos = data_->xquat + 4*i;
-            bodypose_wxyz_.push_back(static_cast<float>(pos[0]));
-            bodypose_wxyz_.push_back(static_cast<float>(pos[1]));
-            bodypose_wxyz_.push_back(static_cast<float>(pos[2]));
-            bodypose_wxyz_.push_back(static_cast<float>(pos[3]));
-        }
-        for (int i = 0; i < mapping.size(); ++i) { 
-            mocap_ue_msg_v2_.wxyz[4*i]     =  bodypose_wxyz_[4*mapping[i]];
-            mocap_ue_msg_v2_.wxyz[4*i+1]   =  bodypose_wxyz_[4*mapping[i] + 1];
-            mocap_ue_msg_v2_.wxyz[4*i+2]   =  bodypose_wxyz_[4*mapping[i] + 2];
-            mocap_ue_msg_v2_.wxyz[4*i+3]   =  bodypose_wxyz_[4*mapping[i] + 3];
+            const mjtNum* const body_pose = data_->xpos + 3 * body_id;
+            const mjtNum* const body_quat = data_->xquat + 4 * body_id;
+
+            const int xyz_offset = 3 * static_cast<int>(i);
+            mocap_ue_msg_v2_.xyz[xyz_offset + 0] = static_cast<float>(body_pose[0]);
+            mocap_ue_msg_v2_.xyz[xyz_offset + 1] = static_cast<float>(body_pose[1]);
+            mocap_ue_msg_v2_.xyz[xyz_offset + 2] = static_cast<float>(body_pose[2]);
+
+            const int quat_offset = 4 * static_cast<int>(i);
+            mocap_ue_msg_v2_.wxyz[quat_offset + 0] = static_cast<float>(body_quat[0]);
+            mocap_ue_msg_v2_.wxyz[quat_offset + 1] = static_cast<float>(body_quat[1]);
+            mocap_ue_msg_v2_.wxyz[quat_offset + 2] = static_cast<float>(body_quat[2]);
+            mocap_ue_msg_v2_.wxyz[quat_offset + 3] = static_cast<float>(body_quat[3]);
         }
             
         return mocap_ue_msg_v2_;
@@ -378,7 +352,6 @@ MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string tag, const Cu
         std::exit(EXIT_FAILURE);
     }
 }
-
 
 MocapUEHandData_Msg MocapMsgSubscriber::subscribeHand() const
 {

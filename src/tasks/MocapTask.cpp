@@ -212,7 +212,7 @@ void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) 
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
 
     // 2. Receive mocap message from subscriber
-    auto msg = mocap_receiver_->subscribeMsg();
+    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? mocap_receiver_->subscribeMsg("self", raw_obs) : mocap_receiver_->subscribeMsg();
     last_mocap_msg = msg;
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
@@ -285,7 +285,7 @@ void MocapTask::resolveTaskObservationV2_3(const CustomTypes::RobotData& raw_obs
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
 
     // 2. Receive mocap message from subscriber
-    auto msg = mocap_receiver_->subscribeMsg();
+    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? mocap_receiver_->subscribeMsg("self", raw_obs) : mocap_receiver_->subscribeMsg();
     last_mocap_msg = msg;
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
@@ -324,7 +324,7 @@ void MocapTask::resolveTaskObservationV2_3(const CustomTypes::RobotData& raw_obs
 void MocapTask::resolveTaskObservationV4(const CustomTypes::RobotData& raw_obs) {
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
 
-    auto msg = mocap_receiver_->subscribeMsgV2();
+    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? mocap_receiver_->subscribeMsgV2("self", raw_obs) : mocap_receiver_->subscribeMsgV2();
 
     constexpr int kKeypointNum = 23;
     constexpr int kKeypointDim = 7;

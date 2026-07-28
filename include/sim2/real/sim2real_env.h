@@ -26,6 +26,7 @@ public:
   void run() override;
   void moveToCrouch();
   void moveToZero();
+  void publishMocapKeypoints();
 
   bool isRunning() const override; 
   void applyAction(const jointCMD& cmd) override;  

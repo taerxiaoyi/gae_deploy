@@ -194,3 +194,40 @@ Listener::~Listener() {
   stop();
   join();
 }
+
+bool Listener::isMoveToDefaultPoseRequested() const {
+    return gamepad_.moveto_default_pos_btn.pressed == 1 ||
+           gamepad_.mocap_cmd_moveto_default_pos_btn.pressed == 1
+#ifdef USE_WEBCTRL
+           || web_command_.cmds == WR_GAE_WebCmds_READY_POSE
+#endif
+           ;
+}
+
+bool Listener::isStartPolicyRequested() const {
+    return gamepad_.start_policy_btn.pressed == 1 ||
+           gamepad_.mocap_cmd_start_policy_btn.pressed == 1
+#ifdef USE_WEBCTRL
+           || web_command_.cmds == WR_GAE_WebCmds_FOLLOW_START
+#endif
+           ;
+}
+
+bool Listener::isEmergencyStopRequested() const {
+    return gamepad_.emergency_btn.pressed == 1 ||
+           gamepad_.mocap_cmd_emergency_btn.pressed == 1;
+}
+
+#ifdef USE_WEBCTRL
+bool Listener::isKillProgramRequested() const {
+    return web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM;
+}
+
+bool Listener::isZeroRequested() const {
+    return spec_cmds_.cmds == WR_GAE_SpecCmds_Stop;
+}
+
+bool Listener::isCrouchRequested() const {
+    return spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch;
+}
+#endif

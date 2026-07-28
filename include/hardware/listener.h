@@ -59,6 +59,17 @@ public:
   void printGamepadStatus();
   CommonGamepad gamepad_;
 
+  // sim2real btn related
+  bool isMoveToDefaultPoseRequested() const;
+  bool isStartPolicyRequested() const;
+  bool isEmergencyStopRequested() const;
+
+#ifdef USE_WEBCTRL
+  bool isKillProgramRequested() const;
+  bool isZeroRequested() const;
+  bool isCrouchRequested() const;
+#endif
+
 private:
   void listenKeyboard();  // keyboard listening loop
   void MocapUECommandHandler(const MocapUECMDData_Msg& msg);

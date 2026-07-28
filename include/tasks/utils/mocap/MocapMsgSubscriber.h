@@ -1,14 +1,13 @@
 #pragma once
 
 #include <atomic>
-#include <condition_variable>
 #include <mutex>
 #include <memory>
 #include <thread>
+#include <condition_variable>
 #ifdef USE_MUJOCO
 #include <mujoco/mujoco.h>
 #endif
-
 #include "dds/dds.h"
 #include "utility/logger.h"
 #include "types/CustomTypes.h"
@@ -30,8 +29,8 @@ public:
     ~MocapMsgSubscriber();
 
     // --- UE body pose subscribe ---
-    MocapUE_Msg subscribeMsg(const std::string tag = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
-    MocapUE_MsgV2 subscribeMsgV2(const std::string tag = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
+    MocapUE_Msg subscribeMsg(const std::string& msg_type = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
+    MocapUE_MsgV2 subscribeMsgV2(const std::string& msg_type = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
     bool ready() const { 
         if (mocapue_msg_version_ == "v1") return has_msg_.load(std::memory_order_acquire);
         if (mocapue_msg_version_ == "v2") return has_msg_v2_.load(std::memory_order_acquire);

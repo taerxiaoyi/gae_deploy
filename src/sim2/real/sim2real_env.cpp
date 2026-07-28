@@ -73,14 +73,13 @@ bool Sim2RealEnv::zeroTorqueState() {
   robot_backend_action_.kd.setConstant(SAFE_KD);
   robot_backend_action_.torque.setZero();
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.moveto_default_pos_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_moveto_default_pos_btn.pressed != 1 
-#ifdef USE_WEBCTRL
-    && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_READY_POSE
-#endif
-  ) {
+  while (listenerPtr_ && !listenerPtr_->isMoveToDefaultPoseRequested()) {
     if(!isRunning()) return false;
-
+    
+    updateRobotState();
     robot_backend_->sendAction(robot_backend_action_);
+    BaseEnv::warmUpOnce();
+    publishMocapKeypoints();
     zeroTorqueStateTimer.wait();
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:start_signal_received");
@@ -135,7 +134,8 @@ bool Sim2RealEnv::moveToDefaultPos() {
   // move to default pos
   for (int i = 0; i < num_step; ++i) {
     if(!isRunning()) return false;
-
+    updateRobotState();
+    
     float alpha = static_cast<float>(i + 1) / num_step;
     robot_backend_action_.joint_pos = init_dof_pos * (1.0f - alpha) + cfg_->default_angles * alpha;
     robot_backend_action_.joint_vel.setZero();
@@ -149,6 +149,8 @@ bool Sim2RealEnv::moveToDefaultPos() {
       hands_backend_->processHandsAction(robot_backend_action_.hands);
       hands_backend_->sendHandCmd(robot_backend_action_.hands);
     }
+    BaseEnv::warmUpOnce();
+    publishMocapKeypoints();
     moveToDefaultPosTimer.wait();
   }
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:reached_default_position");
@@ -168,11 +170,11 @@ bool Sim2RealEnv::defaultPosState() {
     init_dof_pos = robot_backend_raw_state_.joint_pos;
   }
 
-  while (listenerPtr_ && listenerPtr_->gamepad_.start_policy_btn.pressed != 1 && listenerPtr_->gamepad_.mocap_cmd_start_policy_btn.pressed != 1
-#ifdef USE_WEBCTRL
-    && listenerPtr_->web_command_.cmds != WR_GAE_WebCmds_FOLLOW_START
-#endif
-  ) {
+  const float total_time = 1.0f;
+  int num_step = static_cast<int>(total_time / control_dt_);
+  int current_step = 0;
+
+  while (listenerPtr_ && !listenerPtr_->isStartPolicyRequested()) {
     if(!isRunning()) return false;
     updateRobotState();
     robot_backend_action_.joint_pos = init_dof_pos;
@@ -188,7 +190,11 @@ bool Sim2RealEnv::defaultPosState() {
       hands_backend_->sendHandCmd(robot_backend_action_.hands);
     }
     BaseEnv::warmUpOnce();
+    publishMocapKeypoints();
     defaultPosStateTimer.wait();
+
+    current_step++;
+    if (cfg_->enable_auto_enter_policy && current_step >= num_step) break;
   }
   FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
 #ifdef USE_WEBCTRL
@@ -201,32 +207,33 @@ bool Sim2RealEnv::defaultPosState() {
   return true;
 }
 
+void Sim2RealEnv::publishMocapKeypoints(){
+  // publish keypoints
+  auto visualization = state_machine_->getTaskVisualization();
+  robot_backend_->publishKeypoints(visualization);
+}
+
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
-  if (listenerPtr_ && listenerPtr_->gamepad_.emergency_btn.pressed == 1){
+  if (listenerPtr_ && listenerPtr_->isEmergencyStopRequested()){
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;
   }
 
-  if (listenerPtr_ && listenerPtr_->gamepad_.mocap_cmd_emergency_btn.pressed == 1){
-    FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
-    return false;
-  }
-  
 #ifdef USE_WEBCTRL
   // model stop from webctrl
-  if (listenerPtr_ && listenerPtr_->web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM) {
+  if (listenerPtr_ && listenerPtr_->isKillProgramRequested()) {
     FRC_INFO("[Sim2RealEnv.isRunning] predefine:kill_model" << run_count << " count");
     return false;
   }
 
-  if (listenerPtr_ && listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Stop) {
+  if (listenerPtr_ && listenerPtr_->isZeroRequested()) {
     is_zero = true;
     FRC_INFO("[Sim2RealEnv.isRunning] predefine:zero_stop" << run_count << " count");
     return false;
   }
 
-  if (listenerPtr_ && listenerPtr_->spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch){
+  if (listenerPtr_ && listenerPtr_->isCrouchRequested()){
     is_crouch = true;
     FRC_INFO("[Sim2RealEnv.isRunning] predefine:crouch_stop" << run_count << " count");
     return false;
@@ -272,9 +279,7 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   }
   robot_backend_->sendAction(robot_backend_action_);
 
-  // publish keypoints
-  auto visualization = state_machine_->getTaskVisualization();
-  robot_backend_->publishKeypoints(visualization);
+  publishMocapKeypoints();
 
   // publish used mocap msg 
   auto msg = state_machine_->getTaskMocapMsg(); 

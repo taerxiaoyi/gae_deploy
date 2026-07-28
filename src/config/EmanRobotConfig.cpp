@@ -91,13 +91,13 @@ RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node) {
     config.robot_state_switch_topic = get_optional_string(node, "robot_state_switch_topic");
 
     // ---------- int list -> Eigen ----------
-    auto dst_vec = node["dst_idx"].as<std::vector<int>>();
-    auto src_vec = node["src_idx"].as<std::vector<int>>();
+    auto dst_vec     = node["dst_idx"].as<std::vector<int>>();
+    auto src_vec     = node["src_idx"].as<std::vector<int>>();
     auto mocap15_vec = node["mocap15_idx"].as<std::vector<int>>();
     auto mocap23_vec = node["mocap23_idx"].as<std::vector<int>>();
 
-    config.dst_idx = Eigen::VectorXi::Map(dst_vec.data(), dst_vec.size());
-    config.src_idx = Eigen::VectorXi::Map(src_vec.data(), src_vec.size());
+    config.dst_idx     = Eigen::VectorXi::Map(dst_vec.data(), dst_vec.size());
+    config.src_idx     = Eigen::VectorXi::Map(src_vec.data(), src_vec.size());
     config.mocap15_idx = Eigen::VectorXi::Map(mocap15_vec.data(), mocap15_vec.size());
     config.mocap23_idx = Eigen::VectorXi::Map(mocap23_vec.data(), mocap23_vec.size());
 
@@ -275,6 +275,9 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_hands_state_publish       = root_["enable_hands_state_publish"].as<bool>();
     enable_hands_cmd_publish         = root_["enable_hands_cmd_publish"].as<bool>();
     enable_zero_torque_state         = root_["enable_zero_torque_state"].as<bool>();
+    enable_move_to_default_pose      = root_["enable_move_to_default_pose"].as<bool>();
+    enable_auto_enter_policy         = root_["enable_auto_enter_policy"].as<bool>();
     enable_shutdown_motion_service   = root_["enable_shutdown_motion_service"].as<bool>();
+    enable_warmup_imitate_self_mocap = root_["enable_warmup_imitate_self_mocap"].as<bool>();
 }
 

@@ -297,8 +297,13 @@ enable_robot_ue5_control: false
 enable_head_gimbal_control: false
 enable_hands_state_publish: true
 enable_hands_cmd_publish: true
-enable_zero_torque_state: true
 enable_shutdown_motion_service: true
+
+# sim2real preparation phrase
+enable_zero_torque_state: true
+enable_move_to_default_pose: true
+enable_auto_enter_policy: false
+enable_warmup_imitate_self_mocap: false
 
 # webctrl
 mocap_ue5_web_topic: WR/MocapUE
