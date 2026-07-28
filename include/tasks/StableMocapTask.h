@@ -35,6 +35,15 @@ public:
         f >> j;
         f.close();
 
+        // --- version ---
+        if(j.contains("version")) {
+            version_ = j["version"].get<int>();
+            DBG_INFO("[StableMocapTaskCfg.load_from_json] version found in JSON: " << version_);
+        } else {
+            DBG_INFO("[StableMocapTaskCfg.load_from_json] version not found in JSON, default to 1");
+            version_ = 1;
+        }
+
         // --- load dim data from json ---
         int self_obs_T   = j["self_obs"]["shape"][0];
         int self_obs_dim = j["self_obs"]["shape"][1];
@@ -57,8 +66,11 @@ public:
 
 public:
     // model related params
-    int num_flags               = 1;
+    int num_flags                    = 1;
     float self_obs_scale_heading_;
+    int version_                     = 1; 
+    bool mocap_quat_init_            = true;
+    std::string mocap_ue_msg_verson_ = "v1";
 
 private:
     std::string json_path_;
@@ -86,7 +98,7 @@ private:
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_, flags_;
 
-    std::unique_ptr<MocapMsgSubscriber> mocap_receiver_;
+    std::unique_ptr<MocapMsgSubscriber> stable_mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;
 };
 

@@ -14,6 +14,9 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
         FRC_ERROR("[StableMocapTask.Const] StableMocapTask requires StableMocapTaskCfg");
         throw std::runtime_error("StableMocapTask requires StableMocapTaskCfg");
     }
+    BaseTask::reset(stable_mocap_cfg_->mocap_quat_init_);
+    DBG_INFO("[StableMocapTask.Const] StableMocapTask version: " << stable_mocap_cfg_->version_);
+
     // 1. get track_keypoints index
     const auto& body_names  = stable_mocap_cfg_->robot_cfg_.body_names;
     const auto& track_names = stable_mocap_cfg_->robot_cfg_.track_keypoints_names;
@@ -36,8 +39,11 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     for (int i = 0; i < track_keypoints_indices_.size(); ++i) mask_[track_keypoints_indices_[i]] = 1.0f;
     DBG_INFO("[StableMocapTask.Const] Mask: " << mask_.transpose());
 
-    // 3. create mocap receiver
-    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, cfg_->enable_mocap_cmd_control);
+    // 3. create stable mocap receiver
+    stable_mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, 
+                                                                  cfg_->enable_mocap_cmd_control, 
+                                                                  cfg_->enable_head_gimbal_control,
+                                                                  stable_mocap_cfg_->mocap_ue_msg_verson_);
 
     // 4. used for StableMocapTask with hands
     // initialize left_wrist_ids_
@@ -97,7 +103,7 @@ void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTy
 void StableMocapTask::resolveMocaUECMD() {
     if(cfg_->enable_webctrl == false){
         static bool last_pressed = false;
-        auto cmdMsg = mocap_receiver_->subscribeCmd();
+        auto cmdMsg = stable_mocap_receiver_->subscribeCmd();
         int idx = cfg_->robot_id - 1;
         if (idx < 0) return;
 
@@ -146,7 +152,7 @@ void StableMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_o
     const int self_obs_len = static_cast<int>(flags_.size() + 1 + 93 + raw_obs.root_rot.size());
 
     // 2. Receive mocap message from subscriber
-    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? mocap_receiver_->subscribeMsg("self", raw_obs) : mocap_receiver_->subscribeMsg();
+    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? stable_mocap_receiver_->subscribeMsg("self", raw_obs) : stable_mocap_receiver_->subscribeMsg();
     last_mocap_msg = msg;
     
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix

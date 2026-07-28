@@ -24,7 +24,7 @@ public:
                        bool enable_body = true,
                        bool enable_hand = true,
                        bool enable_cmd  = false,
-                       bool enable_head_gimbal  = false,
+                       bool enable_head_gimbal = false,
                        const std::string& mocapue_msg_version = "v1");
     ~MocapMsgSubscriber();
 
