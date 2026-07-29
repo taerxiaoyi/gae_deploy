@@ -6,12 +6,14 @@
 - Add o1 low level gae logic
 - Add imitate self robot func
 - Add sim2real preparation phrase skip flag
+- Add Robot green config
 
 ### Changed
 - Extract sim2real btn logic to hareware
 
 ### Fixed
 - Sim2real preparation phrase enable warmup
+- O1 low level gae send default action
 
 ## [1.2.0.2] - 2026-07-08
 

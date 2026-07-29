@@ -277,6 +277,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_zero_torque_state         = root_["enable_zero_torque_state"].as<bool>();
     enable_move_to_default_pose      = root_["enable_move_to_default_pose"].as<bool>();
     enable_auto_enter_policy         = root_["enable_auto_enter_policy"].as<bool>();
+    enable_keep_init_dof_pos         = root_["enable_keep_init_dof_pos"].as<bool>();
     enable_shutdown_motion_service   = root_["enable_shutdown_motion_service"].as<bool>();
     enable_warmup_imitate_self_mocap = root_["enable_warmup_imitate_self_mocap"].as<bool>();
 }

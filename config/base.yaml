@@ -237,6 +237,28 @@ robots:
         mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 15, 17, 18, 20, 22, 23]
         mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 13, 13, 14, 15, 17, 18, 19, 20, 22, 23, 13, 13, 13]
 
+    sber_green: 
+        id: 4
+        body_names: [
+            "pelvis",
+            "left_hip_roll_link", "left_knee_pitch_link", "left_ankle_roll_link",
+            "right_hip_roll_link", "right_knee_pitch_link", "right_ankle_roll_link",
+            "torso_link",
+            "left_shoulder_pitch_link", "left_shoulder_roll_link", "left_elbow_pitch_link", "left_wrist_pitch_link",
+            "right_shoulder_pitch_link", "right_shoulder_roll_link", "right_elbow_pitch_link", "right_wrist_pitch_link"
+        ]
+        track_keypoints_names: [
+            "pelvis",
+            "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
+            "left_shoulder_roll_link", "left_elbow_pitch_link","left_elbow_yaw_link", "right_shoulder_roll_link", "right_elbow_pitch_link","right_elbow_yaw_link",
+        ]
+        left_wrist_names:   []
+        right_wrist_names:  []
+        dst_idx: [0, 4, 6, 10, 12, 15, 17, 18, 20, 22, 23]
+        src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
+        mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 15, 17, 18, 20, 22, 23]
+        mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 13, 13, 14, 15, 17, 18, 19, 20, 22, 23, 13, 13, 13]
+
 gimbals:
     xianfei: 
         id: 0
@@ -300,10 +322,11 @@ enable_hands_cmd_publish: true
 enable_shutdown_motion_service: true
 
 # sim2real preparation phrase
-enable_zero_torque_state: true
+enable_zero_torque_state: true 
 enable_move_to_default_pose: true
-enable_auto_enter_policy: false
-enable_warmup_imitate_self_mocap: false
+enable_auto_enter_policy: false 
+enable_keep_init_dof_pos: true # keep init pose or not send action
+enable_warmup_imitate_self_mocap: false # use self robot as mocap or not when warmup
 
 # webctrl
 mocap_ue5_web_topic: WR/MocapUE

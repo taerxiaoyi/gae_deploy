@@ -40,7 +40,8 @@ enable_zero_torque_state: false
 enable_move_to_default_pose: false
 enable_shutdown_motion_service: false
 enable_auto_enter_policy: true
-enable_warmup_imitate_self_mocap: true
+enable_keep_init_dof_pos: false
+enable_warmup_imitate_self_mocap: false
 
 tasks:
     BaseTaskCfg:

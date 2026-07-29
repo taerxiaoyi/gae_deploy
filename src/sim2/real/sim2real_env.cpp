@@ -61,6 +61,11 @@ void Sim2RealEnv::updateRobotState() {
 }
 
 bool Sim2RealEnv::zeroTorqueState() {
+  if (!cfg_->enable_zero_torque_state) {
+    FRC_INFO("[Sim2RealEnv.zeroTorqueState] skip zero torque state");
+    return true;
+  }
+
   FRC_INFO("[Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
   Timer zeroTorqueStateTimer(control_dt_);
@@ -123,6 +128,11 @@ bool Sim2RealEnv::moveHandsToClosePos() {
 }
 
 bool Sim2RealEnv::moveToDefaultPos() {
+  if (!cfg_->enable_move_to_default_pose) {
+    FRC_INFO("[Sim2RealEnv.moveToDefaultPos] skip move to default pose");
+    return true;
+  }
+
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
   Timer moveToDefaultPosTimer(control_dt_);
 
@@ -159,7 +169,7 @@ bool Sim2RealEnv::moveToDefaultPos() {
 
 bool Sim2RealEnv::defaultPosState() {
   DBG_INFO("[Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
-  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
+  if (!cfg_->enable_auto_enter_policy) FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
   Timer defaultPosStateTimer(control_dt_);
 
   Eigen::VectorXf init_dof_pos;
@@ -182,7 +192,7 @@ bool Sim2RealEnv::defaultPosState() {
     robot_backend_action_.kp        = jointPGain;
     robot_backend_action_.kd        = jointDGain;
     robot_backend_action_.torque.setZero();
-    robot_backend_->sendAction(robot_backend_action_);
+    if (cfg_->enable_keep_init_dof_pos) robot_backend_->sendAction(robot_backend_action_);
 
     if (handsDim_ > 0){
       hands_backend_->getMocapCloseHandsAction(robot_backend_action_.hands);
@@ -191,12 +201,14 @@ bool Sim2RealEnv::defaultPosState() {
     }
     BaseEnv::warmUpOnce();
     publishMocapKeypoints();
-    defaultPosStateTimer.wait();
-
+    
     current_step++;
     if (cfg_->enable_auto_enter_policy && current_step >= num_step) break;
+    defaultPosStateTimer.wait();
   }
-  FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
+  if (cfg_->enable_auto_enter_policy) FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] Enter policy automatically");
+  else FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:button_a_received");
+  
 #ifdef USE_WEBCTRL
   model_heart_ = std::make_unique<ModelHeart>(cfg_);
   std::thread([this]() {
@@ -204,6 +216,7 @@ bool Sim2RealEnv::defaultPosState() {
     state_machine_->changeTaskFlags();
   }).detach();
 #endif
+
   return true;
 }
 
@@ -262,9 +275,6 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
     robot_backend_action_.joint_pos = (1.0 - alpha) * robot_backend_raw_state_.joint_pos + alpha * jointPTarget;
     robot_backend_action_.joint_vel = alpha * jointVTarget;
-    robot_backend_action_.kp        = jointPGain;
-    robot_backend_action_.kd        = jointDGain;
-    robot_backend_action_.torque.setZero();
 
     if (alpha >= 1.0) {
       in_blending = false;
@@ -273,14 +283,16 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
   } else { // blend end
     robot_backend_action_.joint_pos = jointPTarget;
     robot_backend_action_.joint_vel = jointVTarget;
-    robot_backend_action_.kp        = jointPGain;
-    robot_backend_action_.kd        = jointDGain;
-    robot_backend_action_.torque.setZero();
   }
+
+  robot_backend_action_.kp = jointPGain;
+  robot_backend_action_.kd = jointDGain;
+  robot_backend_action_.torque.setZero();
+
   robot_backend_->sendAction(robot_backend_action_);
 
+  // publish keypoints
   publishMocapKeypoints();
-
   // publish used mocap msg 
   auto msg = state_machine_->getTaskMocapMsg(); 
   robot_backend_->publishMocapUsedMsg(msg);

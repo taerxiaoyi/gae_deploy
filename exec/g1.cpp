@@ -214,23 +214,19 @@ int main(int argc, char** argv) {
                                               opts.headless, opts.inference_engine_type, opts.precision);
 
     // Enter the zero torque state, press the start key to continue executing
-    if(config->enable_zero_torque_state){
-      if(!controller->zero_torque_state()){
-        close_all_threads(200);
-        return 0;
-      }
+    if(!controller->zero_torque_state()){
+      close_all_threads(200);
+      return 0;
     }
     // Move hands to close pose 
     if(!controller->move_hands_to_default_pose()){
       close_all_threads(200);
       return 0;
     }
-    if(config->enable_move_to_default_pose){
-      // Move to the default position
-      if(!controller->move_to_default_pose()){
-        close_all_threads(200);
-        return 0;
-      }
+    // Move to the default position
+    if(!controller->move_to_default_pose()){
+      close_all_threads(200);
+      return 0;
     }
     // Enter the default position state, press the A key to continue executing
     if(!controller->default_pos_state()){
