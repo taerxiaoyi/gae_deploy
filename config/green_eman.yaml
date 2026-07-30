@@ -24,8 +24,7 @@ default_joint_pos: [
 
 actor_joint_names: [
     'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint',
-    'left_hip_roll_joint', 'right_hip_roll_joint', 'left_shoulder_pitch_joint',
-    'right_shoulder_pitch_joint',
+    'left_hip_roll_joint', 'right_hip_roll_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint',
     'left_hip_yaw_joint', 'right_hip_yaw_joint', 'left_shoulder_roll_joint', 'right_shoulder_roll_joint',
     'left_knee_pitch_joint', 'right_knee_pitch_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint',
     'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_elbow_pitch_joint', 'right_elbow_pitch_joint',
@@ -55,7 +54,7 @@ num_actions: 27
 robot_name: sber_green
 log_name: green_eman
 xml_variants:
-    box: resources/robots/green/green_scene_27dof.xml
+    box: resources/robots/green_27dof_urdf/green_scene_27dof.xml
 gamepad_type: unitree
 task_registers:
     - task: MocapTask
@@ -78,13 +77,13 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        base_dir_path: "resources/policies/green/0310_g1n"
+        base_dir_path: "resources/policies/green/0730"
         override_yaml_path: "teleopTask.yaml"
         openvino_path: "teleopTask.xml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
-        num_actions: 29
+        num_actions: 27
         num_output_additional: 90
         num_hidden: 0 # num_hidden define by json file
 

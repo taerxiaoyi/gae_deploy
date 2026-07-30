@@ -27,8 +27,10 @@ public:
   void publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg);
 
   virtual bool isConnected() const;
+  virtual bool isPolicyAlive() const;
   virtual void waitForLowState();
   virtual void updateLastMsgTime();
+  virtual void updateLastCmdTime();
   static bool checkTimeout(int64_t last_ns, std::chrono::milliseconds timeout);
   virtual bool getRawState(CustomTypes::RobotBackendRawState& out);
   virtual void setUserInputPtr(std::shared_ptr<Listener> listener);
@@ -54,6 +56,7 @@ protected:
 
   std::atomic<int64_t> last_msg_time_ns_{0};                       // last time for receiving lowstate data
   DataBuffer<CustomTypes::RobotBackendRawState> raw_state_buffer_; // interface with sim2real env
+  std::atomic<int64_t> last_cmd_time_ns_{0};                       // last time for receiving cmd data
   DataBuffer<CustomTypes::RobotBackendAction> raw_action_buffer_;  // interface with simulate robot
   
   // keypoints visualization related

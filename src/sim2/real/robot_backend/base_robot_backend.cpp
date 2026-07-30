@@ -58,6 +58,15 @@ void BaseRobotBackend::updateLastMsgTime() {
   );
 } 
 
+void BaseRobotBackend::updateLastCmdTime() {
+  last_cmd_time_ns_.store(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()
+    ).count(),
+    std::memory_order_relaxed
+  );
+} 
+
 void BaseRobotBackend::initKeypointsPublisher() {
   custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
   keypoints_publisher_ = std::make_unique<custom::ChannelPublisher<mujoco_visualization_KeypointsMsg>>(cfg_->mujoco_keypoints_topic, &mujoco_visualization_KeypointsMsg_desc);
@@ -88,6 +97,11 @@ bool BaseRobotBackend::getRawState(CustomTypes::RobotBackendRawState& out){
 
 bool BaseRobotBackend::isConnected() const{
   auto last = last_msg_time_ns_.load(std::memory_order_relaxed);
+  return checkTimeout(last, std::chrono::milliseconds(1000));
+}
+
+bool BaseRobotBackend::isPolicyAlive() const{
+  auto last = last_cmd_time_ns_.load(std::memory_order_relaxed);
   return checkTimeout(last, std::chrono::milliseconds(1000));
 }
 

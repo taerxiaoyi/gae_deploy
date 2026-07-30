@@ -241,19 +241,24 @@ robots:
         id: 4
         body_names: [
             "pelvis",
-            "left_hip_roll_link", "left_knee_pitch_link", "left_ankle_roll_link",
-            "right_hip_roll_link", "right_knee_pitch_link", "right_ankle_roll_link",
-            "torso_link",
-            "left_shoulder_pitch_link", "left_shoulder_roll_link", "left_elbow_pitch_link", "left_wrist_pitch_link",
-            "right_shoulder_pitch_link", "right_shoulder_roll_link", "right_elbow_pitch_link", "right_wrist_pitch_link"
+            "left_hip_pitch_link","right_hip_pitch_link",
+            "left_hip_roll_link", "right_hip_roll_link",
+            "left_hip_yaw_link", "right_hip_yaw_link", "torso_link",
+            "left_knee_pitch_link", "right_knee_pitch_link", "left_shoulder_pitch_link", "right_shoulder_pitch_link",
+            "left_ankle_pitch_link", "right_ankle_pitch_link", "left_shoulder_roll_link", "right_shoulder_roll_link",
+            "left_ankle_roll_link", "right_ankle_roll_link", "left_shoulder_yaw_link", "right_shoulder_yaw_link",
+            "left_elbow_pitch_link", "right_elbow_pitch_link",
+            "left_elbow_yaw_link", "right_elbow_yaw_link",
+            "left_wrist_roll_link", "right_wrist_roll_link",
+            "left_wrist_pitch_link", "right_wrist_pitch_link"
         ]
         track_keypoints_names: [
             "pelvis",
             "left_knee_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_roll_link",
             "left_shoulder_roll_link", "left_elbow_pitch_link","left_elbow_yaw_link", "right_shoulder_roll_link", "right_elbow_pitch_link","right_elbow_yaw_link",
         ]
-        left_wrist_names:   []
-        right_wrist_names:  []
+        left_wrist_names:   ["left_wrist_roll_link", "left_wrist_pitch_link"]
+        right_wrist_names:  ["right_wrist_roll_link", "right_wrist_pitch_link"]
         dst_idx: [0, 4, 6, 10, 12, 15, 17, 18, 20, 22, 23]
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
         mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 15, 17, 18, 20, 22, 23]

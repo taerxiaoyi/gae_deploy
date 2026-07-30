@@ -7,6 +7,7 @@
 - Add imitate self robot func
 - Add sim2real preparation phrase skip flag
 - Add Robot green config
+- Add cmd receive time flag for simulation
 
 ### Changed
 - Extract sim2real btn logic to hareware

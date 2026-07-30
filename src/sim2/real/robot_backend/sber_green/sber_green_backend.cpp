@@ -167,6 +167,9 @@ void SberGreenBackend::LowCmdHgHandler(const void *message) {
     return;
   }
   
+  // update cmd receive time
+  BaseRobotBackend::updateLastCmdTime();
+  
   CustomTypes::RobotBackendAction raw_action;
   raw_action = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
   for (int i = 0; i < jointDim_; ++i) {

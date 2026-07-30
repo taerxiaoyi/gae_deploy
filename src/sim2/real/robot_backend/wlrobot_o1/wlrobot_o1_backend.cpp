@@ -217,6 +217,9 @@ void WlrobotO1Backend::initSimulateChannel() {
 void WlrobotO1Backend::LowCmdHgHandler(const void *message) {
   const LowCmd_& msg = *(const LowCmd_ *)message;
   
+  // update cmd receive time
+  BaseRobotBackend::updateLastCmdTime();
+  
   CustomTypes::RobotBackendAction raw_action;
   raw_action = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
   for (int i = 0; i < jointDim_; ++i) {
