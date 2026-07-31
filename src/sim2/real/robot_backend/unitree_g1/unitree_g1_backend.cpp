@@ -94,6 +94,7 @@ void UnitreeG1Backend::LowStateHgHandler(const void *message) {
   for (int i = 0; i < jointDim_; ++i) {
     raw_state.joint_pos[i] = msg.motor_state()[i].q();
     raw_state.joint_vel[i] = msg.motor_state()[i].dq();
+    raw_state.joint_motor_tau_est[i] = msg.motor_state()[i].tau_est();
   }
 
   raw_state_buffer_.SetData(raw_state);
