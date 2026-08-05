@@ -110,7 +110,7 @@ hands:
     
 robots: 
     unitree_g1: 
-        id: 0
+        id: 1
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link","waist_yaw_link",
@@ -145,7 +145,7 @@ robots:
         mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 14, 15, 16, 17, 19, 22, 23, 24, 26, 29, 15, 15, 15]
 
     wlrobot_o1: 
-        id: 1
+        id: 2
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link","waist_yaw_link",
@@ -183,7 +183,7 @@ robots:
         robot_state_switch_topic: "rt/robotstate_switch"
 
     kepler_k2: 
-        id: 2
+        id: 3
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link","waist_roll_link",
@@ -215,7 +215,7 @@ robots:
         mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 14, 14, 15, 16, 18, 21, 22, 23, 25, 28, 14, 14, 14]
 
     engine_pm01: 
-        id: 3
+        id: 4
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link", "waist_yaw_link",
@@ -238,7 +238,7 @@ robots:
         mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 13, 13, 14, 15, 17, 18, 19, 20, 22, 23, 13, 13, 13]
 
     sber_green: 
-        id: 4
+        id: 5
         body_names: [
             "pelvis",
             "left_hip_pitch_link","right_hip_pitch_link",
