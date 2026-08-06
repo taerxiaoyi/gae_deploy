@@ -104,14 +104,21 @@ bool Sim2RealEnv::moveHandsToClosePos() {
   robot_backend_action_.hands.kd = handsDGain;
   robot_backend_action_.hands.torque.setZero();
 
-  const float total_time = 3.0f;
+  const float total_time = 2.0f;
   const int num_step     = static_cast<int>(total_time / control_dt_);
   const int num_phase    = 3; 
   const int phase_step   = num_step / num_phase;
 
+  if (cfg_->enable_zero_torque_state) {
+    FRC_INFO("[Sim2RealEnv.moveHandsToClosePos] keep zero-torque body command active...");
+  }
+
   // move hands to close pos
   for (int i = 0; i < num_step; ++i) {
     if(!isRunning()) return false;
+
+    // keep sending zero torque commands
+    if (cfg_->enable_zero_torque_state) robot_backend_->sendAction(robot_backend_action_);
 
     int phase = i / phase_step;
 

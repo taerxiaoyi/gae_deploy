@@ -5,9 +5,13 @@
 ### Added
 - Support mocap msg version v1 and v2
 
+### Changed
+- Set hands init time to 2 seconds
+
 ### Fixed
 - Fix wuji hand test code right hand open error
 - Fix hand mocap waiting error
+- Fix o1 debug mode exit when sending hands command via sending body command at the same time
 
 ## [1.2.0.3] - 2026-07-28
 
