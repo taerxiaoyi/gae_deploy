@@ -336,22 +336,21 @@ void ProcessLogLine(std::string& line) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
         }).detach();
-    } else if (line.find("[60120206]") != std::string::npos) {
-        line.erase(line.find("[60120206]"), 10);
+    } else if (line.find("[60120001]") != std::string::npos) {
+        line.erase(line.find("[60120001]"), 10);
         WR_GAE_FaultCode_Msg fault_code_msg_ = {};
         std::regex rgx(R"(is late by\s*([0-9.]+)\s*\[ms\])");
         std::smatch match;
         if (std::regex_search(line, match, rgx) && match.size() == 2) {
             double late_ms = std::stod(match[1].str());
             fault_code_msg_.level = 1;
-            if (late_ms >= 0.0 && late_ms < 20.0) {
+            if (late_ms >= 0.0 && late_ms < 10.0) {
                 fault_code_msg_.code = 60100206;
-            } else if (late_ms >= 20.0 && late_ms < 60.0) {
+            } else if (late_ms >= 10.0 && late_ms < 60.0) {
                 fault_code_msg_.code = 60100207;
             } else if (late_ms >= 60.0) {
                 fault_code_msg_.code = 60100208;
             } else {
-                // 小于20ms，不发送或者根据需求处理
                 return;
             }
             fault_code_pub->Write(fault_code_msg_);
