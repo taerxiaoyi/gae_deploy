@@ -25,16 +25,19 @@ public:
                        bool enable_hand = true,
                        bool enable_cmd  = false,
                        bool enable_head_gimbal = false,
-                       const std::string& mocapue_msg_version = "v1");
+                       const std::string& mocapue_msg_version = "v1",
+                       const std::string& bone_version = "Cyborg15v1");
     ~MocapMsgSubscriber();
 
     // --- UE body pose subscribe ---
     MocapUE_Msg subscribeMsg(const std::string& msg_type = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
     MocapUE_MsgV2 subscribeMsgV2(const std::string& msg_type = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
+    MocapUE_Msg subscribe15Points(const std::string& msg_type = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
+    MocapUE_MsgV2 subscribe23Points(const std::string& msg_type = "ue", const CustomTypes::RobotData& raw_obs = {}) const;
     bool ready() const { 
-        if (mocapue_msg_version_ == "v1") return has_msg_.load(std::memory_order_acquire);
-        if (mocapue_msg_version_ == "v2") return has_msg_v2_.load(std::memory_order_acquire);
-        return false;
+        return mocapue_msg_version_ == "v1"
+            ? has_msg_.load(std::memory_order_acquire)
+            : has_msg_v2_.load(std::memory_order_acquire);
     }
 
     // --- UE hand subscribe ---
@@ -71,10 +74,11 @@ private:
     static void onHandAvailable(dds_entity_t reader, void* arg);
     static void onCmdAvailable(dds_entity_t reader, void* arg);
     static void onHeadGimbalAvailable(dds_entity_t reader, void* arg);
+    static MocapUE_Msg convertV2ToV1(const MocapUE_MsgV2& msg_v2);
 
 private:
     bool enable_body_, enable_hand_, enable_cmd_, enable_head_gimbal_;
-    std::string mocapue_msg_version_;
+    std::string mocapue_msg_version_, expected_bone_version_;
     std::shared_ptr<const BaseRobotConfig> cfg_;
 
     // body
@@ -85,6 +89,7 @@ private:
     std::atomic<bool> has_msg_{false};
     MocapUE_MsgV2 last_msg_v2_{};
     std::atomic<bool> has_msg_v2_{false};
+    mutable std::mutex body_msg_mutex_;
 
 
     std::mutex init_mutex_;

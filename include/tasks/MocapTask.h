@@ -16,6 +16,13 @@ public:
             throw std::runtime_error("self_obs_scale_heading is required in YAML config");
         }
         self_obs_scale_heading_ = task_node_["self_obs_scale_heading"].as<float>();
+        std::string mocap_ue_msg_version = cfg->mocap_ue5_msg_version;
+        if(mocap_ue_msg_version != "v1" && mocap_ue_msg_version != "v2") {
+            FRC_ERROR("[MocapTaskCfg.Const] mocap_ue_msg_version must be 'v1' or 'v2'");
+            throw std::runtime_error("mocap_ue_msg_version must be 'v1' or 'v2'");
+        }
+        mocap_ue_msg_verson_ = mocap_ue_msg_version;
+
         if(!task_node_["json_path"]) {
             FRC_ERROR("[MocapTaskCfg.Const] json_path is required in YAML config");
             throw std::runtime_error("json_path is required in YAML config");
@@ -82,7 +89,11 @@ public:
                           task_obs_T * task_obs_dim;
         } else if (version_ == 4) {
             mocap_quat_init_     = false;
+            if (mocap_ue_msg_verson_ != "v2") {
+                FRC_WARN("[MocapTaskCfg.load_from_json] Policy Version 4 requires 23 mocap points; override mocap_ue_msg_version from v1 to v2");
+            }
             mocap_ue_msg_verson_ = "v2";
+            bone_version_        = "Cyborg23v1";
 
             lag_shift_min_ = j["lags"]["shift_range"][0].get<int>();
             lag_shift_max_ = j["lags"]["shift_range"][1].get<int>();
@@ -107,6 +118,7 @@ public:
     int lag_shift_max_               = 0;
     bool mocap_quat_init_            = true;
     std::string mocap_ue_msg_verson_ = "v1";
+    std::string bone_version_        = "Cyborg15v1";
     
 private:
     std::string json_path_;
@@ -124,12 +136,12 @@ public:
     void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;   
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
-    void resolveTaskObservationV1(const CustomTypes::RobotData& robotData);
-    void resolveTaskObservationV2_3(const CustomTypes::RobotData& robotData);
-    void resolveTaskObservationV4(const CustomTypes::RobotData& robotData);
+    void resolveTaskObservationV1(int self_obs_len, const MocapUE_Msg& mocap_msg);
+    void resolveTaskObservationV2_3(int self_obs_len, const MocapUE_Msg& mocap_msg);
+    void resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& mocap_msg);
     void reset(bool mocap_quat_init = true) override;
     void resolveMocaUECMD();
-    void changeFlags();
+    void changeFlags() override;
 
 private:
     const MocapTaskCfg* mocap_cfg_ = nullptr;

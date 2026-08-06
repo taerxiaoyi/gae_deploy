@@ -15,8 +15,9 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
         throw std::runtime_error("MocapTask requires MocapTaskCfg");
     }
     BaseTask::reset(mocap_cfg_->mocap_quat_init_);
+    DBG_INFO("[MocapTask.Const] MocapTask policy version: " << mocap_cfg_->version_);
+    DBG_INFO("[MocapTask.Const] Mocap UE msg version: " << mocap_cfg_->mocap_ue_msg_verson_);
 
-    DBG_INFO("[MocapTask.Const] MocapTask version: " << mocap_cfg_->version_);
     // 1. get track_keypoints index
     const auto& body_names            = mocap_cfg_->robot_cfg_.body_names;
     const auto& track_keypoints_names = mocap_cfg_->robot_cfg_.track_keypoints_names;
@@ -40,10 +41,11 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     DBG_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
-    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, 
+    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, false, 
                                                            cfg_->enable_mocap_cmd_control, 
                                                            cfg_->enable_head_gimbal_control,
-                                                           mocap_cfg_->mocap_ue_msg_verson_);
+                                                           mocap_cfg_->mocap_ue_msg_verson_,
+                                                           mocap_cfg_->bone_version_);
 
     // 4. used for MocapTask with hands
     // initialize left_wrist_ids_
@@ -195,24 +197,33 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 }
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
-   if(mocap_cfg_->version_ == 1){
-        resolveTaskObservationV1(raw_obs);
-    } else if(mocap_cfg_->version_ == 2 || mocap_cfg_->version_ == 3){
-        resolveTaskObservationV2_3(raw_obs);
-    }  else if(mocap_cfg_->version_ == 4){
-        resolveTaskObservationV4(raw_obs);
+    const bool use_self_mocap = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap;
+    const int self_obs_len = static_cast<int>(
+        flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
+
+    if (mocap_cfg_->version_ >= 1 && mocap_cfg_->version_ <= 3) {
+        const auto msg15 = use_self_mocap
+            ? mocap_receiver_->subscribe15Points("self", raw_obs)
+            : mocap_receiver_->subscribe15Points();
+        last_mocap_msg = msg15;
+
+        if (mocap_cfg_->version_ == 1) {
+            resolveTaskObservationV1(self_obs_len, msg15);
+        } else {
+            resolveTaskObservationV2_3(self_obs_len, msg15);
+        }
+    } else if (mocap_cfg_->version_ == 4) {
+        const auto msg23 = use_self_mocap
+            ? mocap_receiver_->subscribe23Points("self", raw_obs)
+            : mocap_receiver_->subscribe23Points();
+        resolveTaskObservationV4(self_obs_len, msg23);
     } else {
         FRC_ERROR("[MocapTask.resolveTaskObservation] Unsupported MocapTask version: " << mocap_cfg_->version_);
         throw std::runtime_error("Unsupported MocapTask version: " + std::to_string(mocap_cfg_->version_));
-   }
+    }
 }
 
-void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) {
-    // 1. Length of self observation 
-    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
-
-    // 2. Receive mocap message from subscriber
-    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? mocap_receiver_->subscribeMsg("self", raw_obs) : mocap_receiver_->subscribeMsg();
+void MocapTask::resolveTaskObservationV1(int self_obs_len, const MocapUE_Msg& msg) {
     last_mocap_msg = msg;
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
@@ -280,18 +291,13 @@ void MocapTask::resolveTaskObservationV1(const CustomTypes::RobotData& raw_obs) 
     observation.tail(mask_.size()) = mask_;
 }
 
-void MocapTask::resolveTaskObservationV2_3(const CustomTypes::RobotData& raw_obs) {
-    // 1. Length of self observation 
-    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
-
-    // 2. Receive mocap message from subscriber
-    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? mocap_receiver_->subscribeMsg("self", raw_obs) : mocap_receiver_->subscribeMsg();
+void MocapTask::resolveTaskObservationV2_3(int self_obs_len, const MocapUE_Msg& msg) {
     last_mocap_msg = msg;
 
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
     // 4. Map msg.wxyz (length = 15*4) into a 15x4 matrix
-    Eigen::Map<const Eigen::Matrix<float, 15, 4, Eigen::RowMajor>> wxyz(msg.wxyz);
+    Eigen::Map<const Eigen::Matrix<float, 15, 4, Eigen::RowMajor>> wxyz(msg.wxyz, 15, 4);
 
     static const int idx[11] = {0, 2, 3, 6, 7, 9, 10, 11, 12, 13, 14};
 
@@ -321,11 +327,7 @@ void MocapTask::resolveTaskObservationV2_3(const CustomTypes::RobotData& raw_obs
     observation.tail(keypoints.size()) = keypoints;
 }
 
-void MocapTask::resolveTaskObservationV4(const CustomTypes::RobotData& raw_obs) {
-    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
-
-    auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? mocap_receiver_->subscribeMsgV2("self", raw_obs) : mocap_receiver_->subscribeMsgV2();
-
+void MocapTask::resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& msg) {
     constexpr int kKeypointNum = 23;
     constexpr int kKeypointDim = 7;
 
@@ -371,4 +373,6 @@ void MocapTask::reset(bool mocap_quat_init) {
 void MocapTask::changeFlags() {
     flags_.setOnes();
 }
+
+
 

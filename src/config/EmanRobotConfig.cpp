@@ -154,6 +154,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     msg_type                        = root_["msg_type"].as<std::string>();
     imu_type                        = root_["imu_type"].as<std::string>();
     target_robot_state              = root_["target_robot_state"].as<std::string>();
+    mocap_ue5_msg_version           = root_["mocap_ue5_msg_version"].as<std::string>();
 
     // topic related
     personal_topic_prefix           = root_["personal_topic_prefix"].as<std::string>();

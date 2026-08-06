@@ -272,6 +272,7 @@ namespace tools {
         options.add_options("common")
             ("c,config", "Config name (e.g., g1_eman)", cxxopts::value<std::string>())
             ("hands_type", "Hands type: box | dex3 | wuji | inspire_dfx | brainco_revo2", cxxopts::value<std::string>()->default_value("box"))
+            ("mocap_msg_version", "Type name: v1 | v2", cxxopts::value<std::string>()->default_value(""))
             ("topic_name", "Topic name: mujoco | bridge | rt", cxxopts::value<std::string>()->default_value("mujoco"))
             ("l,lang", "Language Support: en | zh", cxxopts::value<std::string>()->default_value("en"))
             ("n,net", "Network interface name for sim2real", cxxopts::value<std::string>()->default_value("eth0"))
@@ -369,6 +370,9 @@ namespace tools {
             config->enable_robot_ue5_control = opts.enable_robot_ue5_control;
             DBG_INFO("[adjustConfigByOpts] enable robot ue5 control");
         }
+
+        // mocap msg type
+        if (!opts.mocap_msg_version.empty()) config->mocap_ue5_msg_version = opts.mocap_msg_version;
         // set language
         setLogLanguage(opts.lang);
     }
@@ -384,6 +388,7 @@ namespace tools {
     bool getCommonOpts(ProgramOptions& opts, const cxxopts::ParseResult& result) {
         opts.config_name          = result["config"].as<std::string>();
         opts.hands_type           = result["hands_type"].as<std::string>();
+        opts.mocap_msg_version    = result["mocap_msg_version"].as<std::string>();
         opts.topic_name           = result["topic_name"].as<std::string>();
         opts.lang                 = result["lang"].as<std::string>();
         opts.net                  = result["net"].as<std::string>();
@@ -396,6 +401,7 @@ namespace tools {
         cli::to_lower(opts.lang);
 
         if(!cli::validate_option("hands_type", opts.hands_type, {"box", "dex3", "wuji", "inspire_dfx", "brainco_revo2"})) return false;
+        if(!cli::validate_option("mocap_msg_version", opts.mocap_msg_version, {"", "v1", "v2"})) return false;
         if(!cli::validate_option("topic_name", opts.topic_name, {"mujoco", "bridge", "rt"})) return false;
         if(!cli::validate_option("lang", opts.lang, {"en", "zh"})) return false;
         

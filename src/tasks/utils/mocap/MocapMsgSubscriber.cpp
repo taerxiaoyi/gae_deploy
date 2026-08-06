@@ -45,14 +45,16 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
                                        bool enable_hand,
                                        bool enable_cmd,
                                        bool enable_head_gimbal,
-                                       const std::string& mocapue_msg_version)
+                                       const std::string& mocapue_msg_version,
+                                       const std::string& bone_version)
     :cfg_(cfg),
      enable_body_(enable_body),
      enable_hand_(enable_hand),
      enable_cmd_(enable_cmd),
      enable_head_gimbal_(enable_head_gimbal),
      mocapue_msg_version_(mocapue_msg_version),
-     robot_cfg_(cfg->getRobotConfig(cfg->robot_name))
+     robot_cfg_(cfg->getRobotConfig(cfg->robot_name)),
+     expected_bone_version_(bone_version)
 {
     std::string error_msg;
     error_msg = "predefine:failed_create_dds_participant";
@@ -73,9 +75,10 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
             reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgV2Available, error_msg); 
         } else {
             error_msg = "Unsupported mocap ue msg version: " + mocapue_msg_version_;
-            FRC_ERROR("[MocapMsgSubscriber.createParticipant] " << error_msg);
-            throw std::runtime_error("[MocapMsgSubscriber.createParticipant] " + error_msg);
+            FRC_ERROR("[MocapMsgSubscriber.Const] " << error_msg);
+            throw std::runtime_error("[MocapMsgSubscriber.Const] " + error_msg);
         }
+        FRC_INFO("[MocapMsgSubscriber.Const] Create Mocap Subscriber with mocap msg version: " << mocapue_msg_version_ << ", with bone version: " << expected_bone_version_);
     }
 
     // hand topic
@@ -127,7 +130,31 @@ void MocapMsgSubscriber::waitForInit() {
         }
 #endif
         std::unique_lock<std::mutex> lk(init_mutex_);
-        init_cv_.wait(lk, [&]() { return first_msg_received_; });
+        init_cv_.wait(lk, [&]() { return first_msg_received_; });  
+
+        if (mocapue_msg_version_ == "v2") {
+            MocapUE_MsgV2 first_msg_v2{};
+            {
+                std::lock_guard<std::mutex> lock(body_msg_mutex_);
+                first_msg_v2 = last_msg_v2_;
+            }
+
+            const std::string received_bone_version(
+                first_msg_v2.bone_version,
+                std::find(first_msg_v2.bone_version,
+                          first_msg_v2.bone_version + sizeof(first_msg_v2.bone_version), '\0'));
+            if (received_bone_version != expected_bone_version_) {
+                FRC_ERROR("[MocapMsgSubscriber.waitForInit] mocap bone version mismatch: expected="
+                          << expected_bone_version_ << ", received=" << received_bone_version);
+                throw std::runtime_error(
+                    "Mocap bone version mismatch: expected=" + expected_bone_version_ +
+                    ", received=" + received_bone_version);
+            }
+
+            FRC_INFO("[MocapMsgSubscriber.waitForInit] mocap bone version matched: "
+                     << received_bone_version);
+        }
+
     }
     
     // === Only wait for hands dim > 0
@@ -156,7 +183,10 @@ void MocapMsgSubscriber::onMsgV1Available(dds_entity_t reader, void* arg)
 
     int ret = dds_take(reader, samples, &info, 1, 1);
     if (ret > 0 && info.valid_data) {
-        if(!self->isFrozen()) self->last_msg_ = sample;
+        if(!self->isFrozen()) {
+            std::lock_guard<std::mutex> lock(self->body_msg_mutex_);
+            self->last_msg_ = sample;
+        }
         self->has_msg_.store(true, std::memory_order_release);
 
         if (!self->first_msg_received_) {
@@ -178,7 +208,10 @@ void MocapMsgSubscriber::onMsgV2Available(dds_entity_t reader, void* arg)
 
     int ret = dds_take(reader, samples, &info, 1, 1);
     if (ret > 0 && info.valid_data) {
-        if(!self->isFrozen()) self->last_msg_v2_ = sample;
+        if(!self->isFrozen()) {
+            std::lock_guard<std::mutex> lock(self->body_msg_mutex_);
+            self->last_msg_v2_ = sample;
+        }
         self->has_msg_v2_.store(true, std::memory_order_release);
 
         if (!self->first_msg_received_) {
@@ -252,6 +285,7 @@ void MocapMsgSubscriber::onHeadGimbalAvailable(dds_entity_t reader, void* arg)
 MocapUE_Msg MocapMsgSubscriber::subscribeMsg(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
 {
     if(ready() && msg_type == "ue"){
+        std::lock_guard<std::mutex> lock(body_msg_mutex_);
         return last_msg_;
     }
 #ifdef USE_MUJOCO
@@ -305,6 +339,7 @@ MocapUE_Msg MocapMsgSubscriber::subscribeMsg(const std::string& msg_type, const 
 MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
 {
     if(ready() && msg_type == "ue"){
+        std::lock_guard<std::mutex> lock(body_msg_mutex_);
         return last_msg_v2_;
 #ifdef USE_MUJOCO
     } else if(msg_type == "self") {
@@ -353,6 +388,40 @@ MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string& msg_type, co
     }
 }
 
+MocapUE_Msg MocapMsgSubscriber::convertV2ToV1(const MocapUE_MsgV2& msg_v2) 
+{
+    MocapUE_Msg msg_v1{};
+    msg_v1.fps = msg_v2.fps;
+    msg_v1.timestamp = msg_v2.timestamp;
+
+    std::copy_n(msg_v2.xyz, 15 * 3, msg_v1.xyz);
+    std::copy_n(msg_v2.wxyz, 15 * 4, msg_v1.wxyz);
+
+    return msg_v1;
+}
+
+MocapUE_Msg MocapMsgSubscriber::subscribe15Points(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
+{
+    if (mocapue_msg_version_ == "v1") {
+        return subscribeMsg(msg_type, raw_obs);
+    }
+
+    if (mocapue_msg_version_ == "v2") {
+        return convertV2ToV1(subscribeMsgV2(msg_type, raw_obs));
+    }
+
+    throw std::runtime_error("Unspported mocap UE msg version: " + mocapue_msg_version_);
+}
+
+MocapUE_MsgV2 MocapMsgSubscriber::subscribe23Points(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
+{
+    if (mocapue_msg_version_ != "v2") {
+        throw std::runtime_error("23-point mocap data requires v2 DDS input");
+    }
+
+    return subscribeMsgV2(msg_type, raw_obs);
+}
+
 MocapUEHandData_Msg MocapMsgSubscriber::subscribeHand() const
 {
     if (handReady()) {
@@ -396,3 +465,8 @@ MocapMsgSubscriber::~MocapMsgSubscriber() {
 
     if (participant_ > 0) dds_delete(participant_);
 }
+
+
+
+
+

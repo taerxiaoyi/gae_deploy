@@ -7,6 +7,7 @@ struct ProgramOptions {
     std::string config_name;
     std::string net;
     std::string mode;
+    std::string mocap_msg_version;   
 
     // inference related
     std::string inference_engine_type;

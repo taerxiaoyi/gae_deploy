@@ -16,6 +16,13 @@ public:
             throw std::runtime_error("self_obs_scale_heading is required in YAML config");
         }
         self_obs_scale_heading_ = task_node_["self_obs_scale_heading"].as<float>();
+        std::string mocap_ue_msg_version = cfg->mocap_ue5_msg_version;
+        if(mocap_ue_msg_version != "v1" && mocap_ue_msg_version != "v2") {
+            FRC_ERROR("[StableMocapTaskCfg.Const] mocap_ue_msg_version must be 'v1' or 'v2'");
+            throw std::runtime_error("mocap_ue_msg_version must be 'v1' or 'v2'");
+        }
+        mocap_ue_msg_verson_ = mocap_ue_msg_version;
+
         if(!task_node_["json_path"]) {
             FRC_ERROR("[StableMocapTaskCfg.Const] json_path is required in YAML config");
             throw std::runtime_error("json_path is required in YAML config");
@@ -71,6 +78,7 @@ public:
     int version_                     = 1; 
     bool mocap_quat_init_            = true;
     std::string mocap_ue_msg_verson_ = "v1";
+    std::string bone_version_        = "Cyborg15v1";
 
 private:
     std::string json_path_;
@@ -91,7 +99,7 @@ public:
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void reset(bool mocap_quat_init = true) override;
     void resolveMocaUECMD();
-    void changeFlags();
+    void changeFlags() override;
 
 private:
     const StableMocapTaskCfg* stable_mocap_cfg_ = nullptr;

@@ -4,7 +4,6 @@ module MocapUE{
 		int64 timestamp;
 		float xyz[256];
 		float wxyz[256];
-		uint8 skeleton_id;
-		uint8 skeleton_count;
+		char bone_version[16];
 	};
 };

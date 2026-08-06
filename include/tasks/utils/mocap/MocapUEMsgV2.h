@@ -21,8 +21,7 @@ typedef struct MocapUE_MsgV2
   int64_t timestamp;
   float xyz[256];
   float wxyz[256];
-  uint8_t skeleton_id;
-  uint8_t skeleton_count;
+  char bone_version[16];
 } MocapUE_MsgV2;
 
 extern const dds_topic_descriptor_t MocapUE_MsgV2_desc;

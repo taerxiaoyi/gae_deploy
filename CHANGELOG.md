@@ -1,5 +1,10 @@
 # Change log
 
+## [1.2.0.4] - 2026-08-06
+
+### Added
+- Support mocap msg version v1 and v2
+
 ## [1.2.0.3] - 2026-07-28
 
 ### Added
