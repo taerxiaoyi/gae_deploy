@@ -41,7 +41,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     DBG_INFO("[MocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create mocap receiver
-    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, false, 
+    mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, 
                                                            cfg_->enable_mocap_cmd_control, 
                                                            cfg_->enable_head_gimbal_control,
                                                            mocap_cfg_->mocap_ue_msg_verson_,
@@ -198,8 +198,7 @@ void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     const bool use_self_mocap = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap;
-    const int self_obs_len = static_cast<int>(
-        flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
+    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
 
     if (mocap_cfg_->version_ >= 1 && mocap_cfg_->version_ <= 3) {
         const auto msg15 = use_self_mocap
@@ -224,8 +223,6 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
 }
 
 void MocapTask::resolveTaskObservationV1(int self_obs_len, const MocapUE_Msg& msg) {
-    last_mocap_msg = msg;
-
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
 
@@ -292,8 +289,6 @@ void MocapTask::resolveTaskObservationV1(int self_obs_len, const MocapUE_Msg& ms
 }
 
 void MocapTask::resolveTaskObservationV2_3(int self_obs_len, const MocapUE_Msg& msg) {
-    last_mocap_msg = msg;
-
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);
     // 4. Map msg.wxyz (length = 15*4) into a 15x4 matrix

@@ -41,7 +41,7 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     DBG_INFO("[StableMocapTask.Const] Mask: " << mask_.transpose());
 
     // 3. create stable mocap receiver
-    stable_mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, false, 
+    stable_mocap_receiver_ = std::make_unique<MocapMsgSubscriber>(cfg, true, true, 
                                                                   cfg_->enable_mocap_cmd_control, 
                                                                   cfg_->enable_head_gimbal_control,
                                                                   stable_mocap_cfg_->mocap_ue_msg_verson_,

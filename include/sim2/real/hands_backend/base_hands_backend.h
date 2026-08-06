@@ -164,10 +164,10 @@ protected:
 
     float wuji_open_hands_left_normalize[20]     = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 
                                                      0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f };
-    float wuji_open_hands_right_normalize[20]    = { 0.0f };
-    float wuji_grip_hands_left_normalize[20]     = { 0.0f };
-    float wuji_grip_hands_right_normalize[20]    = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 
+    float wuji_open_hands_right_normalize[20]    = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 
                                                      0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f, 0.8319f, 0.5000f, 0.7686f, 0.7686f };
+    float wuji_grip_hands_left_normalize[20]     = { 0.0f };
+    float wuji_grip_hands_right_normalize[20]    = { 0.0f };
     float wuji_close_fingers_left_normalize[20]  = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.0000f, 0.6786f, 0.0000f, 0.0000f, 0.0000f, 0.5000f,
                                                      0.0000f, 0.0000f, 0.0000f, 0.5000f, 0.0000f, 0.0000f, 0.0000f, 0.4107f, 0.0000f, 0.0000f };
     float wuji_close_fingers_right_normalize[20] = { 1.0000f, 0.84375f, 0.7686f, 0.7686f, 0.0000f, 0.4107f, 0.0000f, 0.0000f, 0.0000f, 0.5000f, 

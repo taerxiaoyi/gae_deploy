@@ -5,6 +5,10 @@
 ### Added
 - Support mocap msg version v1 and v2
 
+### Fixed
+- Fix wuji hand test code right hand open error
+- Fix hand mocap waiting error
+
 ## [1.2.0.3] - 2026-07-28
 
 ### Added
