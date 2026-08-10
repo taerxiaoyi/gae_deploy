@@ -2,7 +2,7 @@ msg_type: "hg"
 imu_type: "pelvis"  
 target_robot_state: debug_mode
 
-personal_topic_prefix: ""
+personal_topic_prefix: "mc/"
 unitree_lowcmd_topic: "rt/lowcmd"
 unitree_lowstate_topic: "rt/lowstate"
 mujoco_lowcmd_topic: "mujoco/rt/lowcmd"
