@@ -100,7 +100,7 @@ public:
 
             keypoints   = 23 * 7;
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
-            num_hidden_ = 25 * keypoints +
+            num_hidden_ = 100 * keypoints +
                           self_obs_T * self_obs_dim +
                           task_obs_T * task_obs_dim;
         } else {
