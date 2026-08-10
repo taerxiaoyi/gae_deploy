@@ -5,15 +5,14 @@ module WR_GAE {
     module ModelList {
         @final
         struct Model {
-                int32       id;             //模型ID
-                string      name;           // 模型名字
-                string      version;        // 版本
-                string      description;    //描述说明
-                string      bone_version;  // 红点类型
+                int32       id;        //模型ID
+               string      name;       // 模型名字
+               string      version;     // 版本
+               string     description;  //描述说明
           };
         @final
         struct Msg{
-           sequence<Model> model;           // 模型列表
+           sequence<Model> model;        // 模型列表
         };
     };
 };

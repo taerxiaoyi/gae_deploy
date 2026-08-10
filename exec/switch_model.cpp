@@ -45,7 +45,6 @@ struct ModelTmp {
     std::string config_name;
     std::string version;
     std::string description;
-    std::string bone_version;
 };
 std::vector<ModelTmp> models;
 
@@ -577,7 +576,6 @@ void ModelListUpdate() {
             tmp.config_name = "publish/" + entry.path().stem().string();
             tmp.version = yaml["publish_version"] ? yaml["publish_version"].as<std::string>() : "";
             tmp.description = yaml["publish_description"] ? yaml["publish_description"].as<std::string>() : "";
-            tmp.bone_version = yaml["bone_version"] ? yaml["bone_version"].as<std::string>() : "";
 
             models.push_back(tmp);
 
@@ -621,7 +619,6 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         msg->model._buffer[i].name = strdup(models[i].publish_name.c_str());
         msg->model._buffer[i].version = strdup(models[i].version.c_str());
         msg->model._buffer[i].description = strdup(models[i].description.c_str());
-        msg->model._buffer[i].bone_version = strdup(models[i].bone_version.c_str());
     }
 
     // 发送
@@ -635,7 +632,6 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         free(msg->model._buffer[i].name);
         free(msg->model._buffer[i].version);
         free(msg->model._buffer[i].description);
-        free(msg->model._buffer[i].bone_version);
     }
     free(msg->model._buffer);
     free(msg);

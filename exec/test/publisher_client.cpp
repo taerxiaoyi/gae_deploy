@@ -291,16 +291,12 @@ int main(int argc, char** argv) {
                     msg->model._buffer[i].version = strdup(version_.c_str());
                     std::string description_ = "description";
                     msg->model._buffer[i].description = strdup(description_.c_str());
-                    std::string bone_version = "mocap15";
-                    msg->model._buffer[i].bone_version = strdup(version_.c_str());
                 }
 
                 for (uint32_t i = 0; i < msg->model._length; ++i) {
                     std::cout << "Model id: " << msg->model._buffer[i].id
                             << ", name: " << msg->model._buffer[i].name
-                            << ", version " << msg->model._buffer[i].version
-                            << ", description: " << msg->model._buffer[i].description
-                            << ", bone_version " << msg->model._buffer[i].bone_version << std::endl;
+                            << ", version " << msg->model._buffer[i].version << std::endl;
                 }
 
                 model_list_response_pub.Write(*msg);
@@ -310,7 +306,6 @@ int main(int argc, char** argv) {
                     free(msg->model._buffer[i].name);
                     free(msg->model._buffer[i].version);
                     free(msg->model._buffer[i].description);
-                    free(msg->model._buffer[i].bone_version);
                 }
                 free(msg->model._buffer);
                 free(msg);
