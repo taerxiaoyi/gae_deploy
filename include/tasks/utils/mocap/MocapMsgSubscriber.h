@@ -39,6 +39,11 @@ public:
             ? has_msg_.load(std::memory_order_acquire)
             : has_msg_v2_.load(std::memory_order_acquire);
     }
+    bool localReady() const { 
+        if (mocapue_msg_version_ == "v1") return has_local_msg_.load(std::memory_order_acquire);
+        if (mocapue_msg_version_ == "v2") return has_local_msg_v2_.load(std::memory_order_acquire);
+        return false;
+    }
 
     // --- UE hand subscribe ---
     MocapUEHandData_Msg subscribeHand() const;
@@ -61,6 +66,8 @@ public:
         return freeze_mocap_.load(std::memory_order_acquire);
     }
 
+    void changeSubscriberMsgSource();
+
 private:
     // --- DDS utils ---
     dds_entity_t createParticipant(int domain_id, const std::string& error_msg);
@@ -71,6 +78,8 @@ private:
 
     static void onMsgV1Available(dds_entity_t reader, void* arg);
     static void onMsgV2Available(dds_entity_t reader, void* arg);
+    static void onLocalMsgV1Available(dds_entity_t reader, void* arg);
+    static void onLocalMsgV2Available(dds_entity_t reader, void* arg);
     static void onHandAvailable(dds_entity_t reader, void* arg);
     static void onCmdAvailable(dds_entity_t reader, void* arg);
     static void onHeadGimbalAvailable(dds_entity_t reader, void* arg);
@@ -79,6 +88,7 @@ private:
 private:
     bool enable_body_, enable_hand_, enable_cmd_, enable_head_gimbal_;
     std::string mocapue_msg_version_, expected_bone_version_;
+    bool enable_local_ctrl_ = false;
     std::shared_ptr<const BaseRobotConfig> cfg_;
 
     // body
@@ -91,6 +101,13 @@ private:
     std::atomic<bool> has_msg_v2_{false};
     mutable std::mutex body_msg_mutex_;
 
+    // local body
+    dds_entity_t local_topic_{0};
+    dds_entity_t local_reader_{0};
+    MocapUE_Msg last_local_msg_{};
+    std::atomic<bool> has_local_msg_{false};
+    MocapUE_MsgV2 last_local_msg_v2_{};
+    std::atomic<bool> has_local_msg_v2_{false};
 
     std::mutex init_mutex_;
     std::condition_variable init_cv_;

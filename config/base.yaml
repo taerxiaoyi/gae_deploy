@@ -304,6 +304,7 @@ domain_id: 0
 mocap_domain_id: 1
 mocap_ue5_msg_version: v1
 mocap_ue5_topic: MocapUE5G115Topic
+mocap_local_topic: MocapLocalTopic
 mocap_ue5_response_topic: MocapUE5G115TopicResponse
 mocap_ue5_hands_topic: MocapUEHand
 mocap_ue5_head_gimbal_topic: MocapUEHeadGimbal

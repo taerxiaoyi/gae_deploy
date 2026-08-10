@@ -88,6 +88,10 @@ void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &rob
             }
         }
     }
+
+    if(key == 'b'){
+        stable_mocap_receiver_->changeSubscriberMsgSource();
+    }
 }
 
 void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
@@ -99,6 +103,10 @@ void StableMocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTy
     if(gamepad.hold_position_mode_btn.on_release){
         FRC_HIGHLIGHT("[StableMocapTask.resolveGamepadInput] predefine:gamepad_x_release");
         flags_.setOnes(); 
+    }
+
+    if(gamepad.B.on_press){
+        stable_mocap_receiver_->changeSubscriberMsgSource();
     }
 }
 

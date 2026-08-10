@@ -3,14 +3,14 @@
 <Domain Id="0">
     <General>
         <Interfaces>
-            <NetworkInterface name="eth0" priority="default" multicast="default"/>
+            <NetworkInterface name="enp0s31f6" priority="default" multicast="default"/>
         </Interfaces>
     </General>
 </Domain>
 <Domain Id="1">
     <General>
         <Interfaces>
-            <NetworkInterface name="lo" priority="default" multicast="default"/>
+            <NetworkInterface name="enp0s31f6" priority="default" multicast="default"/>
         </Interfaces>
     </General>
 </Domain>

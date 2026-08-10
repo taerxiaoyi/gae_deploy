@@ -113,6 +113,10 @@ void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData
                         << ", flags: " << flags_.transpose());
         }
     }
+
+    if(key == 'b'){
+        mocap_receiver_->changeSubscriberMsgSource();
+    }
 }
 
 void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) {
@@ -150,6 +154,10 @@ void MocapTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::R
                         << ", " << mocap_cfg_->lag_shift_max_ << "]"
                         << ", flags: " << flags_.transpose());
         }
+    }
+
+    if(gamepad.B.on_press){
+        mocap_receiver_->changeSubscriberMsgSource();
     }
 }
 
