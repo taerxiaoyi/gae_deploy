@@ -1,10 +1,12 @@
 #pragma once
 
 #include <atomic>
-#include <cstdint>
-#include <functional>
 #include <thread>
 #include <cctype>
+#include <cstdint>
+#include <sstream>
+#include <httplib.h>
+#include <functional>
 #include "utility/cli.h"
 #include "hardware/conio.h"
 #include "config/BaseRobotConfig.h"
@@ -20,6 +22,10 @@
 #include "custom/robot/channel/channel_publisher.hpp"
 #include "custom/robot/channel/channel_subscriber.hpp"
 namespace custom = alan::robot::channel;
+
+namespace httplib {
+  class Server;
+}
 
 class Listener {
 public:
@@ -74,6 +80,9 @@ private:
   void listenKeyboard();  // keyboard listening loop
   void MocapUECommandHandler(const MocapUECMDData_Msg& msg);
   void sendRobotUE5Control();
+  void initHttpControl();
+  void startHttpControl();
+  void stopHttpControl();
 
 private:
   std::shared_ptr<const BaseRobotConfig> cfg_; 
@@ -97,6 +106,13 @@ private:
 
   // Robot UE5 control
   std::unique_ptr<custom::ChannelPublisher<RobotToUEData_Msg>> robot_ue5_publisher_; 
+
+    // HTTP control
+  std::unique_ptr<httplib::Server> http_server_;
+  std::thread http_server_thread_;
+  std::atomic<bool> http_ready_requested_{false};
+  std::atomic<bool> http_start_requested_{false};
+  std::atomic<bool> http_emergency_stop_requested_{false};
 };
 
 

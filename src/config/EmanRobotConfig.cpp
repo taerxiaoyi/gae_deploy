@@ -135,7 +135,13 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     hands_type                  = root_["hands_type"].as<std::string>();
     head_gimbal_type            = root_["head_gimbal_type"].as<std::string>();
     root_height                 = root_["root_height"].as<float>();
-    
+
+    // HTTP control
+    enable_http_control         = root_["enable_http_control"].as<bool>();
+    http_bind_address           = root_["http_bind_address"].as<std::string>();
+    http_port                   = root_["http_port"].as<int>();
+    http_access_token           = root_["http_access_token"].as<std::string>();
+
     // kp kd
     const auto& kps = root_["kps"].as<std::vector<float>>();
     const auto& kds = root_["kds"].as<std::vector<float>>();

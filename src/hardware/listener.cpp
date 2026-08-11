@@ -1,5 +1,14 @@
 #include "hardware/listener.h"
 
+namespace {
+  void setJsonResponse(httplib::Response& response, int status, const std::string& body) {
+    response.status = status;
+    response.set_content(body, "application/json; charset=utf-8");
+    response.set_header("Cache-Control", "no-store");
+    response.set_header("X-Content-Type-Options", "nosniff");
+  }
+}  // namespace
+
 Listener::Listener(std::shared_ptr<const BaseRobotConfig> cfg) 
 : cfg_(cfg)
 {
@@ -46,8 +55,102 @@ Listener::Listener(std::shared_ptr<const BaseRobotConfig> cfg)
     spec_cmds_subscriber_->InitChannel(); 
   }
 #endif
+
   // set gamepad type
   setGamepadType(cfg->gamepad_type);
+
+  // init http control
+  if (cfg_->enable_http_control) initHttpControl();
+}
+
+void Listener::initHttpControl() {
+  if (cfg_->http_port <= 0 || cfg_->http_port > 65535) {
+    FRC_ERROR("[Listener.initHttpControl] http_port must be in range 1-65535");
+    throw std::runtime_error("http_port must be in range 1-65535");
+  }
+  if (cfg_->http_bind_address.empty()) {
+    FRC_ERROR("[Listener.initHttpControl] http_bind_address must not be empty");
+    throw std::runtime_error("http_bind_address must not be empty");
+  }
+
+  http_server_ = std::make_unique<httplib::Server>();
+
+  auto authorized = [this](const httplib::Request& request) {
+    if (cfg_->http_access_token.empty()) return true;
+    return request.get_header_value("Authorization") == "Bearer " + cfg_->http_access_token;
+  };
+
+  auto registerCommand = [this, authorized](
+      const char* path,
+      std::atomic<bool>& command,
+      const char* command_name) {
+    http_server_->Post(path,
+      [authorized, &command, command_name](
+          const httplib::Request& request,
+          httplib::Response& response) {
+        if (!authorized(request)) {
+          setJsonResponse(response, 401, R"({"success":false,"message":"unauthorized"})");
+          return;
+        }
+
+        command.store(true, std::memory_order_release);
+        std::ostringstream body;
+        body << R"({"success":true,"accepted":true,"command":")" << command_name << R"("})";
+        setJsonResponse(response, 202, body.str());
+      });
+  };
+
+  http_server_->Get("/api/v1/ping",
+    [](const httplib::Request&, httplib::Response& response) {
+      setJsonResponse(response, 200, R"({"success":true})");
+    });
+
+  http_server_->Get("/api/v1/control/status",
+    [this, authorized](const httplib::Request& request,
+                       httplib::Response& response) {
+      if (!authorized(request)) {
+        setJsonResponse(response, 401,
+                        R"({"success":false,"message":"unauthorized"})");
+        return;
+      }
+
+      std::ostringstream body;
+      body << R"({"success":true,"requests":{"ready":)"
+           << (http_ready_requested_.load(std::memory_order_acquire)
+                   ? "true" : "false")
+           << R"(,"start":)"
+           << (http_start_requested_.load(std::memory_order_acquire)
+                   ? "true" : "false")
+           << R"(,"emergency_stop":)"
+           << (http_emergency_stop_requested_.load(
+                   std::memory_order_acquire) ? "true" : "false")
+           << "}}";
+      setJsonResponse(response, 200, body.str());
+    });
+
+  registerCommand("/api/v1/robot/ready", http_ready_requested_, "ready");
+  registerCommand("/api/v1/policy/start", http_start_requested_, "start");
+  registerCommand("/api/v1/robot/emergency-stop", http_emergency_stop_requested_, "emergency_stop");
+
+  FRC_INFO("[Listener.initHttpControl] HTTP control initialized");
+  if (cfg_->http_access_token.empty()) FRC_WARN("[Listener.initHttpControl] HTTP access token is empty");
+}
+
+void Listener::startHttpControl() {
+  if (!http_server_ || http_server_thread_.joinable()) return;
+
+  http_server_thread_ = std::thread([this]() {
+    FRC_HIGHLIGHT("[Listener.startHttpControl] HTTP control listening on http://" << cfg_->http_bind_address << ':' << cfg_->http_port);
+    const bool result = http_server_->listen(cfg_->http_bind_address.c_str(), cfg_->http_port);
+    if (!result && isRunning()) {
+      FRC_ERROR("[Listener.startHttpControl] Failed to listen on " << cfg_->http_bind_address << ':' << cfg_->http_port);
+    }
+  });
+}
+
+void Listener::stopHttpControl() {
+  if (http_server_) http_server_->stop();
+  if (http_server_thread_.joinable()) http_server_thread_.join();
 }
 
 #ifdef USE_WEBCTRL
@@ -78,6 +181,7 @@ void Listener::start() {
   if (isRunning_) return; 
   isRunning_ = true;
   keyboard_thread_ = std::thread(&Listener::listenKeyboard, this);
+  startHttpControl();
 }
 
 void Listener::printGamepadStatus(){
@@ -184,10 +288,12 @@ void Listener::updateGamepadFromLowState(const uint8_t* buf, size_t len) {
 
 void Listener::stop() {
   isRunning_ = false;
+  if (http_server_) http_server_->stop();
 }
 
 void Listener::join() {
   if (keyboard_thread_.joinable()) keyboard_thread_.join();
+  stopHttpControl();
 }
 
 Listener::~Listener() {
@@ -196,38 +302,42 @@ Listener::~Listener() {
 }
 
 bool Listener::isMoveToDefaultPoseRequested() const {
-    return gamepad_.moveto_default_pos_btn.pressed == 1 ||
-           gamepad_.mocap_cmd_moveto_default_pos_btn.pressed == 1
+  return http_ready_requested_.load(std::memory_order_acquire) ||
+         gamepad_.moveto_default_pos_btn.pressed == 1 ||
+         gamepad_.mocap_cmd_moveto_default_pos_btn.pressed == 1
 #ifdef USE_WEBCTRL
-           || web_command_.cmds == WR_GAE_WebCmds_READY_POSE
+        || web_command_.cmds == WR_GAE_WebCmds_READY_POSE
 #endif
            ;
 }
 
 bool Listener::isStartPolicyRequested() const {
-    return gamepad_.start_policy_btn.pressed == 1 ||
-           gamepad_.mocap_cmd_start_policy_btn.pressed == 1
+  return http_start_requested_.load(std::memory_order_acquire) ||
+         gamepad_.start_policy_btn.pressed == 1 ||
+         gamepad_.mocap_cmd_start_policy_btn.pressed == 1
 #ifdef USE_WEBCTRL
-           || web_command_.cmds == WR_GAE_WebCmds_FOLLOW_START
+         || web_command_.cmds == WR_GAE_WebCmds_FOLLOW_START
 #endif
-           ;
+          ;
 }
 
 bool Listener::isEmergencyStopRequested() const {
-    return gamepad_.emergency_btn.pressed == 1 ||
-           gamepad_.mocap_cmd_emergency_btn.pressed == 1;
+  return http_emergency_stop_requested_.load(std::memory_order_acquire) ||
+         gamepad_.emergency_btn.pressed == 1 ||
+         gamepad_.mocap_cmd_emergency_btn.pressed == 1;
 }
 
 #ifdef USE_WEBCTRL
 bool Listener::isKillProgramRequested() const {
-    return web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM;
+  return web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM;
 }
 
 bool Listener::isZeroRequested() const {
-    return spec_cmds_.cmds == WR_GAE_SpecCmds_Stop;
+  return spec_cmds_.cmds == WR_GAE_SpecCmds_Stop;
 }
 
 bool Listener::isCrouchRequested() const {
-    return spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch;
+  return spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch;
 }
 #endif
+

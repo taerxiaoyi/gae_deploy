@@ -2,7 +2,7 @@ msg_type: "hg"
 imu_type: "pelvis"  
 target_robot_state: debug_mode
 
-personal_topic_prefix: "mc/"
+personal_topic_prefix: ""
 unitree_lowcmd_topic: "rt/lowcmd"
 unitree_lowstate_topic: "rt/lowstate"
 mujoco_lowcmd_topic: "mujoco/rt/lowcmd"
@@ -334,6 +334,12 @@ enable_move_to_default_pose: true
 enable_auto_enter_policy: false 
 enable_keep_init_dof_pos: true # keep init pose or not send action
 enable_warmup_imitate_self_mocap: false # use self robot as mocap or not when warmup
+
+# HTTP control
+enable_http_control: false
+http_bind_address: 127.0.0.1
+http_port: 8080
+http_access_token: ""
 
 # webctrl
 mocap_ue5_web_topic: WR/MocapUE

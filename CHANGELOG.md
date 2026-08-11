@@ -1,5 +1,10 @@
 # Change log
 
+## [1.2.0.5] - 2026-08-11
+
+### Added
+- Add Cpp-httplib for http connection
+
 ## [1.2.0.4] - 2026-08-06
 
 ### Added
