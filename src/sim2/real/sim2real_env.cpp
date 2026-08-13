@@ -78,7 +78,7 @@ bool Sim2RealEnv::zeroTorqueState() {
   robot_backend_action_.kd.setConstant(SAFE_KD);
   robot_backend_action_.torque.setZero();
 
-  while (listenerPtr_ && !listenerPtr_->isMoveToDefaultPoseRequested()) {
+  while (listenerPtr_ && !listenerPtr_->isCommandRequested(hardware::Command::MoveToReadyPose)) {
     if(!isRunning()) return false;
     
     updateRobotState();
@@ -191,7 +191,7 @@ bool Sim2RealEnv::defaultPosState() {
   int num_step = static_cast<int>(total_time / control_dt_);
   int current_step = 0;
 
-  while (listenerPtr_ && !listenerPtr_->isStartPolicyRequested()) {
+  while (listenerPtr_ && !listenerPtr_->isCommandRequested(hardware::Command::StartPolicy)) {
     if(!isRunning()) return false;
     updateRobotState();
     robot_backend_action_.joint_pos = init_dof_pos;
@@ -235,25 +235,25 @@ void Sim2RealEnv::publishMocapKeypoints(){
 
 bool Sim2RealEnv::isRunning() const {
   // emergency stop
-  if (listenerPtr_ && listenerPtr_->isEmergencyStopRequested()){
+  if (listenerPtr_ && listenerPtr_->isCommandRequested(hardware::Command::EmergencyStop)){
     FRC_INFO("[Sim2RealEnv.isRunning] Emergency Stop! at " << run_count << " count");
     return false;
   }
 
 #ifdef USE_WEBCTRL
   // model stop from webctrl
-  if (listenerPtr_ && listenerPtr_->isKillProgramRequested()) {
+  if (listenerPtr_ && listenerPtr_->isCommandRequested(hardware::Command::KillProgram)) {
     FRC_INFO("[Sim2RealEnv.isRunning] predefine:kill_model" << run_count << " count");
     return false;
   }
 
-  if (listenerPtr_ && listenerPtr_->isZeroRequested()) {
+  if (listenerPtr_ && listenerPtr_->isCommandRequested(hardware::Command::ZeroStop)) {
     is_zero = true;
     FRC_INFO("[Sim2RealEnv.isRunning] predefine:zero_stop" << run_count << " count");
     return false;
   }
 
-  if (listenerPtr_ && listenerPtr_->isCrouchRequested()){
+  if (listenerPtr_ && listenerPtr_->isCommandRequested(hardware::Command::CrouchStop)){
     is_crouch = true;
     FRC_INFO("[Sim2RealEnv.isRunning] predefine:crouch_stop" << run_count << " count");
     return false;

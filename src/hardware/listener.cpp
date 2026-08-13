@@ -301,43 +301,43 @@ Listener::~Listener() {
   join();
 }
 
-bool Listener::isMoveToDefaultPoseRequested() const {
-  return http_ready_requested_.load(std::memory_order_acquire) ||
-         gamepad_.moveto_default_pos_btn.pressed == 1 ||
-         gamepad_.mocap_cmd_moveto_default_pos_btn.pressed == 1
+bool Listener::isCommandRequested(hardware::Command command) const {
+  switch (command)
+  {
+    case hardware::Command::MoveToReadyPose:
+      return http_ready_requested_.load(std::memory_order_acquire) ||
+             gamepad_.moveto_default_pos_btn.pressed == 1 ||
+             gamepad_.mocap_cmd_moveto_default_pos_btn.pressed == 1
+      #ifdef USE_WEBCTRL
+              || web_command_.cmds == WR_GAE_WebCmds_READY_POSE
+      #endif
+              ;
+    
+    case hardware::Command::StartPolicy:
+      return http_start_requested_.load(std::memory_order_acquire) ||
+             gamepad_.start_policy_btn.pressed == 1 ||
+             gamepad_.mocap_cmd_start_policy_btn.pressed == 1
+      #ifdef USE_WEBCTRL
+              || web_command_.cmds == WR_GAE_WebCmds_FOLLOW_START
+      #endif
+              ;
+    
+    case hardware::Command::EmergencyStop:
+      return http_emergency_stop_requested_.load(std::memory_order_acquire) ||
+             gamepad_.emergency_btn.pressed == 1 ||
+             gamepad_.mocap_cmd_emergency_btn.pressed == 1;
+
 #ifdef USE_WEBCTRL
-        || web_command_.cmds == WR_GAE_WebCmds_READY_POSE
+    case hardware::Command::KillProgram:
+      return web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM;
+
+    case hardware::Command::ZeroStop:
+      return spec_cmds_.cmds == WR_GAE_SpecCmds_Stop;
+    
+    case hardware::Command::CrouchStop:
+      return spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch;
 #endif
-           ;
+  }
+  
+  return false;
 }
-
-bool Listener::isStartPolicyRequested() const {
-  return http_start_requested_.load(std::memory_order_acquire) ||
-         gamepad_.start_policy_btn.pressed == 1 ||
-         gamepad_.mocap_cmd_start_policy_btn.pressed == 1
-#ifdef USE_WEBCTRL
-         || web_command_.cmds == WR_GAE_WebCmds_FOLLOW_START
-#endif
-          ;
-}
-
-bool Listener::isEmergencyStopRequested() const {
-  return http_emergency_stop_requested_.load(std::memory_order_acquire) ||
-         gamepad_.emergency_btn.pressed == 1 ||
-         gamepad_.mocap_cmd_emergency_btn.pressed == 1;
-}
-
-#ifdef USE_WEBCTRL
-bool Listener::isKillProgramRequested() const {
-  return web_command_.cmds == WR_GAE_WebCmds_KILL_PROGRAM;
-}
-
-bool Listener::isZeroRequested() const {
-  return spec_cmds_.cmds == WR_GAE_SpecCmds_Stop;
-}
-
-bool Listener::isCrouchRequested() const {
-  return spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch;
-}
-#endif
-

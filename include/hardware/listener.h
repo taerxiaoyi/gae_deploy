@@ -9,6 +9,7 @@
 #include <functional>
 #include "utility/cli.h"
 #include "hardware/conio.h"
+#include "hardware/command.h"
 #include "config/BaseRobotConfig.h"
 #include "hardware/gampad/parse_logitech.h"
 #include "hardware/gampad/parse_unitree.h"
@@ -66,15 +67,7 @@ public:
   CommonGamepad gamepad_;
 
   // sim2real btn related
-  bool isMoveToDefaultPoseRequested() const;
-  bool isStartPolicyRequested() const;
-  bool isEmergencyStopRequested() const;
-
-#ifdef USE_WEBCTRL
-  bool isKillProgramRequested() const;
-  bool isZeroRequested() const;
-  bool isCrouchRequested() const;
-#endif
+  bool isCommandRequested(hardware::Command command) const;
 
 private:
   void listenKeyboard();  // keyboard listening loop

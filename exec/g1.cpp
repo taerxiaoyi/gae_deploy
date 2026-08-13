@@ -1,6 +1,7 @@
 #include <csignal>
 #include "sim2/base_env.h"
 #include "hardware/listener.h"
+#include "runtime/runtime_status.h"
 #ifdef USE_UNITREE_SDK
 #include "sim2/real/sim2real_env.h"
 #endif
@@ -25,6 +26,9 @@ public:
              const std::string& inference_engine_type,
              const std::string& precision)
   {
+    runtime_status_ = std::make_shared<RuntimeStatus>(cfg);
+    runtime_status_->setRuntimeInfo(mode, inference_engine_type, precision, device);
+    
     state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, inference_engine_type, precision);
     listener_ = std::make_shared<Listener>(cfg);
     if(mode == "sim2mujoco" || cfg->enable_sim2real_keyboard_control) listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
@@ -50,27 +54,37 @@ public:
     listener_->start();
   }
 
+  void update_runtime_phase(RuntimePhase phase){
+    if (runtime_status_) runtime_status_->setPhase(phase);
+  }
+
   bool zero_torque_state(){
+    update_runtime_phase(RuntimePhase::SendingZeroTorqueAndWaitingReadyPoseSignal);
     return hu_env_->zeroTorqueState();
   }
 
   bool move_hands_to_default_pose(){
+    update_runtime_phase(RuntimePhase::MovingHandsToSafePose);
     return hu_env_->moveHandsToClosePos();
   }
 
   bool move_to_default_pose(){
+    update_runtime_phase(RuntimePhase::MovingToDefaultPose);
     return hu_env_->moveToDefaultPos();
   }
 
   bool default_pos_state(){
+    update_runtime_phase(RuntimePhase::WaitingStartSignal);
     return hu_env_->defaultPosState();
   }
 
   void run(){
+    update_runtime_phase(RuntimePhase::PolicyRunning);
     hu_env_->run();
   }
 
   ~Controller(){
+    update_runtime_phase(RuntimePhase::Stopped);
     if(hu_env_) hu_env_->stop();
     if(listener_) {
       listener_->stop();
@@ -82,6 +96,7 @@ private:
   std::shared_ptr<Listener> listener_ = nullptr;
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
   std::shared_ptr<BaseEnv> hu_env_ = nullptr;
+  std::shared_ptr<RuntimeStatus> runtime_status_ = nullptr;
 };
 
 std::shared_ptr<BaseRobotConfig> config = nullptr;
