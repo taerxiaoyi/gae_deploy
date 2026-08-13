@@ -314,8 +314,9 @@ int main(int argc, char** argv) {
         else if (sel == "5") {
                 std::cout << "[BodyPose] Commands:\n"
                           << "  0 -> PubBodyPose\n"
-                          << "  1 -> PubRobot15MocapMsg\n"
-                          << "  2 -> PubRobot23MocapMsg\n"
+                          << "  1 -> PubRobot15MocapMsgV1\n"
+                          << "  2 -> PubRobot15MocapMsgV2\n"
+                          << "  3 -> PubRobot23MocapMsgV2\n"
                           << "Input: ";
                 std::string key;
                 std::cin >> key;
@@ -329,7 +330,7 @@ int main(int argc, char** argv) {
                     pub.InitChannel();
                     while (!stop_flag.load()) {
                         MocapUE_Msg mocap_ue_msg_;
-                        mocap_ue_msg_ = body_pose->getRobot15MocapMsg();
+                        mocap_ue_msg_ = body_pose->getRobot15MocapMsgV1();
                         pub.Write(mocap_ue_msg_);
                         std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     }
@@ -339,7 +340,17 @@ int main(int argc, char** argv) {
                     pub.InitChannel();
                     while (!stop_flag.load()) {
                         MocapUE_MsgV2 mocap_ue_msg_v2_;
-                        mocap_ue_msg_v2_ = body_pose->getRobot23MocapMsg();
+                        mocap_ue_msg_v2_ = body_pose->getRobot15MocapMsgV2();
+                        pub.Write(mocap_ue_msg_v2_);
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    }
+                } else if (key == "3") {
+                    custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id);
+                    custom::ChannelPublisher<MocapUE_MsgV2> pub(cfg->mocap_ue5_topic, &MocapUE_MsgV2_desc);
+                    pub.InitChannel();
+                    while (!stop_flag.load()) {
+                        MocapUE_MsgV2 mocap_ue_msg_v2_;
+                        mocap_ue_msg_v2_ = body_pose->getRobot23MocapMsgV2();
                         pub.Write(mocap_ue_msg_v2_);
                         std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     }

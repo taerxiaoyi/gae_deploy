@@ -65,8 +65,9 @@ class BodyPose {
     void initLowStateSub();
     void initHandStateSub();
     void startPubBodyPose();
-    MocapUE_Msg getRobot15MocapMsg();
-    MocapUE_MsgV2 getRobot23MocapMsg();
+    MocapUE_Msg getRobot15MocapMsgV1();
+    MocapUE_MsgV2 getRobot15MocapMsgV2();
+    MocapUE_MsgV2 getRobot23MocapMsgV2();
     
     // Hands variable
     HandConfig hand_cfg_;
