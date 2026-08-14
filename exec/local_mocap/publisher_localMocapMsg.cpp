@@ -1124,7 +1124,7 @@ private:
         const std::string directory = "resources/local_mocap_data/";
         if (publish_mode_ == PublishMode::V2_23) {
             idle_.relative_path = directory + "idle23.json";
-            forward_.relative_path = directory + "foward23.json";
+            forward_.relative_path = directory + "forward23.json";
             backward_.relative_path = directory + "back23.json";
             left_.relative_path = directory + "left23.json";
             right_.relative_path = directory + "right23.json";
@@ -1132,7 +1132,7 @@ private:
             right_rotate_.relative_path = directory + "right_rotat23.json";
         } else {
             idle_.relative_path = directory + "idle.json";
-            forward_.relative_path = directory + "foward.json";
+            forward_.relative_path = directory + "forward.json";
             backward_.relative_path = directory + "back.json";
             left_.relative_path = directory + "left.json";
             right_.relative_path = directory + "right.json";
@@ -1163,6 +1163,7 @@ private:
             const std::size_t point_count = std::min<std::size_t>(joint_count_, message.point_count);
             for (std::size_t i = 0; i < point_count * 3; ++i) output.xyz[i] = message.xyz[i];
             for (std::size_t i = 0; i < point_count * 4; ++i) output.wxyz[i] = message.wxyz[i];
+            if (message.point_count == 15) std::strcpy(output.bone_version, "Cyborg15v1"); else if (message.point_count == 23) std::strcpy(output.bone_version, "Cyborg23v2");
             // output is zero-initialized: all unused xyz/wxyz entries and bone_version remain zero.
             publisher_v2_->Write(output);
         }
@@ -1199,7 +1200,7 @@ private:
     std::unique_ptr<custom::ChannelPublisher<MocapUE_MsgV2>> publisher_v2_;
 
     MotionClip idle_{"idle", "resources/local_mocap_data/idle.json"};
-    MotionClip forward_{"forward", "resources/local_mocap_data/foward.json"};
+    MotionClip forward_{"forward", "resources/local_mocap_data/forward.json"};
     MotionClip backward_{"back", "resources/local_mocap_data/back.json"};
     MotionClip left_{"left", "resources/local_mocap_data/left.json"};
     MotionClip right_{"right", "resources/local_mocap_data/right.json"};

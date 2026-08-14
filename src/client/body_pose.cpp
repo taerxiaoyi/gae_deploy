@@ -46,22 +46,16 @@ void BodyPose::initLowStateSub() {
         lowstate_subscriber_o1_ = std::make_unique<unitree_pub::ChannelSubscriber<agile_idl::LowState_>>(cfg_->lowstate_topic);
         lowstate_subscriber_o1_->InitChannel(
             [this](const void *message) {
-                if (!is_receive_lowstate_.load()) { 
-                    is_receive_lowstate_.store(true);
-                    FRC_HIGHLIGHT("[BodyPose.initLowStateSub] Received first lowstate message.");
-                }
                 this->o1LowStateHgHandler(message);
+                if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[BodyPose.initLowStateSub] Received first lowstate message.");
             }, 1
         );
     } else {
         lowstate_subscriber_g1_ = std::make_unique<unitree_pub::ChannelSubscriber<unitree_hg_idl::LowState_>>(cfg_->lowstate_topic);
         lowstate_subscriber_g1_->InitChannel(
             [this](const void *message) {
-                if (!is_receive_lowstate_.load()) { 
-                    is_receive_lowstate_.store(true);
-                    FRC_HIGHLIGHT("[BodyPose.initLowStateSub] Received first lowstate message.");
-                }
                 this->LowStateHgHandler(message);
+                if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[BodyPose.initLowStateSub] Received first lowstate message.");
             }, 1
         );
     }
@@ -152,175 +146,70 @@ void BodyPose::startPubBodyPose()
     publisher_thread_ = std::thread(&BodyPose::pubBodyPose, this);
 }
 
+void BodyPose::updateMujocoState(const mjModel* model, mjData* data, const unitree_hg_idl::LowState_& state) {
+    std::fill_n(data->qpos, 3, 0.0);
+    for (int i = 0; i < 4; ++i) data->qpos[3 + i] = state.imu_state().quaternion()[i];
+
+    const int num_joints = model->nv - 6;
+    for (int i = 0; i < num_joints; ++i) {
+        const auto& motor = state.motor_state()[i];
+        data->qpos[7 + i] = motor.q();
+        data->qvel[6 + i] = motor.dq();
+        data->qacc[6 + i] = motor.ddq();
+    }
+    mj_kinematics(model, data);
+}
+
 MocapUE_Msg BodyPose::getRobot15MocapMsgV1() {
-    MocapUE_Msg mocap_ue_msg_{};
-    if (!is_receive_lowstate_.load()) return mocap_ue_msg_;
-    unitree_hg_idl::LowState_ state = low_state_;
-    // set mjData
-    for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
-    for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数
-    for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[i+7] = state.motor_state()[i].q();  } // 这是机器人自由度的数量，g1是29
-    for (int i = 0; i < model_->nv - 6; i++) { data_->qvel[i+6] = state.motor_state()[i].dq(); } // set qvel
-    for (int i = 0; i < model_->nv - 6; i++) { data_->qacc[i+6] = state.motor_state()[i].ddq(); } // set qacc
-
-    // 正向运动学
-    mj_kinematics(model_, data_);
-
-    // pub bodypose
-    mocap_ue_msg_.fps = bodypose_pub_hz_;
-    mocap_ue_msg_.timestamp = static_cast<int64_t>(state.tick());
-
-    const Eigen::VectorXi& idx = robot_cfg_.mocap15_idx;
-    std::vector<int> mapping(idx.data(), idx.data() + idx.size());
-    // 输出关节坐标xyz的值
-    std::vector<float>  bodypose_xyz_;
-    for (int i = 1; i < model_->nbody; i++) {
-        const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-        mjtNum* pos = data_->xpos + 3*i;
-        bodypose_xyz_.push_back(static_cast<float>(pos[0]));
-        bodypose_xyz_.push_back(static_cast<float>(pos[1]));
-        bodypose_xyz_.push_back(static_cast<float>(pos[2]));
+    if (!is_receive_lowstate_.load()) {
+        FRC_WARN("[BodyPose.getRobot15MocapMsgV1] Waiting for lowstate message...");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
-    for (int i = 0; i < mapping.size(); ++i) { 
-        mocap_ue_msg_.xyz[3*i]      =  bodypose_xyz_[3*mapping[i]];
-        mocap_ue_msg_.xyz[3*i+1]    =  bodypose_xyz_[3*mapping[i] + 1];
-        mocap_ue_msg_.xyz[3*i+2]    =  bodypose_xyz_[3*mapping[i] + 2];
-    }
+    const unitree_hg_idl::LowState_ state = low_state_;
+    updateMujocoState(model_, data_, state);
 
-    // 输出关节坐标wxyz的值
-    std::vector<float>  bodypose_wxyz_;
-    for (int i = 1; i < model_->nbody; i++) {
-        const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-        mjtNum* pos = data_->xquat + 4*i;
-        bodypose_wxyz_.push_back(static_cast<float>(pos[0]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[1]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[2]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[3]));
-    }
-    for (int i = 0; i < mapping.size(); ++i) { 
-        mocap_ue_msg_.wxyz[4*i]     =  bodypose_wxyz_[4*mapping[i]];
-        mocap_ue_msg_.wxyz[4*i+1]   =  bodypose_wxyz_[4*mapping[i] + 1];
-        mocap_ue_msg_.wxyz[4*i+2]   =  bodypose_wxyz_[4*mapping[i] + 2];
-        mocap_ue_msg_.wxyz[4*i+3]   =  bodypose_wxyz_[4*mapping[i] + 3];
-    }
-    
-    return mocap_ue_msg_;
+    MocapUE_Msg msg{};
+    msg.fps       = bodypose_pub_hz_;
+    msg.timestamp = static_cast<int64_t>(state.tick());
+    fillMocapPose(data_, msg, robot_cfg_.mocap15_idx);
+    return msg;
 }
 
 MocapUE_MsgV2 BodyPose::getRobot15MocapMsgV2() {
-    MocapUE_MsgV2 mocap_ue_msg_v2_{};
-    if (!is_receive_lowstate_.load()) return mocap_ue_msg_v2_;
-    unitree_hg_idl::LowState_ state = low_state_;
-    // set mjData
-    for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
-    for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数
-    for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[i+7] = state.motor_state()[i].q();  } // 这是机器人自由度的数量，g1是29
-    for (int i = 0; i < model_->nv - 6; i++) { data_->qvel[i+6] = state.motor_state()[i].dq(); } // set qvel
-    for (int i = 0; i < model_->nv - 6; i++) { data_->qacc[i+6] = state.motor_state()[i].ddq(); } // set qacc
-
-    // 正向运动学
-    mj_kinematics(model_, data_);
-
-    // pub bodypose
-    mocap_ue_msg_v2_.fps = bodypose_pub_hz_;
-    mocap_ue_msg_v2_.timestamp = static_cast<int64_t>(state.tick());
-
-    const Eigen::VectorXi& idx = robot_cfg_.mocap15_idx;
-    std::vector<int> mapping(idx.data(), idx.data() + idx.size());
-    // 输出关节坐标xyz的值
-    std::vector<float>  bodypose_xyz_;
-    for (int i = 1; i < model_->nbody; i++) {
-        const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-        mjtNum* pos = data_->xpos + 3*i;
-        bodypose_xyz_.push_back(static_cast<float>(pos[0]));
-        bodypose_xyz_.push_back(static_cast<float>(pos[1]));
-        bodypose_xyz_.push_back(static_cast<float>(pos[2]));
+    if (!is_receive_lowstate_.load()) {
+        FRC_WARN("[BodyPose.getRobot15MocapMsgV2] Waiting for lowstate message...");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
-    for (int i = 0; i < mapping.size(); ++i) { 
-        mocap_ue_msg_v2_.xyz[3*i]      =  bodypose_xyz_[3*mapping[i]];
-        mocap_ue_msg_v2_.xyz[3*i+1]    =  bodypose_xyz_[3*mapping[i] + 1];
-        mocap_ue_msg_v2_.xyz[3*i+2]    =  bodypose_xyz_[3*mapping[i] + 2];
-    }
+    const unitree_hg_idl::LowState_ state = low_state_;
+    updateMujocoState(model_, data_, state);
 
-    // 输出关节坐标wxyz的值
-    std::vector<float>  bodypose_wxyz_;
-    for (int i = 1; i < model_->nbody; i++) {
-        const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-        mjtNum* pos = data_->xquat + 4*i;
-        bodypose_wxyz_.push_back(static_cast<float>(pos[0]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[1]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[2]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[3]));
-    }
-    for (int i = 0; i < mapping.size(); ++i) { 
-        mocap_ue_msg_v2_.wxyz[4*i]     =  bodypose_wxyz_[4*mapping[i]];
-        mocap_ue_msg_v2_.wxyz[4*i+1]   =  bodypose_wxyz_[4*mapping[i] + 1];
-        mocap_ue_msg_v2_.wxyz[4*i+2]   =  bodypose_wxyz_[4*mapping[i] + 2];
-        mocap_ue_msg_v2_.wxyz[4*i+3]   =  bodypose_wxyz_[4*mapping[i] + 3];
-    }
-    std::strcpy(mocap_ue_msg_v2_.bone_version, "Cyborg15v1");
+    MocapUE_MsgV2 msg{};
+    msg.fps       = bodypose_pub_hz_;
+    msg.timestamp = static_cast<int64_t>(state.tick());
+    std::strcpy(msg.bone_version, "Cyborg15v1");
+    fillMocapPose(data_, msg, robot_cfg_.mocap15_idx);
 
-    return mocap_ue_msg_v2_;
+    return msg;
 }
 
 MocapUE_MsgV2 BodyPose::getRobot23MocapMsgV2() {
-    MocapUE_MsgV2 mocap_ue_msg_v2_{};
-    if (!is_receive_lowstate_.load()) return mocap_ue_msg_v2_;
-    unitree_hg_idl::LowState_ state = low_state_;
-    // set mjData
-    for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
-    for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数
-    for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[i+7] = state.motor_state()[i].q();  } // 这是机器人自由度的数量，g1是29
-    for (int i = 0; i < model_->nv - 6; i++) { data_->qvel[i+6] = state.motor_state()[i].dq(); } // set qvel
-    for (int i = 0; i < model_->nv - 6; i++) { data_->qacc[i+6] = state.motor_state()[i].ddq(); } // set qacc
-
-    // 正向运动学
-    mj_kinematics(model_, data_);
-
-    // pub bodypose
-    mocap_ue_msg_v2_.fps = bodypose_pub_hz_;
-    mocap_ue_msg_v2_.timestamp = static_cast<int64_t>(state.tick());
-
-    const Eigen::VectorXi& idx = robot_cfg_.mocap23_idx;
-    std::vector<int> mapping(idx.data(), idx.data() + idx.size());
-    // 输出关节坐标xyz的值
-    std::vector<float>  bodypose_xyz_;
-    for (int i = 1; i < model_->nbody; i++) {
-        const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-        mjtNum* pos = data_->xpos + 3*i;
-        bodypose_xyz_.push_back(static_cast<float>(pos[0]));
-        bodypose_xyz_.push_back(static_cast<float>(pos[1]));
-        bodypose_xyz_.push_back(static_cast<float>(pos[2]));
+    if (!is_receive_lowstate_.load()) {
+        FRC_WARN("[BodyPose.getRobot23MocapMsgV2] Waiting for lowstate message...");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
-    for (int i = 0; i < mapping.size(); ++i) { 
-        mocap_ue_msg_v2_.xyz[3*i]      =  bodypose_xyz_[3*mapping[i]];
-        mocap_ue_msg_v2_.xyz[3*i+1]    =  bodypose_xyz_[3*mapping[i] + 1];
-        mocap_ue_msg_v2_.xyz[3*i+2]    =  bodypose_xyz_[3*mapping[i] + 2];
-    }
+    const unitree_hg_idl::LowState_ state = low_state_;
+    updateMujocoState(model_, data_, state);
 
-    // 输出关节坐标wxyz的值
-    std::vector<float>  bodypose_wxyz_;
-    for (int i = 1; i < model_->nbody; i++) {
-        const char* name = mj_id2name(model_, mjOBJ_BODY, i);
-        mjtNum* pos = data_->xquat + 4*i;
-        bodypose_wxyz_.push_back(static_cast<float>(pos[0]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[1]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[2]));
-        bodypose_wxyz_.push_back(static_cast<float>(pos[3]));
-    }
-    for (int i = 0; i < mapping.size(); ++i) { 
-        mocap_ue_msg_v2_.wxyz[4*i]     =  bodypose_wxyz_[4*mapping[i]];
-        mocap_ue_msg_v2_.wxyz[4*i+1]   =  bodypose_wxyz_[4*mapping[i] + 1];
-        mocap_ue_msg_v2_.wxyz[4*i+2]   =  bodypose_wxyz_[4*mapping[i] + 2];
-        mocap_ue_msg_v2_.wxyz[4*i+3]   =  bodypose_wxyz_[4*mapping[i] + 3];
-    }
-    std::strcpy(mocap_ue_msg_v2_.bone_version, "Cyborg23v2");
-        
-    return mocap_ue_msg_v2_;
+    MocapUE_MsgV2 msg{};
+    msg.fps       = bodypose_pub_hz_;
+    msg.timestamp = static_cast<int64_t>(state.tick());
+    std::strcpy(msg.bone_version, "Cyborg23v2");
+    fillMocapPose(data_, msg, robot_cfg_.mocap23_idx);
+
+    return msg;
 }
 
-void BodyPose::o1LowStateHgHandler(const void *message)
-{
+void BodyPose::o1LowStateHgHandler(const void *message) {
     const agile_idl::LowState_& msg = *(const agile_idl::LowState_ *)message;
 
     // LowState
@@ -401,15 +290,7 @@ void BodyPose::pubBodyPose() {
 
         while(run_bodypose_pub_.load()){
             unitree_hg_idl::LowState_ state = low_state_;
-            // set mjData
-            for (int i = 0; i < 3; i++) { data_->qpos[i] = 0; } // 设置机器人的世界坐标
-            for (int i = 0; i < 4; i++) { data_->qpos[i+3] = state.imu_state().quaternion()[i]; } // 设置 root IMU 的四元数
-            for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[i+7] = state.motor_state()[i].q();  } // 这是机器人自由度的数量，g1是29
-            for (int i = 0; i < model_->nv - 6; i++) { data_->qvel[i+6] = state.motor_state()[i].dq(); } // set qvel
-            for (int i = 0; i < model_->nv - 6; i++) { data_->qacc[i+6] = state.motor_state()[i].ddq(); } // set qacc
-
-            // 正向运动学
-            mj_kinematics(model_, data_);
+            updateMujocoState(model_, data_, state);
         
             // write log
             if (is_log_file_ == true){

@@ -108,6 +108,7 @@ private:
     std::atomic<bool> has_local_msg_{false};
     MocapUE_MsgV2 last_local_msg_v2_{};
     std::atomic<bool> has_local_msg_v2_{false};
+    mutable std::mutex body_local_msg_mutex_;
 
     std::mutex init_mutex_;
     std::condition_variable init_cv_;

@@ -144,7 +144,10 @@ void MocapMsgSubscriber::waitForInit() {
 
         if (mocapue_msg_version_ == "v2") {
             MocapUE_MsgV2 first_msg_v2{};
-            {
+            if (enable_local_ctrl_) {
+                std::lock_guard<std::mutex> lock(body_local_msg_mutex_);
+                first_msg_v2 = last_local_msg_v2_;
+            } else {
                 std::lock_guard<std::mutex> lock(body_msg_mutex_);
                 first_msg_v2 = last_msg_v2_;
             }
@@ -245,7 +248,10 @@ void MocapMsgSubscriber::onLocalMsgV1Available(dds_entity_t reader, void* arg)
 
     int ret = dds_take(reader, samples, &info, 1, 1);
     if (ret > 0 && info.valid_data) {
-        if(!self->isFrozen()) self->last_local_msg_ = sample;
+        if(!self->isFrozen()) {
+            std::lock_guard<std::mutex> lock(self->body_local_msg_mutex_);
+            self->last_local_msg_ = sample;
+        }
         self->has_local_msg_.store(true, std::memory_order_release);
 
         if (!self->first_msg_received_) {
@@ -268,7 +274,10 @@ void MocapMsgSubscriber::onLocalMsgV2Available(dds_entity_t reader, void* arg)
 
     int ret = dds_take(reader, samples, &info, 1, 1);
     if (ret > 0 && info.valid_data) {
-        if(!self->isFrozen()) self->last_local_msg_v2_ = sample;
+        if(!self->isFrozen()) {
+            std::lock_guard<std::mutex> lock(self->body_local_msg_mutex_);
+            self->last_local_msg_v2_ = sample;
+        }
         self->has_local_msg_v2_.store(true, std::memory_order_release);
 
         if (!self->first_msg_received_) {
@@ -343,6 +352,7 @@ void MocapMsgSubscriber::onHeadGimbalAvailable(dds_entity_t reader, void* arg)
 MocapUE_Msg MocapMsgSubscriber::subscribeMsg(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
 {
     if(msg_type == "ue" && localReady() && enable_local_ctrl_){
+        std::lock_guard<std::mutex> lock(body_local_msg_mutex_);
         return last_local_msg_;
     } else if(msg_type == "ue" && ready()){
         std::lock_guard<std::mutex> lock(body_msg_mutex_);
@@ -399,6 +409,7 @@ MocapUE_Msg MocapMsgSubscriber::subscribeMsg(const std::string& msg_type, const 
 MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string& msg_type, const CustomTypes::RobotData& raw_obs) const
 {
     if(msg_type == "ue" && localReady() && enable_local_ctrl_){
+        std::lock_guard<std::mutex> lock(body_local_msg_mutex_);
         return last_local_msg_v2_;
     } else if(msg_type == "ue" && ready()){
         std::lock_guard<std::mutex> lock(body_msg_mutex_);
@@ -424,6 +435,7 @@ MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string& msg_type, co
         MocapUE_MsgV2 mocap_ue_msg_v2_{};
         mocap_ue_msg_v2_.fps = 0;
         mocap_ue_msg_v2_.timestamp = 0;
+        std::strcpy(mocap_ue_msg_v2_.bone_version, "Cyborg23v2");
 
         for(int i = 0; i < keypoints_num; i++) {
             const int body_id = mapping[i] + 1;

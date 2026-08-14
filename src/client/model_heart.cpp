@@ -14,6 +14,7 @@ ModelHeart::ModelHeart(std::shared_ptr<const BaseRobotConfig> cfg)
 ModelHeart::~ModelHeart() {
     is_run_ = false;
     if (pub_thread_.joinable()) pub_thread_.join(); 
+    FRC_INFO("[ModelHeart.~ModelHeart] ModelHeart destroyed.");
 }
 
 void ModelHeart::publisherLoop() {

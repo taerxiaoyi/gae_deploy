@@ -43,7 +43,7 @@ namespace unitree_hg_idl = unitree_hg::msg::dds_;
 
 namespace agile_idl = agile::msg::dds_;
 
-#include <custom/robot/channel/channel_publisher.hpp>  // custom cyclone dds sdk
+#include <custom/robot/channel/channel_publisher.hpp>
 namespace custom = alan::robot::channel;
 
 // hands inspire
@@ -68,6 +68,25 @@ class BodyPose {
     MocapUE_Msg getRobot15MocapMsgV1();
     MocapUE_MsgV2 getRobot15MocapMsgV2();
     MocapUE_MsgV2 getRobot23MocapMsgV2();
+
+    static void updateMujocoState(const mjModel* model, mjData* data, const unitree_hg_idl::LowState_& state);
+    template <typename MsgType>
+    static void fillMocapPose(const mjData* data, MsgType& msg, const Eigen::VectorXi& mocap_indices) {
+        for (int i = 0; i < mocap_indices.size(); ++i) {
+            const int body_id = mocap_indices[i] + 1;
+            const mjtNum* position = data->xpos + 3 * body_id;
+            const mjtNum* orientation = data->xquat + 4 * body_id;
+
+            msg.xyz[3 * i + 0] = static_cast<float>(position[0]);
+            msg.xyz[3 * i + 1] = static_cast<float>(position[1]);
+            msg.xyz[3 * i + 2] = static_cast<float>(position[2]);
+
+            msg.wxyz[4 * i + 0] = static_cast<float>(orientation[0]);
+            msg.wxyz[4 * i + 1] = static_cast<float>(orientation[1]);
+            msg.wxyz[4 * i + 2] = static_cast<float>(orientation[2]);
+            msg.wxyz[4 * i + 3] = static_cast<float>(orientation[3]);
+        }
+    }
     
     // Hands variable
     HandConfig hand_cfg_;
