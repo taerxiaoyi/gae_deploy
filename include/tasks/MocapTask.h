@@ -49,10 +49,11 @@ public:
         int task_obs_dim = j["task_obs"]["shape"][1];
 
         // --- fixed params ---
-        int root_rot  = 0;
-        int keypoints = robot_cfg_.body_size * 3;
-        int rootwrist = 12;
-        int rootankle = 12;
+        int root_rot    = 0;
+        int keypoints_T = 25;
+        int keypoints   = robot_cfg_.body_size * 3;
+        int rootwrist   = 12;
+        int rootankle   = 12;
         
         // --- version ---
         if(j.contains("version")) {
@@ -67,13 +68,13 @@ public:
         if(version_ == 1) {
             int mask_shape = j["mask"]["shape"][0];
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints + rootwrist + rootankle + mask_shape;
-            num_hidden_ = 21 + 25 * keypoints + 25 * rootwrist + 25 * rootankle +
+            num_hidden_ = 21 + keypoints_T * keypoints + 25 * rootwrist + 25 * rootankle +
                         (self_obs_T - 1) * self_obs_dim +
                         (task_obs_T - 1) * task_obs_dim;
         } else if (version_ == 2) {
             keypoints   = 11 * 7;
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
-            num_hidden_ = 21 + 25 * keypoints +
+            num_hidden_ = 21 + keypoints_T * keypoints +
                           self_obs_T * self_obs_dim +
                           task_obs_T * task_obs_dim;
         } else if (version_ == 3) {
@@ -84,7 +85,7 @@ public:
 
             keypoints   = 11 * 7;
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
-            num_hidden_ = 25 * keypoints +
+            num_hidden_ = keypoints_T * keypoints +
                           self_obs_T * self_obs_dim +
                           task_obs_T * task_obs_dim;
         } else if (version_ == 4) {
@@ -92,15 +93,25 @@ public:
             if (mocap_ue_msg_verson_ != "v2") {
                 FRC_WARN("[MocapTaskCfg.load_from_json] Policy Version 4 requires 23 mocap points; override mocap_ue_msg_version from v1 to v2");
             }
+            // get keypoints from json
+            if(j.contains("keypoints")) {
+                keypoints_T = j["keypoints"]["shape"][0];
+                keypoints   = j["keypoints"]["shape"][1];
+                DBG_INFO("[MocapTaskCfg.load_from_json] keypoints found in JSON: keypints_T: " << keypoints_T << ", keypoints: " << keypoints);
+            } else {
+                keypoints_T = 100;
+                keypoints   = 23 * 7;
+                DBG_INFO("[MocapTaskCfg.load_from_json] keypoints not found in JSON, keypoints_T default to 100 and keypoints default to 23 * 7");
+            }
+
             mocap_ue_msg_verson_ = "v2";
             bone_version_        = "Cyborg23v1";
 
             lag_shift_min_ = j["lags"]["shift_range"][0].get<int>();
             lag_shift_max_ = j["lags"]["shift_range"][1].get<int>();
 
-            keypoints   = 23 * 7;
             num_obs_    = num_flags + self_obs_dim + root_rot + keypoints;
-            num_hidden_ = 100 * keypoints +
+            num_hidden_ = keypoints_T * keypoints +
                           self_obs_T * self_obs_dim +
                           task_obs_T * task_obs_dim;
         } else {
