@@ -338,17 +338,20 @@ void MocapTask::resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& 
     keypoints.setZero();
 
     for (int i = 0; i < kKeypointNum; ++i) {
-        keypoints[i * 7 + 0] = msg.xyz[i * 3 + 0];
-        keypoints[i * 7 + 1] = msg.xyz[i * 3 + 1];
-        keypoints[i * 7 + 2] = msg.xyz[i * 3 + 2];
+        keypoints[i * kKeypointDim + 0] = msg.xyz[i * 3 + 0];
+        keypoints[i * kKeypointDim + 1] = msg.xyz[i * 3 + 1];
+        keypoints[i * kKeypointDim + 2] = msg.xyz[i * 3 + 2];
 
-        keypoints[i * 7 + 3] = msg.wxyz[i * 4 + 0];
-        keypoints[i * 7 + 4] = msg.wxyz[i * 4 + 1];
-        keypoints[i * 7 + 5] = msg.wxyz[i * 4 + 2];
-        keypoints[i * 7 + 6] = msg.wxyz[i * 4 + 3];
+        keypoints[i * kKeypointDim + 3] = msg.wxyz[i * 4 + 0];
+        keypoints[i * kKeypointDim + 4] = msg.wxyz[i * 4 + 1];
+        keypoints[i * kKeypointDim + 5] = msg.wxyz[i * 4 + 2];
+        keypoints[i * kKeypointDim + 6] = msg.wxyz[i * 4 + 3];
     }
 
-    const int actual_len = self_obs_len + static_cast<int>(keypoints.size());
+    const int keypoints_len = static_cast<int>(keypoints.size());
+    const int flags_len = static_cast<int>(flags_.size());
+    const int old_self_obs_len = self_obs_len - flags_len;
+    const int actual_len = self_obs_len + keypoints_len;
 
     if (observation.size() != actual_len) {
         throw std::runtime_error(
@@ -360,7 +363,8 @@ void MocapTask::resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& 
         );
     }
 
-    observation.tail(keypoints.size()) = keypoints;
+    observation.segment(flags_len + keypoints_len, old_self_obs_len) = observation.segment(flags_len, old_self_obs_len).eval();
+    observation.segment(flags_len, keypoints_len) = keypoints;
 }
 
 CustomTypes::Action MocapTask::getAction(const CustomTypes::RobotData &robotData){

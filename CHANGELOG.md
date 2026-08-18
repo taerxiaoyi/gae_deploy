@@ -6,6 +6,9 @@
 - Add Cpp-httplib for http connection
 - Extract http control server from Listener
 
+### Changed
+- Exchange Policy V4 keypoints and self observation position
+
 ## [1.2.0.4] - 2026-08-06
 
 ### Added
