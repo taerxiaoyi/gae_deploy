@@ -337,8 +337,8 @@ enable_warmup_imitate_self_mocap: false # use self robot as mocap or not when wa
 
 # HTTP control
 enable_http_control: false
-http_bind_address: 127.0.0.1
-http_port: 8080
+http_bind_address: 0.0.0.0
+http_port: 8090
 http_access_token: ""
 
 # webctrl

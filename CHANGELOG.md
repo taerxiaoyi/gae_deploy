@@ -4,6 +4,7 @@
 
 ### Added
 - Add Cpp-httplib for http connection
+- Extract http control server from Listener
 
 ## [1.2.0.4] - 2026-08-06
 

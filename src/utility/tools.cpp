@@ -407,4 +407,11 @@ namespace tools {
         
         return true;
     }
+
+    void setJsonResponse(httplib::Response& response, int status, const std::string& body) {
+        response.status = status;
+        response.set_content(body, "application/json; charset=utf-8");
+        response.set_header("Cache-Control", "no-store");
+        response.set_header("X-Content-Type-Options", "nosniff");
+    }
 }

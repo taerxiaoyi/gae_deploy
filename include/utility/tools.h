@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <memory>
+#include <httplib.h>
 #include <stdexcept>
 #include <filesystem>
 #include <Eigen/Dense>
@@ -71,6 +72,5 @@ namespace tools {
     std::string getExecFileName(char** argv);
     void setLogLanguage(std::string language = "en");
     bool getCommonOpts(ProgramOptions& opts, const cxxopts::ParseResult& result);
+    void setJsonResponse(httplib::Response& response, int status, const std::string& body);
 }
-
-
