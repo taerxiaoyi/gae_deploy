@@ -694,7 +694,7 @@ int main(int argc, char** argv) {
         ("web-bind", "Web server bind IPv4 address", cxxopts::value<std::string>()->default_value("0.0.0.0"))
         ("web-port", "Web server TCP port", cxxopts::value<int>()->default_value("8081"))
         ("visualize", "Compatibility option; Web visualization is always enabled", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
-        ("mocap_msg_type", "Mocap message version, as 15_v1, 15_v2, 23_v2.", cxxopts::value<std::string>()->default_value("15_v1"))
+        ("mocap_msg_type", "Mocap message version, as msgV1_15, msgV2_15, msgV2_23.", cxxopts::value<std::string>()->default_value("msgV1_15"))
         ("visualize-axes", "Start Web visualization in orientation-axis mode", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("print-frames", "Also print every received frame to stdout", cxxopts::value<bool>()->default_value("false")->implicit_value("true"));
 
@@ -732,41 +732,41 @@ int main(int argc, char** argv) {
 
     std::thread subscriber_thread;
 
-    if (mocap_msg_type == "15_v1") {
+    if (mocap_msg_type == "msgV1_15") {
         subscriber_thread = std::thread([&]() {
             MocapMsgSubscriber subscriber(config, true, false, false);
             while (g_running.load()) {
                 const MocapUE_Msg msg = subscriber.subscribe15Points();
                 if (!g_running.load()) break;
-                store.Set(msg, "15_v1");
+                store.Set(msg, "msgV1_15");
                 if (print_frames) PrintMocapFrame(msg);
                 dds_sleepfor(DDS_MSECS(20));
             }
         });
-    } else if (mocap_msg_type == "15_v2") {
+    } else if (mocap_msg_type == "msgV2_15") {
         subscriber_thread = std::thread([&]() {
             MocapMsgSubscriber subscriber(config, true, false, false, false, "v2");
             while (g_running.load()) {
                 const MocapUE_Msg msg = subscriber.subscribe15Points();
                 if (!g_running.load()) break;
-                store.Set(msg, "15_v2");
+                store.Set(msg, "msgV2_15");
                 if (print_frames) PrintMocapFrame(msg);
                 dds_sleepfor(DDS_MSECS(20));
             }
         });
-    } else if (mocap_msg_type == "23_v2") {
+    } else if (mocap_msg_type == "msgV2_23") {
         subscriber_thread = std::thread([&]() {
-            MocapMsgSubscriber subscriber(config, true, false, false, false, "v2", "Cyborg23v2");
+            MocapMsgSubscriber subscriber(config, true, false, false, false, "v2", "Cyborg23v1");
             while (g_running.load()) {
                 const MocapUE_MsgV2 msg_v2 = subscriber.subscribe23Points();
                 if (!g_running.load()) break;
-                store.Set(msg_v2, "23_v2");
+                store.Set(msg_v2, "msgV2_23");
                 if (print_frames) PrintMocapFrame(msg_v2);
                 dds_sleepfor(DDS_MSECS(20));
             }
         });
     } else {
-        FRC_CRITICAL("Unsupported mocap_msg_type: " << mocap_msg_type << "; supported values: 15_v1, 15_v2, 23_v2");
+        FRC_CRITICAL("Unsupported mocap_msg_type: " << mocap_msg_type << "; supported values: msgV1_15, msgV2_15, msgV2_23");
         viewer.Stop();
         return -1;
     }

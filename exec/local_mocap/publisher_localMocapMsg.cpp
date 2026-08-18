@@ -98,10 +98,10 @@ enum class PublishMode { Legacy15, V2_15, V2_23 };
 
 const char* PublishModeName(PublishMode mode) {
     switch (mode) {
-        case PublishMode::Legacy15: return "15_v1";
-        case PublishMode::V2_15: return "15_v2";
-        case PublishMode::V2_23: return "23_v2";
-        default: return "15_v1";
+        case PublishMode::Legacy15: return "msgV1_15";
+        case PublishMode::V2_15: return "msgV2_15";
+        case PublishMode::V2_23: return "msgV2_23";
+        default: return "msgV1_15";
     }
 }
 
@@ -111,9 +111,9 @@ std::size_t PublishModePointCount(PublishMode mode) {
 
 bool ParsePublishMode(const std::string& value, PublishMode* mode) {
     if (!mode) return false;
-    if (value == "15_v1") { *mode = PublishMode::Legacy15; return true; }
-    if (value == "15_v2") { *mode = PublishMode::V2_15; return true; }
-    if (value == "23_v2") { *mode = PublishMode::V2_23; return true; }
+    if (value == "msgV1_15") { *mode = PublishMode::Legacy15; return true; }
+    if (value == "msgV2_15") { *mode = PublishMode::V2_15; return true; }
+    if (value == "msgV2_23") { *mode = PublishMode::V2_23; return true; }
     return false;
 }
 
@@ -1163,7 +1163,7 @@ private:
             const std::size_t point_count = std::min<std::size_t>(joint_count_, message.point_count);
             for (std::size_t i = 0; i < point_count * 3; ++i) output.xyz[i] = message.xyz[i];
             for (std::size_t i = 0; i < point_count * 4; ++i) output.wxyz[i] = message.wxyz[i];
-            if (message.point_count == 15) std::strcpy(output.bone_version, "Cyborg15v1"); else if (message.point_count == 23) std::strcpy(output.bone_version, "Cyborg23v2");
+            if (message.point_count == 15) std::strcpy(output.bone_version, "Cyborg15v1"); else if (message.point_count == 23) std::strcpy(output.bone_version, "Cyborg23v1");
             // output is zero-initialized: all unused xyz/wxyz entries and bone_version remain zero.
             publisher_v2_->Write(output);
         }
@@ -2745,7 +2745,7 @@ int main(int argc, char** argv) {
         ("gamepad-device", "Linux joystick device", cxxopts::value<std::string>() ->default_value(kDefaultGamepadDevice)) 
         ("gamepad-deadzone", "Gamepad axis deadzone, 0-32767", cxxopts::value<int>() ->default_value( std::to_string(kDefaultGamepadDeadzone))) 
         ("topic", "DDS topic; empty means cfg->mocap_local_topic", cxxopts::value<std::string>() ->default_value(kDefaultTopic)) 
-        ("mocap_msg_type", "Publish type: 15_v1 (MocapUE_Msg/15 points), 15_v2 (MocapUE_MsgV2/15 points), or 23_v2 (MocapUE_MsgV2/23-point files)", cxxopts::value<std::string>()->default_value("15_v1"))
+        ("mocap_msg_type", "Publish type: msgV1_15 (MocapUE_Msg/15 points), msgV2_15 (MocapUE_MsgV2/15 points), or msgV2_23 (MocapUE_MsgV2/23-point files)", cxxopts::value<std::string>()->default_value("msgV1_15"))
         ("web-control", "Enable LAN web control", cxxopts::value<bool>() ->default_value( kDefaultWebControlEnabled ? "true" : "false") ->implicit_value("true")) 
         ("web-bind", "Web server bind IPv4 address", cxxopts::value<std::string>() ->default_value(kDefaultWebBind)) 
         ("web-port", "Web server TCP port", cxxopts::value<int>() ->default_value( std::to_string(kDefaultWebPort))) 
@@ -2773,7 +2773,7 @@ int main(int argc, char** argv) {
     const std::string mocap_msg_type = result["mocap_msg_type"].as<std::string>();
     PublishMode publish_mode = PublishMode::Legacy15;
     if (!ParsePublishMode(mocap_msg_type, &publish_mode)) {
-        FRC_CRITICAL("[Main] --mocap_msg_type must be one of: 15_v1, 15_v2, 23_v2; current value = " << mocap_msg_type);
+        FRC_CRITICAL("[Main] --mocap_msg_type must be one of: msgV1_15, msgV2_15, msgV2_23; current value = " << mocap_msg_type);
         return -1;
     }
 

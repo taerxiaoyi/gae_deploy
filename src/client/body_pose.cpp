@@ -203,7 +203,7 @@ MocapUE_MsgV2 BodyPose::getRobot23MocapMsgV2() {
     MocapUE_MsgV2 msg{};
     msg.fps       = bodypose_pub_hz_;
     msg.timestamp = static_cast<int64_t>(state.tick());
-    std::strcpy(msg.bone_version, "Cyborg23v2");
+    std::strcpy(msg.bone_version, "Cyborg23v1");
     fillMocapPose(data_, msg, robot_cfg_.mocap23_idx);
 
     return msg;

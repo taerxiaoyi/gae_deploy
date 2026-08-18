@@ -429,30 +429,56 @@ MocapUE_MsgV2 MocapMsgSubscriber::subscribeMsgV2(const std::string& msg_type, co
         for (int i = 0; i < model_->nq - 7; i++) { data_->qpos[7 + i] = raw_obs.joint_pos[i]; }
         mj_kinematics(model_, data_);
 
-        const Eigen::VectorXi& mapping = robot_cfg_.mocap23_idx;
-        const int keypoints_num = mapping.size();
 
         MocapUE_MsgV2 mocap_ue_msg_v2_{};
         mocap_ue_msg_v2_.fps = 0;
         mocap_ue_msg_v2_.timestamp = 0;
-        std::strcpy(mocap_ue_msg_v2_.bone_version, "Cyborg23v2");
 
-        for(int i = 0; i < keypoints_num; i++) {
-            const int body_id = mapping[i] + 1;
+        if (expected_bone_version_ == "Cyborg15v1") {
+            const Eigen::VectorXi& mapping = robot_cfg_.mocap15_idx;
+            const int keypoints_num = mapping.size();
+            std::strcpy(mocap_ue_msg_v2_.bone_version, expected_bone_version_.c_str());
+            for(int i = 0; i < keypoints_num; i++) {
+                const int body_id = mapping[i] + 1;
 
-            const mjtNum* const body_pose = data_->xpos + 3 * body_id;
-            const mjtNum* const body_quat = data_->xquat + 4 * body_id;
+                const mjtNum* const body_pose = data_->xpos + 3 * body_id;
+                const mjtNum* const body_quat = data_->xquat + 4 * body_id;
 
-            const int xyz_offset = 3 * static_cast<int>(i);
-            mocap_ue_msg_v2_.xyz[xyz_offset + 0] = static_cast<float>(body_pose[0]);
-            mocap_ue_msg_v2_.xyz[xyz_offset + 1] = static_cast<float>(body_pose[1]);
-            mocap_ue_msg_v2_.xyz[xyz_offset + 2] = static_cast<float>(body_pose[2]);
+                const int xyz_offset = 3 * static_cast<int>(i);
+                mocap_ue_msg_v2_.xyz[xyz_offset + 0] = static_cast<float>(body_pose[0]);
+                mocap_ue_msg_v2_.xyz[xyz_offset + 1] = static_cast<float>(body_pose[1]);
+                mocap_ue_msg_v2_.xyz[xyz_offset + 2] = static_cast<float>(body_pose[2]);
 
-            const int quat_offset = 4 * static_cast<int>(i);
-            mocap_ue_msg_v2_.wxyz[quat_offset + 0] = static_cast<float>(body_quat[0]);
-            mocap_ue_msg_v2_.wxyz[quat_offset + 1] = static_cast<float>(body_quat[1]);
-            mocap_ue_msg_v2_.wxyz[quat_offset + 2] = static_cast<float>(body_quat[2]);
-            mocap_ue_msg_v2_.wxyz[quat_offset + 3] = static_cast<float>(body_quat[3]);
+                const int quat_offset = 4 * static_cast<int>(i);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 0] = static_cast<float>(body_quat[0]);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 1] = static_cast<float>(body_quat[1]);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 2] = static_cast<float>(body_quat[2]);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 3] = static_cast<float>(body_quat[3]);
+            }
+        } else if (expected_bone_version_ == "Cyborg23v1") {
+            const Eigen::VectorXi& mapping = robot_cfg_.mocap23_idx;
+            const int keypoints_num = mapping.size();
+            std::strcpy(mocap_ue_msg_v2_.bone_version, expected_bone_version_.c_str());
+            for(int i = 0; i < keypoints_num; i++) {
+                const int body_id = mapping[i] + 1;
+
+                const mjtNum* const body_pose = data_->xpos + 3 * body_id;
+                const mjtNum* const body_quat = data_->xquat + 4 * body_id;
+
+                const int xyz_offset = 3 * static_cast<int>(i);
+                mocap_ue_msg_v2_.xyz[xyz_offset + 0] = static_cast<float>(body_pose[0]);
+                mocap_ue_msg_v2_.xyz[xyz_offset + 1] = static_cast<float>(body_pose[1]);
+                mocap_ue_msg_v2_.xyz[xyz_offset + 2] = static_cast<float>(body_pose[2]);
+
+                const int quat_offset = 4 * static_cast<int>(i);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 0] = static_cast<float>(body_quat[0]);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 1] = static_cast<float>(body_quat[1]);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 2] = static_cast<float>(body_quat[2]);
+                mocap_ue_msg_v2_.wxyz[quat_offset + 3] = static_cast<float>(body_quat[3]);
+            }
+        } else {
+            FRC_CRITICAL("[MocapMsgSubscriber.subscribeMsgV2] predefine:unsupported_bone_version");
+            std::exit(EXIT_FAILURE);
         }
             
         return mocap_ue_msg_v2_;
