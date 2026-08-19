@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <thread>
+#include <sstream>
 #include <httplib.h>
 #include "utility/tools.h"
 #include "hardware/command.h"

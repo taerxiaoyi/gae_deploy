@@ -238,7 +238,8 @@ bool Listener::isCommandRequested(hardware::Command command) const {
     case hardware::Command::CrouchStop:
       return spec_cmds_.cmds == WR_GAE_SpecCmds_Crouch;
 #endif
-  }
 
-  return false;
+    default: 
+      return false;
+  }
 }

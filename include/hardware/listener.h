@@ -4,7 +4,6 @@
 #include <thread>
 #include <cctype>
 #include <cstdint>
-#include <sstream>
 #include <functional>
 #include "utility/cli.h"
 #include "hardware/conio.h"
