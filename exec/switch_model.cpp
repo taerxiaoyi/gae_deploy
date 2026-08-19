@@ -467,7 +467,17 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
             ret = orin_gae_dec(gae_enc_path, gae_argv.data());
             if (ret != 0) {
                 fprintf(stderr, "orin_dec: orin_gae_dec failed (ret=%d)\n", ret);
+                _exit(1);
             }
+
+            int status = 0;
+            pid_t child_pid = waitpid(-1, &status, 0);
+            if (child_pid < 0) {
+                perror("waitpid");
+                _exit(1);
+            }
+            if (WIFEXITED(status))  _exit(WEXITSTATUS(status));
+            if (WIFSIGNALED(status)) _exit(128 + WTERMSIG(status));
             _exit(1);
         } else 
 #endif
