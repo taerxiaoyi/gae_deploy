@@ -31,12 +31,13 @@ xml_variants:
     dex3: resources/robots/g1/scene_29dof_dex3.xml
 gamepad_type: unitree
 task_registers:
-    - task: StableMocapTask
-      key: '3'
-    - task: MocapTask
-      key: '4'
     - task: CmdTask
       key: '1'
+    - task: StableMocapTask
+      key: '2'
+    - task: MocapTask
+      key: '3'
+enable_sim2real_keyboard_control: false
 
 tasks:
     BaseTaskCfg:
@@ -61,14 +62,6 @@ tasks:
         num_actions: 29
         num_output_additional: 0
         num_hidden: 2883
-        # xiyuan cmd guoqing config
-        # base_dir_path: "resources/policies/g1/0124_g1cmd_guoqing"
-        # policy_path: "cmdTask.pt"
-        # engine_path: "cmdTask.engine"
-        # num_obs: 96
-        # num_actions: 29
-        # num_output_additional: 0
-        # num_hidden: 651
 
         # custom task cfg
         cmd_init: [0.0, 0.0, 0.0]
@@ -78,6 +71,8 @@ tasks:
     
     StableMocapTaskCfg:
         base_dir_path: "resources/policies/g1/ct3m_0929_best"
+        override_yaml_path: "teleopTask.yaml"
+        openvino_path: "teleopTask.xml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
@@ -90,27 +85,9 @@ tasks:
         json_path: "teleopTask.json"
 
     MocapTaskCfg:
-        kps: [
-            40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
-            40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
-            40.179, 28.501, 28.501,
-            14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778,
-            14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778
-        ]
-        kds: [
-            2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
-            2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
-            2.557, 1.814, 1.814,
-            0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068,
-            0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068
-        ]
-        self_obs_scale:
-            projected_gravity_b: 1.0
-            root_ang_vel_b: 0.25
-            joint_pos: 1.0
-            joint_vel: 0.05
-            action: 0.25
-        base_dir_path: "resources/policies/g1/0124_hxd3"
+        base_dir_path: "resources/policies/g1/0310_g1n"
+        override_yaml_path: "teleopTask.yaml"
+        openvino_path: "teleopTask.xml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file

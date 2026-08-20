@@ -1,5 +1,14 @@
 # Change log
 
+## [1.2.0.6] - 2026-08-20
+
+### Added
+- Add runtime status function to record runtime info
+- Send runtime info via HTTP
+
+### Changed
+- Simplify g1 exec code
+
 ## [1.2.0.5] - 2026-08-11
 
 ### Added

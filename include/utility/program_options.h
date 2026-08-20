@@ -10,8 +10,8 @@ struct ProgramOptions {
     std::string mocap_msg_version;   
 
     // inference related
-    std::string inference_engine_type;
-    std::string precision;
+    std::string inference_engine_type = "libtorch";
+    std::string precision = "fp32";
     std::string device;
 
     // hands related

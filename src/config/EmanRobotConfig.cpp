@@ -5,19 +5,20 @@ inline std::string get_optional_string(const YAML::Node& node, const std::string
     return (node[key] && node[key].IsScalar()) ? node[key].as<std::string>() : default_val;
 }
 
-HandConfig EmanRobotConfig::loadHandConfigFromNode(const YAML::Node& node) {
+HandConfig EmanRobotConfig::loadHandConfigFromNode(const YAML::Node& node, const std::string& name) {
     HandConfig config;
-    config.hand_id  = node["id"].as<int>();
+    config.hands_type = name;
+    config.hand_id    = node["id"].as<int>();
 
-    const auto& kpl = node["kps"]["left"].as<std::vector<float>>();
-    const auto& kpr = node["kps"]["right"].as<std::vector<float>>();
-    const auto& kdl = node["kds"]["left"].as<std::vector<float>>();
-    const auto& kdr = node["kds"]["right"].as<std::vector<float>>();
+    const auto& kpl   = node["kps"]["left"].as<std::vector<float>>();
+    const auto& kpr   = node["kps"]["right"].as<std::vector<float>>();
+    const auto& kdl   = node["kds"]["left"].as<std::vector<float>>();
+    const auto& kdr   = node["kds"]["right"].as<std::vector<float>>();
 
-    config.kp_left  = Eigen::Map<const Eigen::VectorXf>(kpl.data(), kpl.size());
-    config.kp_right = Eigen::Map<const Eigen::VectorXf>(kpr.data(), kpr.size());
-    config.kd_left  = Eigen::Map<const Eigen::VectorXf>(kdl.data(), kdl.size());
-    config.kd_right = Eigen::Map<const Eigen::VectorXf>(kdr.data(), kdr.size());
+    config.kp_left    = Eigen::Map<const Eigen::VectorXf>(kpl.data(), kpl.size());
+    config.kp_right   = Eigen::Map<const Eigen::VectorXf>(kpr.data(), kpr.size());
+    config.kd_left    = Eigen::Map<const Eigen::VectorXf>(kdl.data(), kdl.size());
+    config.kd_right   = Eigen::Map<const Eigen::VectorXf>(kdr.data(), kdr.size());
 
     config.left_cmd_topic    = get_optional_string(node, "left_lowcmd_topic");
     config.right_cmd_topic   = get_optional_string(node, "right_lowcmd_topic");
@@ -78,8 +79,9 @@ HandConfig EmanRobotConfig::loadHandConfigFromNode(const YAML::Node& node) {
     return config;  
 }
 
-RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node) {
+RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node, const std::string& name) {
     RobotConfig config;
+    config.robot_type = name;
 
     // ---------- string list ----------
     config.body_names               = node["body_names"].as<std::vector<std::string>>();
@@ -106,8 +108,9 @@ RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node) {
     return config;  
 }
 
-GimbalConfig EmanRobotConfig::loadGimbalConfigFromNode(const YAML::Node& node) {
+GimbalConfig EmanRobotConfig::loadGimbalConfigFromNode(const YAML::Node& node, const std::string& name) {
     GimbalConfig config;
+    config.gimbal_type = name;
 
     // ---------- string list ----------
     config.id                    = node["id"].as<int>();
@@ -239,7 +242,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     for (const auto& it : hands_node) {
         const std::string name = it.first.as<std::string>();
         const auto& node       = it.second;
-        hand_map[name]         = loadHandConfigFromNode(node);
+        hand_map[name]         = loadHandConfigFromNode(node, name);
     }
     normalize_hands_input      = root_["normalize_hands_input"].as<bool>();
     hands_order_reversed       = root_["hands_order_reversed"].as<bool>();
@@ -249,7 +252,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     for (const auto& it : robots_node) {
         const std::string name = it.first.as<std::string>();
         const auto& node       = it.second;
-        robot_map[name]        = loadRobotConfigFromNode(node);
+        robot_map[name]        = loadRobotConfigFromNode(node, name);
     }
 
     // get gimbals config
@@ -257,7 +260,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     for (const auto& it : gimbals_node) {
         const std::string name = it.first.as<std::string>();
         const auto& node       = it.second;
-        gimbal_map[name]       = loadGimbalConfigFromNode(node);
+        gimbal_map[name]       = loadGimbalConfigFromNode(node, name);
     }
 
     // task registers

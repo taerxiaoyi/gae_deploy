@@ -7,9 +7,11 @@
 #include <unordered_map>
 #include <yaml-cpp/yaml.h>
 #include "utility/logger.h"
+#include "utility/program_options.h"
 #include "utility/project_path_resolver.h"
 
 struct HandConfig {
+    std::string hands_type = "";
     Eigen::VectorXf kp_left, kp_right;
     Eigen::VectorXf kd_left, kd_right;
 
@@ -29,6 +31,7 @@ struct HandConfig {
 };
 
 struct RobotConfig {
+    std::string robot_type = "";
     std::vector<std::string> body_names, track_keypoints_names, left_wrist_names, right_wrist_names;
     Eigen::VectorXi dst_idx, src_idx, mocap15_idx, mocap23_idx;
     int body_size, id;
@@ -37,10 +40,10 @@ struct RobotConfig {
 };
 
 struct GimbalConfig {
+    std::string gimbal_type = "";
     int id;
     std::string head_gimbal_cmd_topic = "";
 };
-
 
 class BaseRobotConfig {
 public:
@@ -117,6 +120,9 @@ public:
     std::string http_bind_address = "127.0.0.1";
     std::string http_access_token;
     int http_port = 8080;
+
+    // terminal related 
+    ProgramOptions terminal_config;
     
 protected:
     YAML::Node root_;

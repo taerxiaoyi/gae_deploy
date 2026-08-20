@@ -19,18 +19,10 @@
 
 class StateMachine {
 public:
-    StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
-                 const std::string& device,
-                 const std::vector<std::pair<std::string, char>>& registers,
-                 const std::string& inference_engine_type = "libtorch", 
-                 const std::string& precision = "fp32");
+    StateMachine(std::shared_ptr<const BaseRobotConfig> cfg);
     ~StateMachine();
 
-    void createTasks(const std::vector<std::pair<std::string, char>>& registers, 
-                     const std::string& device, 
-                     const std::string& inference_engine_type, 
-                     const std::string& precision);
-                     
+    void createTasks();
     void handleKeyboardInput(char c);
     void handleGamepadInput(const CommonGamepad& gamepad);
     void step();

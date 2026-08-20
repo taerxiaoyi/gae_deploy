@@ -1,5 +1,6 @@
 #pragma once
 #include <thread>
+#include "runtime/runtime_status.h"
 #include "sim2/base_hands_attribute.h"
 #include "state_machine/StateMachine.h"
 #include "tasks/utils/mocap/Keypoints.h" 

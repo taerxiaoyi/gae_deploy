@@ -17,45 +17,38 @@
 
 class Controller {
 public:
-  Controller(const std::string& net,
-             const std::string& mode,
-             const std::vector<std::pair<std::string, char>>& registers,
-             std::shared_ptr<BaseRobotConfig> cfg,
-             const std::string& device,
-             bool headless,
-             const std::string& inference_engine_type,
-             const std::string& precision)
+  Controller(std::shared_ptr<BaseRobotConfig> cfg)
   {
-    runtime_status_ = std::make_shared<RuntimeStatus>(cfg);
-    runtime_status_->setRuntimeInfo(mode, inference_engine_type, precision, device);
-    
-    state_machine_ = std::make_shared<StateMachine>(cfg, device, registers, inference_engine_type, precision);
+    RuntimeStatus::instance().initialize(cfg);
+    ProgramOptions terminal_cfg = cfg->terminal_config;
+
     listener_ = std::make_shared<Listener>(cfg);
-    if(mode == "sim2mujoco" || cfg->enable_sim2real_keyboard_control) listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
-    if(mode == "sim2real") listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
+    listener_->start();
+
+    state_machine_ = std::make_shared<StateMachine>(cfg);
+    if(terminal_cfg.mode == "sim2mujoco" || cfg->enable_sim2real_keyboard_control) listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
+    if(terminal_cfg.mode == "sim2real") listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
 
 #ifdef USE_UNITREE_SDK
-    if (mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(net, cfg, state_machine_);
+    if (terminal_cfg.mode == "sim2real") hu_env_ = std::make_shared<Sim2RealEnv>(cfg, state_machine_);
 #endif
 
 #ifdef USE_GLFW
-    if (mode == "sim2mujoco") hu_env_ = std::make_shared<Sim2MujocoEnv>(cfg, state_machine_);
+    if (terminal_cfg.mode == "sim2mujoco") hu_env_ = std::make_shared<Sim2MujocoEnv>(cfg, state_machine_);
 #endif
 
     if (!hu_env_) {
-      FRC_ERROR("[Controller.Const] Invalid or unsupported mode: " << mode);
-      throw std::runtime_error("Invalid or unsupported mode: " + mode);
+      FRC_ERROR("[Controller.Const] Invalid or unsupported mode: " << terminal_cfg.mode);
+      throw std::runtime_error("Invalid or unsupported mode: " + terminal_cfg.mode);
     }
 
-    hu_env_->setHeadless(headless); 
+    hu_env_->setHeadless(terminal_cfg.headless); 
     hu_env_->setUserInputPtr(listener_);
     state_machine_->setInputPtr(listener_);
-
-    listener_->start();
   }
 
   void update_runtime_phase(RuntimePhase phase){
-    if (runtime_status_) runtime_status_->setPhase(phase);
+    RuntimeStatus::instance().setPhase(phase);
   }
 
   bool zero_torque_state(){
@@ -69,7 +62,7 @@ public:
   }
 
   bool move_to_default_pose(){
-    update_runtime_phase(RuntimePhase::MovingToDefaultPose);
+    update_runtime_phase(RuntimePhase::MovingToReadyPose);
     return hu_env_->moveToDefaultPos();
   }
 
@@ -93,10 +86,9 @@ public:
   }
   
 private:
+  std::shared_ptr<BaseEnv> hu_env_ = nullptr;
   std::shared_ptr<Listener> listener_ = nullptr;
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
-  std::shared_ptr<BaseEnv> hu_env_ = nullptr;
-  std::shared_ptr<RuntimeStatus> runtime_status_ = nullptr;
 };
 
 std::shared_ptr<BaseRobotConfig> config = nullptr;
@@ -197,11 +189,12 @@ int main(int argc, char** argv) {
       if(!cli::validate_option("device", opts.device, valid_openvino_devices)) return -1;
     }
 #endif
-    if (opts.inference_engine_type == "libtorch") if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
+    if(opts.inference_engine_type == "libtorch") if(!cli::validate_option("device_str", opts.device, {"cpu", "cuda"})) return -1;
+    if(opts.inference_engine_type == "tensorrt") opts.device = "cuda";
     if(!cli::validate_option("precision", opts.precision, {"fp32", "fp16", "int8"})) return -1;
 
     // sim2real: net args required
-    if (opts.mode == "sim2real" && opts.net.empty()) {
+    if(opts.mode == "sim2real" && opts.net.empty()) {
       FRC_ERROR("[Main] Missing <net> argument for mode 'sim2real'.");
       FRC_ERROR("[Main] Usage: " << exec_name << " --mode sim2real --config g1_eman --net <interface>");
       return -1;
@@ -225,8 +218,7 @@ int main(int argc, char** argv) {
     auto registers = config->task_registers;
     DBG_INFO("[Main] Available Tasks: " << tools::formatRegisters(registers));
     
-    controller = std::make_unique<Controller>(opts.net, opts.mode, registers, config, opts.device, 
-                                              opts.headless, opts.inference_engine_type, opts.precision);
+    controller = std::make_unique<Controller>(config);
 
     // Enter the zero torque state, press the start key to continue executing
     if(!controller->zero_torque_state()){

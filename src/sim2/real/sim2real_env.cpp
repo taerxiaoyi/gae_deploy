@@ -1,11 +1,10 @@
 // sim2/real/sim2real_env.cpp
 #include "sim2/real/sim2real_env.h"
 
-Sim2RealEnv::Sim2RealEnv(const std::string& net_interface,
-                         std::shared_ptr<const BaseRobotConfig> cfg,
+Sim2RealEnv::Sim2RealEnv(std::shared_ptr<const BaseRobotConfig> cfg,
                          std::shared_ptr<StateMachine> state_machine)
     : BaseEnv(cfg, state_machine),
-      net_interface_(net_interface)
+      net_interface_(cfg->terminal_config.net)
 {  
   initWorld();
   robot_backend_->waitForLowState();

@@ -1,11 +1,7 @@
 // ===== src/state_machine/StateMachine.cpp =====
 #include "state_machine/StateMachine.h"
 
-StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, 
-                           const std::string& device,
-                           const std::vector<std::pair<std::string, char>>& registers,
-                           const std::string& inference_engine_type,
-                           const std::string& precision)
+StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg)
                            : cfg_(cfg),
                              jointDim_(cfg->num_actions),
                              handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num)
@@ -22,19 +18,17 @@ StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg,
   log_robot_data_copy_     = CustomTypes::zeroData(jointDim_, handsDim_);
 
   // create tasks
-  createTasks(registers, device, inference_engine_type, precision);
+  createTasks();
 
   // data recorder
   startLog();
 }
 
-void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& registers, 
-                               const std::string& device, 
-                               const std::string& inference_engine_type, 
-                               const std::string& precision)
+void StateMachine::createTasks()
 {
+  ProgramOptions terminal_cfg = cfg_->terminal_config;
   // check if task_name is available and create tasks
-  for (const auto& [task_name, key] : registers) {
+  for (const auto& [task_name, key] : cfg_->task_registers) {
     if (!TaskFactory::exists(task_name)) {
       FRC_ERROR("[StateMachine.createTasks] Invalid task name: " << task_name);
       auto available = TaskFactory::getAvailableTaskNames();
@@ -48,7 +42,7 @@ void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& 
       throw std::runtime_error("Invalid task name: " + task_name);
     }
     FRC_INFO("[StateMachine.createTasks] Create task: " << task_name);
-    auto task = TaskFactory::create(task_name, cfg_, device, cfg_->hands_type, inference_engine_type, precision);
+    auto task = TaskFactory::create(task_name, cfg_, terminal_cfg.device, cfg_->hands_type, terminal_cfg.inference_engine_type, terminal_cfg.precision);
     tasks_[task_name] = task;
     task_key_map_[task_name] = key;
     task_name_list_.push_back(task_name);
@@ -254,6 +248,7 @@ void StateMachine::step() {
   {
     std::lock_guard<std::mutex> lock(task_lock_);
     if(tasks_.count(current_task_)){
+      RuntimeStatus::instance().setTaskName(current_task_);
       robot_action_ = tasks_[current_task_]->getAction(robot_data_);
     }
   }
@@ -266,6 +261,7 @@ void StateMachine::stepWarmUp() {
   {
     std::lock_guard<std::mutex> lock(task_lock_);
     if(tasks_.count(current_task_)){
+      RuntimeStatus::instance().setTaskName(current_task_);
       robot_action_ = tasks_[current_task_]->getActionWarmUp(robot_data_);
     }
   }

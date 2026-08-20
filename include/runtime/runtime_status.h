@@ -1,87 +1,104 @@
+// runtime/runtime_status.h
 #pragma once
 
-#include <atomic>
-#include <cstdint>
 #include <mutex>
-#include <vector>
-#include "config/BaseRobotConfig.h"
+#include <memory>
+#include <nlohmann/json.hpp>
+#include "config/BaseRobotConfig.h" 
 
-enum class RuntimePhase : uint8_t {
-  ProgramStarting,
+enum class RuntimePhase {
+  Booting,
+  WaitingMocapBodyData,
+  WaitingMocapHandData,
+  WaitingRobotState,
   SendingZeroTorqueAndWaitingReadyPoseSignal,
   MovingHandsToSafePose,
-  MovingToDefaultPose,
-  WaitingMocapData,
-  WaitingHandsMocapData,
+  MovingToReadyPose,
   WaitingStartSignal,
   PolicyRunning,
-  EmergencyStopped,
+  Stopping,
   Stopped,
+  Fault
 };
 
-struct RuntimeStatusSnapshot {
-  bool robot_connected{false};
-  bool policy_alive{false};
+enum class MocapSource {
+  None,
+  Internal,
+  External
+};
+
+struct MocapConfig {
+  int domain_id;
+  std::string mocap_dds_topic, mocap_type;
+  bool connected = false;
+};
+
+struct RuntimeSnapshot {
+  HandConfig hand_cfg;
+  RobotConfig robot_cfg;
+  GimbalConfig gimbal_cfg;
+
   std::string mode;
   std::string inference_engine;
-  std::string precision;
   std::string device;
-  std::string current_task;
+  std::string precision;
+
+  RuntimePhase phase = RuntimePhase::Booting;
+  std::string current_task = "none";
+  
+  float inference_latency_ms = 0.0f;
+
+  std::string last_command;
+  std::string last_command_source;
+  std::string last_command_result;
   std::string last_error;
-  double control_hz{0.0};
-  double inference_latency_ms{0.0};
-  double inference_stddev_ms{0.0};
-  uint64_t robot_tick{0};
-  uint64_t lowstate_age_ms{0};
-  std::vector<float> joint_position;
-  std::vector<float> joint_velocity;
-  std::vector<float> joint_target;
-  std::vector<float> joint_torque;
-  std::vector<float> root_quat;
-  std::vector<float> root_ang_vel;
-  std::vector<float> root_lin_acc;
-  std::vector<float> mocap_keypoints;
-  uint64_t mocap_sequence{0};
+
+  MocapSource active_mocap_source = MocapSource::None;
+  int64_t robot_ue_last_msg_age_ms = -1;
+  int64_t external_last_msg_age_ms = -1;
+
+  MocapConfig external_mocap;
+  MocapConfig internal_mocap;
+  std::string mocap_msg_version = "v1";
+  std::string bone_version;
 };
 
 class RuntimeStatus {
 public:
-  explicit RuntimeStatus(std::shared_ptr<const BaseRobotConfig> cfg)
-      : cfg_(cfg), telemetry_enabled_(cfg->enable_http_control) {}
+  static RuntimeStatus& instance() {
+    static RuntimeStatus status;
+    return status;
+  }
+
+  RuntimeStatus(const RuntimeStatus&) = delete;
+  RuntimeStatus& operator=(const RuntimeStatus&) = delete;
+
+  void initialize(std::shared_ptr<const BaseRobotConfig> cfg);
+
+  RuntimeSnapshot snapshot() const;
 
   void setPhase(RuntimePhase phase);
-  RuntimePhase getPhase() const;
-  std::string getPhaseName() const;
-  bool isTelemetryEnabled() const { return telemetry_enabled_; }
+  void setTaskName(const std::string& task_name);
+  void setActiveMocapSource(MocapSource source);
+  void setInferenceLatencyMs(float latency_ms);
+  void setMocapBoneVersion(const std::string& bone_version);
+  void setExternalMocapConnected();
+  void setInternalMocapConnected();
+  void setLastCommand(const std::string& command,
+                      const std::string& result,
+                      const std::string& source);
 
-  void setError(const std::string& error);
-  void setRuntimeInfo(const std::string& mode,
-                      const std::string& inference_engine,
-                      const std::string& precision,
-                      const std::string& device);
-  void setCurrentTask(const std::string& task);
-  void setPerformance(double control_hz,
-                      double latency_ms,
-                      double stddev_ms);
-  void updateRobot(bool connected,
-                   bool policy_alive,
-                   uint64_t lowstate_age_ms,
-                   uint64_t tick,
-                   const std::vector<float>& joint_position,
-                   const std::vector<float>& joint_velocity,
-                   const std::vector<float>& root_quat,
-                   const std::vector<float>& root_ang_vel,
-                   const std::vector<float>& root_lin_acc);
-  void updateJointTarget(const std::vector<float>& joint_target,
-                         const std::vector<float>& joint_torque);
-  void updateMocap(const std::vector<float>& keypoints);
-  RuntimeStatusSnapshot getSnapshot() const;
+  void setFault(const std::string& error);
+  std::string toJson() const;
+
+private:
+  RuntimeStatus() = default;
+  static const char* runtimePhaseToString(RuntimePhase phase);
+  static const char* mocapSourceToString(MocapSource source);
 
 private:
   std::shared_ptr<const BaseRobotConfig> cfg_; 
-  const bool telemetry_enabled_;
-  std::atomic<RuntimePhase> phase_{RuntimePhase::ProgramStarting};
   mutable std::mutex mutex_;
-  RuntimeStatusSnapshot snapshot_;
+  RuntimeSnapshot snapshot_;
 };
 

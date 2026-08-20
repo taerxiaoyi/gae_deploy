@@ -7,6 +7,7 @@
 #include "utility/data_buffer.h"
 #include "types/system_defined.h"
 #include "config/BaseRobotConfig.h"
+#include "runtime/runtime_status.h"
 #include "sim2/base_env_attribute.h"
 #include "state_machine/StateMachine.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"

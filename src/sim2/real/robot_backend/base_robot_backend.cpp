@@ -26,6 +26,7 @@ void BaseRobotBackend::initChannel() {
 
 void BaseRobotBackend::waitForLowState() {
   FRC_INFO("[BaseRobotBackend.waitForLowState] predefine:waiting_connect_robot");
+  RuntimeStatus::instance().setPhase(RuntimePhase::WaitingRobotState);
 #ifdef USE_WEBCTRL
   if(cfg_->enable_webctrl){
     std::this_thread::sleep_for(std::chrono::milliseconds(100));

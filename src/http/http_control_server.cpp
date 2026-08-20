@@ -60,8 +60,7 @@ void HttpControlServer::initHttpServer() {
     });
 
   http_server_->Get("/api/v1/control/status",
-    [this, authorized](const httplib::Request& request,
-                       httplib::Response& response) {
+    [this, authorized](const httplib::Request& request, httplib::Response& response) {
       if (!authorized(request)) {
         tools::setJsonResponse(response, 401, R"({"success":false,"message":"unauthorized"})");
         return;
@@ -80,6 +79,25 @@ void HttpControlServer::initHttpServer() {
            << "}}";
       tools::setJsonResponse(response, 200, body.str());
     });
+  
+  http_server_->Get("/api/v1/runtime/status",
+  [this, authorized](const httplib::Request& request,
+                     httplib::Response& response) {
+    if (!authorized(request)) {
+      tools::setJsonResponse(
+          response,
+          401,
+          R"({"success":false,"message":"unauthorized"})");
+      return;
+    }
+
+    std::ostringstream body;
+    body << R"({"success":true,"runtime":)"
+         << RuntimeStatus::instance().toJson()
+         << "}";
+
+    tools::setJsonResponse(response, 200, body.str());
+  });
 
   registerCommand("/api/v1/robot/ready", http_ready_requested_, "ready");
   registerCommand("/api/v1/policy/start", http_start_requested_, "start");
@@ -129,4 +147,5 @@ bool HttpControlServer::isCommandRequested(hardware::Command command) const {
 HttpControlServer::~HttpControlServer() {
   stopHttpServer();
 }
+
 

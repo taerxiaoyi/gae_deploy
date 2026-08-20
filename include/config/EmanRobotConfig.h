@@ -6,7 +6,7 @@
 class EmanRobotConfig : public BaseRobotConfig {
 public:
     explicit EmanRobotConfig(const std::string& yaml_path);
-    HandConfig loadHandConfigFromNode(const YAML::Node& node);
-    RobotConfig loadRobotConfigFromNode(const YAML::Node& node);
-    GimbalConfig loadGimbalConfigFromNode(const YAML::Node& node);
+    HandConfig loadHandConfigFromNode(const YAML::Node& node, const std::string& name);
+    RobotConfig loadRobotConfigFromNode(const YAML::Node& node, const std::string& name);
+    GimbalConfig loadGimbalConfigFromNode(const YAML::Node& node, const std::string& name);
 };

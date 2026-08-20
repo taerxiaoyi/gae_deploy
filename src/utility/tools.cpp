@@ -375,6 +375,9 @@ namespace tools {
         if (!opts.mocap_msg_version.empty()) config->mocap_ue5_msg_version = opts.mocap_msg_version;
         // set language
         setLogLanguage(opts.lang);
+
+        // record terminal opts
+        config->terminal_config = opts;
     }
 
     std::string getExecFileName(char** argv) {

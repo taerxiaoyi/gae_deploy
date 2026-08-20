@@ -7,6 +7,7 @@
 #include "utility/tools.h"
 #include "hardware/command.h"
 #include "config/BaseRobotConfig.h"
+#include "runtime/runtime_status.h"
 
 class HttpControlServer {
 public:

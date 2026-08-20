@@ -10,9 +10,8 @@
 
 class Sim2RealEnv : public BaseEnv {
 public:
-  Sim2RealEnv(const std::string& net_interface,
-            std::shared_ptr<const BaseRobotConfig> cfg,
-            std::shared_ptr<StateMachine> state_machine);   
+  Sim2RealEnv(std::shared_ptr<const BaseRobotConfig> cfg,
+              std::shared_ptr<StateMachine> state_machine);   
 
   void initWorld() override;
   void setUserInputPtr(std::shared_ptr<Listener> listener) override; 

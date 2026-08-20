@@ -12,6 +12,7 @@
 #include "utility/logger.h"
 #include "types/CustomTypes.h"
 #include "config/BaseRobotConfig.h"
+#include "runtime/runtime_status.h"
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapUEMsgV2.h"
 #include "tasks/utils/mocap/MocapUEHandData.h"

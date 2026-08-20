@@ -56,6 +56,7 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
      robot_cfg_(cfg->getRobotConfig(cfg->robot_name)),
      expected_bone_version_(bone_version)
 {
+    RuntimeStatus::instance().setMocapBoneVersion(expected_bone_version_);
     std::string error_msg;
     error_msg = "predefine:failed_create_dds_participant";
     // --- create body pose participant ---
@@ -69,20 +70,20 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
             error_msg = "predefine:failed_create_dds_reader";
             reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgV1Available, error_msg); 
 
-            error_msg = "predefine:failed_create_dds_topic";
+            error_msg     = "predefine:failed_create_dds_topic";
             local_topic_  = createTopic(participant_, &MocapUE_Msg_desc, cfg_->mocap_local_topic, error_msg);
-            error_msg = "predefine:failed_create_dds_reader";
-            local_reader_   = createReader(participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV1Available, error_msg); 
+            error_msg     = "predefine:failed_create_dds_reader";
+            local_reader_ = createReader(participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV1Available, error_msg); 
         } else if (mocapue_msg_version_ == "v2") {
             error_msg = "predefine:failed_create_dds_topic";
             topic_    = createTopic(participant_, &MocapUE_MsgV2_desc, cfg_->mocap_ue5_topic, error_msg);
             error_msg = "predefine:failed_create_dds_reader";
             reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgV2Available, error_msg); 
 
-            error_msg = "predefine:failed_create_dds_topic";
+            error_msg     = "predefine:failed_create_dds_topic";
             local_topic_  = createTopic(participant_, &MocapUE_MsgV2_desc, cfg_->mocap_local_topic, error_msg);
-            error_msg = "predefine:failed_create_dds_reader";
-            local_reader_   = createReader(participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV2Available, error_msg); 
+            error_msg     = "predefine:failed_create_dds_reader";
+            local_reader_ = createReader(participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV2Available, error_msg); 
         } else {
             error_msg = "Unsupported mocap ue msg version: " + mocapue_msg_version_;
             FRC_ERROR("[MocapMsgSubscriber.Const] " << error_msg);
@@ -128,7 +129,10 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
 
 void MocapMsgSubscriber::waitForInit() {
     // Init wait
-    if (enable_body_) FRC_INFO("[MocapMsgSubscriber.waitForInit] predefine:waiting_mocap_publisher");
+    if (enable_body_) {
+        FRC_INFO("[MocapMsgSubscriber.waitForInit] predefine:waiting_mocap_publisher");
+        RuntimeStatus::instance().setPhase(RuntimePhase::WaitingMocapBodyData);
+    }
     const auto& hand_cfg = cfg_->getHandsConfig(cfg_->hands_type);
     if (enable_hand_ && hand_cfg.hands_num > 0) FRC_INFO("[MocapMsgSubscriber.waitForInit] predefine:waiting_mocap_hands_publisher");
 
@@ -167,7 +171,6 @@ void MocapMsgSubscriber::waitForInit() {
             FRC_INFO("[MocapMsgSubscriber.waitForInit] mocap bone version matched: "
                      << received_bone_version);
         }
-
     }
     
     // === Only wait for hands dim > 0
@@ -201,11 +204,13 @@ void MocapMsgSubscriber::onMsgV1Available(dds_entity_t reader, void* arg)
             self->last_msg_ = sample;
         }
         self->has_msg_.store(true, std::memory_order_release);
+        RuntimeStatus::instance().setExternalMocapConnected();
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
             self->first_msg_received_ = true;
             self->enable_local_ctrl_ = false;
+            RuntimeStatus::instance().setActiveMocapSource(MocapSource::External);
             self->init_cv_.notify_all();
             FRC_HIGHLIGHT("[MocapMsgSubscriber.onMsgV1Available] predefine:first_mocap_data_received");
         }
@@ -227,11 +232,13 @@ void MocapMsgSubscriber::onMsgV2Available(dds_entity_t reader, void* arg)
             self->last_msg_v2_ = sample;
         }
         self->has_msg_v2_.store(true, std::memory_order_release);
+        RuntimeStatus::instance().setExternalMocapConnected();
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
             self->first_msg_received_ = true;
             self->enable_local_ctrl_ = false;
+            RuntimeStatus::instance().setActiveMocapSource(MocapSource::External);
             self->init_cv_.notify_all();
             FRC_HIGHLIGHT("[MocapMsgSubscriber.onMsgV2Available] predefine:first_mocap_data_received");
         }
@@ -253,11 +260,13 @@ void MocapMsgSubscriber::onLocalMsgV1Available(dds_entity_t reader, void* arg)
             self->last_local_msg_ = sample;
         }
         self->has_local_msg_.store(true, std::memory_order_release);
+        RuntimeStatus::instance().setInternalMocapConnected();
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
             self->first_msg_received_ = true;
             self->enable_local_ctrl_ = true;
+            RuntimeStatus::instance().setActiveMocapSource(MocapSource::Internal);
             self->init_cv_.notify_all();
             FRC_HIGHLIGHT("[MocapMsgSubscriber.onLocalMsgV1Available] predefine:first_local_mocap_data_received");
         }
@@ -279,11 +288,13 @@ void MocapMsgSubscriber::onLocalMsgV2Available(dds_entity_t reader, void* arg)
             self->last_local_msg_v2_ = sample;
         }
         self->has_local_msg_v2_.store(true, std::memory_order_release);
+        RuntimeStatus::instance().setInternalMocapConnected();
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
             self->first_msg_received_ = true;
             self->enable_local_ctrl_ = true;
+            RuntimeStatus::instance().setActiveMocapSource(MocapSource::Internal);
             self->init_cv_.notify_all();
             FRC_HIGHLIGHT("[MocapMsgSubscriber.onLocalMsgV2Available] predefine:first_local_mocap_data_received");
         }
@@ -558,6 +569,7 @@ void MocapMsgSubscriber::changeSubscriberMsgSource() {
     if (enable_local_ctrl_) {
         if (ready()){
             enable_local_ctrl_ = false;
+            RuntimeStatus::instance().setActiveMocapSource(MocapSource::External);
             FRC_HIGHLIGHT("[MocapMsgSubscriber.changeSubscriberMsgSource] UE5 mocap data to ctrl");
         } else {
             FRC_ERROR("[MocapMsgSubscriber.changeSubscriberMsgSource] No UE5 mocap data to switch");
@@ -565,6 +577,7 @@ void MocapMsgSubscriber::changeSubscriberMsgSource() {
     } else if (!enable_local_ctrl_){
         if (localReady()){
             enable_local_ctrl_ = true;
+            RuntimeStatus::instance().setActiveMocapSource(MocapSource::Internal);
             FRC_HIGHLIGHT("[MocapMsgSubscriber.changeSubscriberMsgSource] Local mocap data to ctrl");
         } else {
             FRC_ERROR("[MocapMsgSubscriber.changeSubscriberMsgSource] No local mocap data to switch");

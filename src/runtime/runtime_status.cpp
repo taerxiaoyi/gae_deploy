@@ -1,107 +1,208 @@
+// runtime/runtime_status.cpp
 #include "runtime/runtime_status.h"
 
-void RuntimeStatus::setPhase(RuntimePhase phase) {
-  phase_.store(phase);
-}
-
-RuntimePhase RuntimeStatus::getPhase() const {
-  return phase_.load();
-}
-
-std::string RuntimeStatus::getPhaseName() const {
-  switch (getPhase()) {
-    case RuntimePhase::ProgramStarting: return "Program starting";
-    case RuntimePhase::SendingZeroTorqueAndWaitingReadyPoseSignal: return "Sending zero torque and waiting for ready pose signal";
-    case RuntimePhase::MovingHandsToSafePose: return "Moving hands to safe pose";
-    case RuntimePhase::MovingToDefaultPose: return "moving robot to default pose";
-    case RuntimePhase::WaitingMocapData: return "Waiting for mocap data";
-    case RuntimePhase::WaitingHandsMocapData: return "Waiting for hands data";
-    case RuntimePhase::WaitingStartSignal: return "Waitng for start button";
-    case RuntimePhase::PolicyRunning: return "Policy running";
-    case RuntimePhase::EmergencyStopped: return "Emergency stop";
-    case RuntimePhase::Stopped: return "Stopped";
-  }
-  return "unknown";
-}
-
-void RuntimeStatus::setError(const std::string& error) {
-  if (!telemetry_enabled_) return;
-  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return;
-  snapshot_.last_error = error;
-}
-
-void RuntimeStatus::setRuntimeInfo(const std::string& mode,
-                                   const std::string& inference_engine,
-                                   const std::string& precision,
-                                   const std::string& device) {
-  if (!telemetry_enabled_) return;
+void RuntimeStatus::initialize(std::shared_ptr<const BaseRobotConfig> cfg) {
   std::lock_guard<std::mutex> lock(mutex_);
-  snapshot_.mode = mode;
-  snapshot_.inference_engine = inference_engine;
-  snapshot_.precision = precision;
-  snapshot_.device = device;
+
+  cfg_ = cfg;
+  snapshot_ = RuntimeSnapshot{};
+  snapshot_.robot_cfg  = cfg->getRobotConfig(cfg->robot_name);
+  snapshot_.hand_cfg   = cfg->getHandsConfig(cfg->hands_type);
+  snapshot_.gimbal_cfg = cfg->getHeadGimbalConfig(cfg->head_gimbal_type);
+
+  const auto& terminal_cfg = cfg->terminal_config;
+  snapshot_.mode = terminal_cfg.mode;
+  snapshot_.inference_engine = terminal_cfg.inference_engine_type;
+  snapshot_.precision = terminal_cfg.precision;
+  snapshot_.device = terminal_cfg.device;
+  snapshot_.phase = RuntimePhase::Booting;
+
+  // mocap config
+  snapshot_.mocap_msg_version = cfg->mocap_ue5_msg_version;
+  snapshot_.external_mocap.domain_id = cfg->mocap_domain_id;
+  snapshot_.external_mocap.mocap_dds_topic = cfg->mocap_ue5_topic;
+  snapshot_.internal_mocap.domain_id = cfg->mocap_domain_id;
+  snapshot_.internal_mocap.mocap_dds_topic = cfg->mocap_local_topic;
 }
 
-void RuntimeStatus::setCurrentTask(const std::string& task) {
-  if (!telemetry_enabled_) return;
-  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return;
-  snapshot_.current_task = task;
-}
-
-void RuntimeStatus::setPerformance(double control_hz, double latency_ms, double stddev_ms) {
-  if (!telemetry_enabled_) return;
-  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return;
-  snapshot_.control_hz = control_hz;
-  snapshot_.inference_latency_ms = latency_ms;
-  snapshot_.inference_stddev_ms = stddev_ms;
-}
-
-void RuntimeStatus::updateRobot(
-    bool connected,
-    bool policy_alive,
-    uint64_t lowstate_age_ms,
-    uint64_t tick,
-    const std::vector<float>& joint_position,
-    const std::vector<float>& joint_velocity,
-    const std::vector<float>& root_quat,
-    const std::vector<float>& root_ang_vel,
-    const std::vector<float>& root_lin_acc) {
-  if (!telemetry_enabled_) return;
-  // Dashboard telemetry must never block the control loop.
-  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return;
-  snapshot_.robot_connected = connected;
-  snapshot_.policy_alive    = policy_alive;
-  snapshot_.lowstate_age_ms = lowstate_age_ms;
-  snapshot_.robot_tick      = tick;
-  snapshot_.joint_position  = joint_position;
-  snapshot_.joint_velocity  = joint_velocity;
-  snapshot_.root_quat       = root_quat;
-  snapshot_.root_ang_vel    = root_ang_vel;
-  snapshot_.root_lin_acc    = root_lin_acc;
-}
-
-void RuntimeStatus::updateJointTarget(const std::vector<float>& joint_target, const std::vector<float>& joint_torque) {
-  if (!telemetry_enabled_) return;
-  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return;
-  snapshot_.joint_target = joint_target;
-  snapshot_.joint_torque = joint_torque;
-}
-
-void RuntimeStatus::updateMocap(const std::vector<float>& keypoints) {
-  if (!telemetry_enabled_) return;
-  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return;
-  snapshot_.mocap_keypoints = keypoints;
-  ++snapshot_.mocap_sequence;
-}
-
-RuntimeStatusSnapshot RuntimeStatus::getSnapshot() const {
+RuntimeSnapshot RuntimeStatus::snapshot() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return snapshot_;
 }
 
+void RuntimeStatus::setPhase(RuntimePhase phase) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.phase = phase;
+}
+
+void RuntimeStatus::setTaskName(const std::string& task_name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.current_task = task_name;
+}
+
+void RuntimeStatus::setActiveMocapSource(MocapSource source) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.active_mocap_source = source;
+}
+
+void RuntimeStatus::setInferenceLatencyMs(float latency_ms) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.inference_latency_ms = latency_ms;
+}
+
+void RuntimeStatus::setLastCommand(const std::string& command,
+                                   const std::string& result,
+                                   const std::string& source) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.last_command = command;
+  snapshot_.last_command_result = result;
+  snapshot_.last_command_source = source;
+}
+
+void RuntimeStatus::setMocapBoneVersion(const std::string& bone_version) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.bone_version = bone_version;
+}
+
+void RuntimeStatus::setExternalMocapConnected() {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.external_mocap.connected = true; 
+}
+
+void RuntimeStatus::setInternalMocapConnected() {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.internal_mocap.connected = true; 
+}
+
+void RuntimeStatus::setFault(const std::string& error) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.phase = RuntimePhase::Fault;
+  snapshot_.last_error = error;
+}
+
+const char* RuntimeStatus::runtimePhaseToString(RuntimePhase phase) {
+  switch (phase) {
+    case RuntimePhase::Booting:
+      return "booting";
+
+    case RuntimePhase::WaitingMocapBodyData:
+      return "Waiting for mocap body data";
+    
+    case RuntimePhase::WaitingMocapHandData:
+      return "Waiting for mocap hands data";
+
+    case RuntimePhase::WaitingRobotState:
+      return "Waiting for robot lowstate data";
+
+    case RuntimePhase::SendingZeroTorqueAndWaitingReadyPoseSignal:
+      return "waiting_ready_pose_signal";
+
+    case RuntimePhase::MovingHandsToSafePose:
+      return "moving_hands_to_safe_pose";
+
+    case RuntimePhase::MovingToReadyPose:
+      return "moving_to_default_pose";
+
+    case RuntimePhase::WaitingStartSignal:
+      return "waiting_start_signal";
+
+    case RuntimePhase::PolicyRunning:
+      return "policy_running";
+
+    case RuntimePhase::Stopping:
+      return "stopping";
+
+    case RuntimePhase::Stopped:
+      return "stopped";
+
+    case RuntimePhase::Fault:
+      return "fault";
+  }
+
+  return "unknown";
+}
+
+const char* RuntimeStatus::mocapSourceToString(MocapSource source) {
+  switch (source) {
+    case MocapSource::None:
+      return "none";
+
+    case MocapSource::Internal:
+      return "internal";
+
+    case MocapSource::External:
+      return "external";
+  }
+
+  return "unknown";
+}
+
+std::string RuntimeStatus::toJson() const {
+  const RuntimeSnapshot status = snapshot();
+
+  // Basic hardware info
+  nlohmann::json hardware_info = {
+    {"robot", {
+      {"enable", true},
+      {"robot_id", status.robot_cfg.id},
+      {"robot_type", status.robot_cfg.robot_type}
+    }},
+
+    {"hands", {
+      {"enable", status.hand_cfg.hands_num > 0},
+      {"hands_id", status.hand_cfg.hand_id},
+      {"hands_type", status.hand_cfg.hands_type},
+      {"hands_num", status.hand_cfg.hands_num},
+      {"left_hand_num_dof", status.hand_cfg.left_hand_num_dof},
+      {"right_hand_num_dof", status.hand_cfg.right_hand_num_dof}
+    }},
+
+    {"head_gimbal", {
+      {"enable", cfg_->enable_head_gimbal_control},
+      {"gimbal_id", status.gimbal_cfg.id},
+      {"gimbal_type", status.gimbal_cfg.gimbal_type}
+    }}
+  };
+
+  // Current runtime info
+  nlohmann::json runtime_info = {
+    {"mode", status.mode},
+    {"phase", runtimePhaseToString(status.phase)},
+    {"engine", status.inference_engine},
+    {"device", status.device},
+    {"precision", status.precision},
+    {"avg_latency_ms", status.inference_latency_ms},
+    {"current_task", status.current_task},
+    {"normalize_hands_input", cfg_->normalize_hands_input},
+    {"hands_order_reversed", cfg_->hands_order_reversed},
+
+    {"active_mocap_source", mocapSourceToString(status.active_mocap_source)},
+  };
+
+  // mocap info
+  nlohmann::json mocap_info = {
+    {"mocap_msg_version", status.mocap_msg_version},
+    {"bone_version", status.bone_version},
+
+    {"external_mocap", {
+      {"connected", status.external_mocap.connected},
+      {"mocap_dds_topic", status.external_mocap.mocap_dds_topic},
+      {"mocap_domain_id", status.external_mocap.domain_id}
+    }},
+
+    {"internal_mocap", {
+      {"connected", status.internal_mocap.connected},
+      {"mocap_dds_topic", status.internal_mocap.mocap_dds_topic},
+      {"mocap_domain_id", status.internal_mocap.domain_id}
+    }},
+  };
+
+  // combine
+  nlohmann::json result = {
+    {"hardware_info", hardware_info},
+    {"runtime_info", runtime_info},
+    {"mocap_info", mocap_info}
+  };
+
+  return result.dump();
+}
