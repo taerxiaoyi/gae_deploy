@@ -21,6 +21,7 @@ include(DetectOpenVINO)
 include(DetectGLFW)
 include(DetectTensorRT)
 include(DetectUnitreeSDK)
+include(DetectGRPC)
 
 ##################### Export version macros #####################
 add_compile_definitions(
@@ -108,6 +109,7 @@ set(COMMON_LIBS
     robot_shared_unitree_sdk2
     robot_shared_custom_cyclonedds_sdk
     robot_shared_westlake_cyclonedds_sdk
+    robot_status_grpc
 )
 
 ##################### Add additional libs according to rules #####################
@@ -209,6 +211,8 @@ add_policy_exec(subscriber_MocapUEHandMsg exec/test/)
 add_policy_exec(subscriber_RobotUEData exec/test/)
 add_policy_exec(publisher_localMocapMsg exec/local_mocap/)
 add_policy_exec(subscriber_drawMocapMsg exec/local_mocap/)
+add_policy_exec(grpc_client exec/test/)
+add_policy_exec(grpc_server exec/test/)
 
 if (USE_HANDTEST)
     add_policy_exec(hands_manipulation exec/hand/)

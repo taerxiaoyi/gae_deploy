@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package WLRobot;
+
+service RobotModelService {
+  rpc GetGAEStatus(Header) returns(GAERobotStatus);
+}
+
+/*
+时间戳
+{
+	"sec": 1672531200,
+	"nanosec": 500000000
+}
+含义：
+sec = 1672531200 表示时间的秒部分。
+以 UNIX 时间戳（1970-01-01 00:00:00 UTC）为起点，该值对应于 2023-01-01 00:00:00 UTC。
+nanosec = 500000000 表示秒的小数部分为 500 毫秒（0.5 秒）。
+组合起来，这个时间戳表示 2023-01-01 00:00:00.5 UTC。
+*/
+message Timestamp {
+	sfixed32 sec = 1;
+	sfixed32 nanosec = 2;
+}
+
+//请求头
+message Header {
+	Timestamp 		stamp = 1;                                        	// 当前时间戳
+	string 			identification = 2;                                 // 最开始消息来源标识符 robot写robotSN Cloud写自身IP  APP写账号手机号
+	string  		localip = 3;										// 自身IP（在公网时无效）
+	int32 			type = 4;                                           // 最开始消息来源类型   0 - web_server  1 - robot
+	string 			macaddress = 5;                                     // 消息来源的MAC地址
+	repeated string targets = 6;                                       	// 最终目标标识符
+}
+
+message Result {
+	bool result = 1;        //请求结果 成功--true 失败--failed
+	string msg = 2;         //描述信息 成功--success 失败--错误信息
+}
+
+message HeaderResult {
+    Header header = 1;
+	Result result = 2;        //请求结果
+}
+
+message RobotModel{
+	int32       id = 1 ;			// 模型ID
+	string      name = 2 ;			// 模型名字
+	string      version = 3;		// 版本
+	string		description = 4;	// 描述说明
+	string		bone_version = 5;	// 骨架版本
+}
+
+message GAERobotStatus {
+	Header			header = 1;
+	RobotModel		model_info = 2;
+	State		    state = 3;
+	int32		    hand_type = 4;
+
+	enum State {
+		DAMP = 0;
+		IDLE = 1;
+		WAIT_MOCAP = 2;
+		WAIT_HAND = 3;
+		RECEIVE_MOCAP = 4;
+		RECEIVE_HAND = 5;
+		DEBUG = 6;
+		MODEL_READY = 7;
+		ZERO_TORQUE = 8;
+		READY_POSE = 9;
+		MODEL_RUN = 10;
+		ESTOP = 11;
+		STOP = 12;
+		CROUNCH = 13;
+		MODEL_ERROR = 14;
+	}
+}
