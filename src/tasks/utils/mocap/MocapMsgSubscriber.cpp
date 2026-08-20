@@ -205,6 +205,7 @@ void MocapMsgSubscriber::onMsgV1Available(dds_entity_t reader, void* arg)
         }
         self->has_msg_.store(true, std::memory_order_release);
         RuntimeStatus::instance().setExternalMocapConnected();
+        RuntimeStatus::instance().setExternalMocapFrame(sample);
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
@@ -233,6 +234,7 @@ void MocapMsgSubscriber::onMsgV2Available(dds_entity_t reader, void* arg)
         }
         self->has_msg_v2_.store(true, std::memory_order_release);
         RuntimeStatus::instance().setExternalMocapConnected();
+        RuntimeStatus::instance().setExternalMocapFrame(sample);
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
@@ -261,6 +263,7 @@ void MocapMsgSubscriber::onLocalMsgV1Available(dds_entity_t reader, void* arg)
         }
         self->has_local_msg_.store(true, std::memory_order_release);
         RuntimeStatus::instance().setInternalMocapConnected();
+        RuntimeStatus::instance().setInternalMocapFrame(sample);
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
@@ -289,6 +292,7 @@ void MocapMsgSubscriber::onLocalMsgV2Available(dds_entity_t reader, void* arg)
         }
         self->has_local_msg_v2_.store(true, std::memory_order_release);
         RuntimeStatus::instance().setInternalMocapConnected();
+        RuntimeStatus::instance().setInternalMocapFrame(sample);
 
         if (!self->first_msg_received_) {
             std::lock_guard<std::mutex> lk(self->init_mutex_);
@@ -599,8 +603,6 @@ MocapMsgSubscriber::~MocapMsgSubscriber() {
 
     if (participant_ > 0) dds_delete(participant_);
 }
-
-
 
 
 

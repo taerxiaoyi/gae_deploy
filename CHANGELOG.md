@@ -5,6 +5,7 @@
 ### Added
 - Add runtime status function to record runtime info
 - Send runtime info via HTTP
+- Send internal and external mocap data to dashboard 
 - Add liner acceleration data in simulate robot mujoco
 - Simulate sending robot state when using o1 simulation
 

@@ -1,6 +1,14 @@
 // runtime/runtime_status.cpp
 #include "runtime/runtime_status.h"
 
+namespace {
+
+constexpr std::size_t kMocapV1PointCount = 15;
+constexpr std::size_t kMocapV2PointCount = 23;
+constexpr int64_t kMocapLiveTimeoutMs = 1000;
+
+}
+
 void RuntimeStatus::initialize(std::shared_ptr<const BaseRobotConfig> cfg) {
   std::lock_guard<std::mutex> lock(mutex_);
 
@@ -23,6 +31,15 @@ void RuntimeStatus::initialize(std::shared_ptr<const BaseRobotConfig> cfg) {
   snapshot_.external_mocap.mocap_dds_topic = cfg->mocap_ue5_topic;
   snapshot_.internal_mocap.domain_id = cfg->mocap_domain_id;
   snapshot_.internal_mocap.mocap_dds_topic = cfg->mocap_local_topic;
+
+  {
+    std::lock_guard<std::mutex> external_lock(external_mocap_mutex_);
+    external_mocap_frame_ = MocapFrameSnapshot{};
+  }
+  {
+    std::lock_guard<std::mutex> internal_lock(internal_mocap_mutex_);
+    internal_mocap_frame_ = MocapFrameSnapshot{};
+  }
 }
 
 RuntimeSnapshot RuntimeStatus::snapshot() const {
@@ -74,6 +91,74 @@ void RuntimeStatus::setInternalMocapConnected() {
   snapshot_.internal_mocap.connected = true; 
 }
 
+MocapFrameSnapshot RuntimeStatus::makeMocapFrame(const MocapUE_Msg& msg) {
+  MocapFrameSnapshot frame;
+  frame.available = true;
+  frame.fps = msg.fps;
+  frame.timestamp = msg.timestamp;
+  frame.point_count = kMocapV1PointCount;
+  frame.msg_version = "v1";
+  frame.bone_version = "Cyborg15v1";
+  frame.received_at = std::chrono::steady_clock::now();
+
+  std::copy_n(msg.xyz, frame.point_count * 3, frame.xyz.begin());
+  std::copy_n(msg.wxyz, frame.point_count * 4, frame.wxyz.begin());
+  return frame;
+}
+
+MocapFrameSnapshot RuntimeStatus::makeMocapFrame(const MocapUE_MsgV2& msg) {
+  MocapFrameSnapshot frame;
+  frame.msg_version = "v2";
+  frame.bone_version.assign(
+      msg.bone_version,
+      strnlen(msg.bone_version, sizeof(msg.bone_version)));
+
+  if (frame.bone_version == "Cyborg15v1") {
+    frame.point_count = kMocapV1PointCount;
+  } else if (frame.bone_version == "Cyborg23v1") {
+    frame.point_count = kMocapV2PointCount;
+  } else {
+    return frame;
+  }
+
+  frame.available = true;
+  frame.fps = msg.fps;
+  frame.timestamp = msg.timestamp;
+  frame.received_at = std::chrono::steady_clock::now();
+
+  std::copy_n(msg.xyz, frame.point_count * 3, frame.xyz.begin());
+  std::copy_n(msg.wxyz, frame.point_count * 4, frame.wxyz.begin());
+  return frame;
+}
+
+void RuntimeStatus::setExternalMocapFrame(const MocapUE_Msg& msg) {
+  const MocapFrameSnapshot frame = makeMocapFrame(msg);
+  std::lock_guard<std::mutex> lock(external_mocap_mutex_);
+  external_mocap_frame_ = frame;
+}
+
+void RuntimeStatus::setExternalMocapFrame(const MocapUE_MsgV2& msg) {
+  const MocapFrameSnapshot frame = makeMocapFrame(msg);
+  if (!frame.available) return;
+
+  std::lock_guard<std::mutex> lock(external_mocap_mutex_);
+  external_mocap_frame_ = frame;
+}
+
+void RuntimeStatus::setInternalMocapFrame(const MocapUE_Msg& msg) {
+  const MocapFrameSnapshot frame = makeMocapFrame(msg);
+  std::lock_guard<std::mutex> lock(internal_mocap_mutex_);
+  internal_mocap_frame_ = frame;
+}
+
+void RuntimeStatus::setInternalMocapFrame(const MocapUE_MsgV2& msg) {
+  const MocapFrameSnapshot frame = makeMocapFrame(msg);
+  if (!frame.available) return;
+
+  std::lock_guard<std::mutex> lock(internal_mocap_mutex_);
+  internal_mocap_frame_ = frame;
+}
+
 void RuntimeStatus::setFault(const std::string& error) {
   std::lock_guard<std::mutex> lock(mutex_);
   snapshot_.phase = RuntimePhase::Fault;
@@ -95,28 +180,28 @@ const char* RuntimeStatus::runtimePhaseToString(RuntimePhase phase) {
       return "Waiting for robot lowstate data";
 
     case RuntimePhase::SendingZeroTorqueAndWaitingReadyPoseSignal:
-      return "waiting_ready_pose_signal";
+      return "Waiting for ready pose signal";
 
     case RuntimePhase::MovingHandsToSafePose:
-      return "moving_hands_to_safe_pose";
+      return "Moving hands to safe pose";
 
     case RuntimePhase::MovingToReadyPose:
-      return "moving_to_default_pose";
+      return "Moving robot to ready pose";
 
     case RuntimePhase::WaitingStartSignal:
-      return "waiting_start_signal";
+      return "Waiting for start signal";
 
     case RuntimePhase::PolicyRunning:
-      return "policy_running";
+      return "Policy is running";
 
     case RuntimePhase::Stopping:
-      return "stopping";
+      return "Stopping";
 
     case RuntimePhase::Stopped:
-      return "stopped";
+      return "Stopped";
 
     case RuntimePhase::Fault:
-      return "fault";
+      return "Fault";
   }
 
   return "unknown";
@@ -206,3 +291,66 @@ std::string RuntimeStatus::toJson() const {
 
   return result.dump();
 }
+
+nlohmann::json RuntimeStatus::mocapFrameToJson(
+    const MocapFrameSnapshot& frame) {
+  if (!frame.available) {
+    return {
+      {"available", false},
+      {"live", false},
+      {"age_ms", -1},
+      {"points", nlohmann::json::array()}
+    };
+  }
+
+  const int64_t age_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now() - frame.received_at).count();
+
+  nlohmann::json points = nlohmann::json::array();
+  for (std::size_t index = 0; index < frame.point_count; ++index) {
+    const std::size_t xyz_index = index * 3;
+    const std::size_t wxyz_index = index * 4;
+    points.push_back({
+      frame.xyz[xyz_index],
+      frame.xyz[xyz_index + 1],
+      frame.xyz[xyz_index + 2],
+      frame.wxyz[wxyz_index],
+      frame.wxyz[wxyz_index + 1],
+      frame.wxyz[wxyz_index + 2],
+      frame.wxyz[wxyz_index + 3]
+    });
+  }
+
+  return {
+    {"available", true},
+    {"live", age_ms <= kMocapLiveTimeoutMs},
+    {"age_ms", age_ms},
+    {"msg_version", frame.msg_version},
+    {"bone_version", frame.bone_version},
+    {"fps", frame.fps},
+    {"timestamp", frame.timestamp},
+    {"point_count", frame.point_count},
+    {"points", points}
+  };
+}
+
+std::string RuntimeStatus::mocapFramesToJson() const {
+  MocapFrameSnapshot external;
+  MocapFrameSnapshot internal;
+
+  {
+    std::lock_guard<std::mutex> lock(external_mocap_mutex_);
+    external = external_mocap_frame_;
+  }
+  {
+    std::lock_guard<std::mutex> lock(internal_mocap_mutex_);
+    internal = internal_mocap_frame_;
+  }
+
+  nlohmann::json result = {
+    {"external", mocapFrameToJson(external)},
+    {"internal", mocapFrameToJson(internal)}
+  };
+  return result.dump();
+}
+
