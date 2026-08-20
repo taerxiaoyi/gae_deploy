@@ -63,13 +63,17 @@ public:
                 mj_data_->qvel[4],
                 mj_data_->qvel[5]
             );
-
+        robot_backend_raw_state_.root_lin_acc =
+            Eigen::Vector3f(
+                mj_data_->qacc[3],
+                mj_data_->qacc[4],
+                mj_data_->qacc[5]
+            );
         robot_backend_raw_state_.joint_pos =
             Eigen::Map<const Eigen::VectorXd>(
                 mj_data_->qpos + 7,
                 jointDim_
             ).cast<float>();
-
         robot_backend_raw_state_.joint_vel =
             Eigen::Map<const Eigen::VectorXd>(
                 mj_data_->qvel + 6,

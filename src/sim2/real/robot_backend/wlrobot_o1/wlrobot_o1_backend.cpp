@@ -212,6 +212,10 @@ void WlrobotO1Backend::initSimulateChannel() {
       this->LowCmdHgHandler(message);
     }, 1
   );
+
+  // create robotstate publisher
+  robot_state_publisher_ = std::make_unique<ChannelPublisher<Robotstate_>>(robot_cfg_.robot_state_topic);
+  robot_state_publisher_->InitChannel();
 }
 
 void WlrobotO1Backend::LowCmdHgHandler(const void *message) {
@@ -246,6 +250,10 @@ void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
   dds_low_state.imu_state().quaternion()[2] = raw_state.root_quat[2];
   dds_low_state.imu_state().quaternion()[3] = raw_state.root_quat[3];
 
+  dds_low_state.imu_state().accelerometer()[0] = raw_state.root_lin_acc[0];
+  dds_low_state.imu_state().accelerometer()[1] = raw_state.root_lin_acc[1];
+  dds_low_state.imu_state().accelerometer()[2] = raw_state.root_lin_acc[2];
+
   for (int i = 0; i < jointDim_; ++i) {
     dds_low_state.motor_state()[i].q()  = raw_state.joint_pos[i];
     dds_low_state.motor_state()[i].dq() = raw_state.joint_vel[i];
@@ -253,6 +261,14 @@ void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
 
   // dds_low_state.crc() = unitree_tools::Crc32Core((uint32_t *)&dds_low_state,(sizeof(dds_low_state) >> 2) - 1);
   lowstate_publisher_->Write(dds_low_state);
+  // o1 simulate send robot state
+  publishRobotstate();
+}
+
+void WlrobotO1Backend::publishRobotstate() {
+  Robotstate_ dds_robot_state{};
+  dds_robot_state.mode() = static_cast<uint8_t>(target_robot_state_);
+  robot_state_publisher_->Write(dds_robot_state);
 }
 
 bool WlrobotO1Backend::isGAEMode() {

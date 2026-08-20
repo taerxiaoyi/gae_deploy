@@ -23,7 +23,8 @@ public:
     void initSimulateChannel() override;
     void LowCmdHgHandler(const void *message);
     void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) override;
-    
+    void publishRobotstate();
+
     // for gae model switch
     bool isGAEMode() override;
     
@@ -36,7 +37,8 @@ private:
     std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;         // subscriber
     
     std::unique_ptr<ChannelPublisher<RobotstateSwitch_>> robot_state_switch_publisher_;    // Robot state switch publisher
-    std::unique_ptr<ChannelSubscriber<Robotstate_>> robot_state_subscriber_;                // Robot state subscriber
+    std::unique_ptr<ChannelPublisher<Robotstate_>> robot_state_publisher_;               // Robot state subscriber
+    std::unique_ptr<ChannelSubscriber<Robotstate_>> robot_state_subscriber_;               // Robot state subscriber
     RobotState target_robot_state_ = RobotState::DEBUG_MODE;
 
 

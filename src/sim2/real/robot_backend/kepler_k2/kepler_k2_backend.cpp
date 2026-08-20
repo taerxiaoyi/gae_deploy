@@ -179,6 +179,10 @@ void KeplerK2Backend::publishLowstate(const CustomTypes::RobotBackendRawState& r
   dds_low_state.imu_state().quaternion()[2] = raw_state.root_quat[2];
   dds_low_state.imu_state().quaternion()[3] = raw_state.root_quat[3];
 
+  dds_low_state.imu_state().accelerometer()[0] = raw_state.root_lin_acc[0];
+  dds_low_state.imu_state().accelerometer()[1] = raw_state.root_lin_acc[1];
+  dds_low_state.imu_state().accelerometer()[2] = raw_state.root_lin_acc[2];
+
   for (int i = 0; i < jointDim_; ++i) {
     dds_low_state.motor_state()[i].q()  = raw_state.joint_pos[i];
     dds_low_state.motor_state()[i].dq() = raw_state.joint_vel[i];

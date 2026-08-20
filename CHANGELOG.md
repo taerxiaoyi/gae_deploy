@@ -5,9 +5,14 @@
 ### Added
 - Add runtime status function to record runtime info
 - Send runtime info via HTTP
+- Add liner acceleration data in simulate robot mujoco
+- Simulate sending robot state when using o1 simulation
 
 ### Changed
 - Simplify g1 exec code
+
+### Fixed
+- O1 Simulation need robot state
 
 ## [1.2.0.5] - 2026-08-11
 
