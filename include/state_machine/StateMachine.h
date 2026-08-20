@@ -13,9 +13,13 @@
 #include "utility/timer.h"
 #include "utility/data_buffer.h"
 #include "utility/csv_recorder.hpp"
+#include "client/msg/KPKDMsg.h"
 #ifdef USE_WEBCTRL
 #include "client/msg/WebCmdsMsg.h"
 #endif
+#include "custom/robot/channel/channel_publisher.hpp"
+#include "custom/robot/channel/channel_subscriber.hpp"
+namespace custom = alan::robot::channel;
 
 class StateMachine {
 public:
@@ -46,6 +50,9 @@ public:
     void startLog();
     void writeLogLine();
     void copyLogData();
+
+    void pubKPKD(); 
+    void subKPKDHandler(const WR_GAE_KPKD_Msg& msg); 
     
 protected:
     void getRawObs();
@@ -78,6 +85,10 @@ protected:
     std::condition_variable log_cv_;
     uint64_t log_seq_{0};
     std::atomic<bool> log_running_{false};
+
+    WR_GAE_KPKD_Msg kpkd_msg_{0};
+    std::unique_ptr<custom::ChannelSubscriber<WR_GAE_KPKD_Msg>> kpkd_sub;
+    std::unique_ptr<custom::ChannelPublisher<WR_GAE_KPKD_Msg>> kpkd_pub; 
 };
 
 

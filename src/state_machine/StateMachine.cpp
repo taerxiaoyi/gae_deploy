@@ -26,6 +26,27 @@ StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg,
 
   // data recorder
   startLog();
+
+  custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
+  kpkd_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_KPKD_Msg>>("WR/KPKD", &WR_GAE_KPKD_Msg_desc );
+  kpkd_pub->InitChannel();
+
+  kpkd_sub = std::make_unique<custom::ChannelSubscriber<WR_GAE_KPKD_Msg>>("WR/KPKD", &WR_GAE_KPKD_Msg_desc,
+      [this](const WR_GAE_KPKD_Msg& msg) { this->subKPKDHandler(msg); }
+  );
+  kpkd_sub->InitChannel(); 
+}
+
+void StateMachine::subKPKDHandler(const WR_GAE_KPKD_Msg& msg) {
+    if (msg.enable) {
+        FRC_INFO("[StateMachine.subKPKDHandler] Received KPKD message with enable: " << msg.enable << ", joint_num: " << msg.joint_num);
+        kpkd_msg_ = msg; 
+    } else {    
+        FRC_INFO("[StateMachine.subKPKDHandler] Received KPKD message with enable: " << msg.enable << ", ignoring.");
+    }
+}
+
+void StateMachine::pubKPKD() {
 }
 
 void StateMachine::createTasks(const std::vector<std::pair<std::string, char>>& registers, 
@@ -332,6 +353,11 @@ void StateMachine::packJointAction(){
   full_kd << robot_action_.kD, robot_action_.handskD;
   Eigen::VectorXf resolved_full_kd = tools::resolveCompatibilityConcat(full_kd, hand_cfg.joint_concat_index);
   memcpy(cmd.data.kd, resolved_full_kd.data(), actuatorDim_ * sizeof(float));
+
+  if (kpkd_msg_.enable) {
+    memcpy(cmd.data.kp, kpkd_msg_.kp, actuatorDim_ * sizeof(float));
+    memcpy(cmd.data.kd, kpkd_msg_.kd, actuatorDim_ * sizeof(float));
+  }
 
   joint_cmd_buffer_->SetData(cmd);
 }

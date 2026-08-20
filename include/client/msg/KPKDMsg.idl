@@ -1,0 +1,14 @@
+// KPKDMsg.idl
+//topic: WR/KPKD
+module WR_GAE {
+	module KPKD{
+        	@final
+		struct Msg {
+			int32 enable;
+			int32 joint_num;  	// 关节数量
+			float kp[50];  		// kp
+			float kd[50];  		// kd
+			int64 timestamp;  	// 时间戳
+		};
+	};
+};
