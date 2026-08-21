@@ -179,6 +179,9 @@ const char* RuntimeStatus::runtimePhaseToString(RuntimePhase phase) {
     case RuntimePhase::WaitingRobotState:
       return "Waiting for robot lowstate data";
 
+    case RuntimePhase::SwitchingDebugMode:
+      return "Switching to Debug mode";
+
     case RuntimePhase::SendingZeroTorqueAndWaitingReadyPoseSignal:
       return "Waiting for ready pose signal";
 

@@ -31,7 +31,8 @@ void BaseEnv::warmUpOnce() {
 
 void BaseEnv::runControlLoop() {
     RateLimiter controlTimer(1.0 / control_dt_, "main loop");
-
+    update_runtime_phase(RuntimePhase::PolicyRunning);
+    
     int print_interval = cfg_->print_interval;
     while (isRunning()) {
         // == state machine step ==
@@ -134,3 +135,7 @@ void BaseEnv::stop() {
     if (hands_thread_.joinable()) hands_thread_.join();
     if (head_gimbal_thread_.joinable()) head_gimbal_thread_.join();
 }  
+
+void BaseEnv::update_runtime_phase(RuntimePhase phase) {
+    RuntimeStatus::instance().setPhase(phase);
+}

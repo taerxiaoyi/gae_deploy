@@ -38,6 +38,7 @@ void WlrobotO1Backend::RobotStateHandler(const void *message) {
 }
 
 void WlrobotO1Backend::shutdownMotionService() {
+  BaseRobotBackend::shutdownMotionService();
   robot_state_switch_publisher_ = std::make_unique<ChannelPublisher<RobotstateSwitch_>>(robot_cfg_.robot_state_switch_topic);
   robot_state_switch_publisher_->InitChannel();
   RobotstateSwitch_ robot_state_switch{};

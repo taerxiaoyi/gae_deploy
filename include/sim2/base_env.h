@@ -21,7 +21,6 @@ public:
   virtual ~BaseEnv() = default;
   virtual void initWorld();
   virtual void stop();
-  virtual void setHeadless(bool) {}
   virtual void setUserInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener;}
 
   virtual void run() {}
@@ -41,6 +40,9 @@ public:
   
   // gae mode switch related
   virtual bool checkIsGaeMode() { return true; }
+
+  // runtime status
+  void update_runtime_phase(RuntimePhase phase);
 
 protected:
   std::shared_ptr<StateMachine> state_machine_ = nullptr;

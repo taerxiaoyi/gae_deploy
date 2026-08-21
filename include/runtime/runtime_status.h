@@ -18,6 +18,7 @@ enum class RuntimePhase {
   Booting,
   WaitingMocapBodyData,
   WaitingMocapHandData,
+  SwitchingDebugMode,
   WaitingRobotState,
   SendingZeroTorqueAndWaitingReadyPoseSignal,
   MovingHandsToSafePose,

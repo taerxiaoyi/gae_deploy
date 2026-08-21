@@ -8,6 +8,7 @@ Sim2MujocoEnv::Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
 {
   initWorld();
   FRC_INFO("[Sim2MujocoEnv.Const] Sim2MujocoEnv Ready.");
+  setHeadless(cfg->terminal_config.headless);
 }
 
 void Sim2MujocoEnv::initWorld() {

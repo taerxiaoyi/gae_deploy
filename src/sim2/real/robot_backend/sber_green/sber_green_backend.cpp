@@ -19,6 +19,7 @@ void SberGreenBackend::initChannel()
 }
 
 void SberGreenBackend::shutdownMotionService(){
+  BaseRobotBackend::shutdownMotionService();
   // try to shutdown motion control-related service
   msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
   msc_->SetTimeout(5.0f);

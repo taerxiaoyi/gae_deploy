@@ -1,8 +1,9 @@
 // ===== src/state_machine/StateMachine.cpp =====
 #include "state_machine/StateMachine.h"
 
-StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg)
+StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, std::shared_ptr<Listener> listener)
                            : cfg_(cfg),
+                             listenerPtr_(listener),
                              jointDim_(cfg->num_actions),
                              handsDim_(cfg->getHandsConfig(cfg->hands_type).hands_num)
 {

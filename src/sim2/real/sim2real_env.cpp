@@ -65,6 +65,7 @@ bool Sim2RealEnv::zeroTorqueState() {
     return true;
   }
 
+  update_runtime_phase(RuntimePhase::SendingZeroTorqueAndWaitingReadyPoseSignal);
   FRC_INFO("[Sim2RealEnv.zeroTorqueState] predefine:enter_zero_torque");
   FRC_HIGHLIGHT("[Sim2RealEnv.zeroTorqueState] predefine:waiting_start_signal");
   Timer zeroTorqueStateTimer(control_dt_);
@@ -92,7 +93,8 @@ bool Sim2RealEnv::zeroTorqueState() {
 
 bool Sim2RealEnv::moveHandsToClosePos() {
   if (handsDim_ <= 0) return true;
-  
+
+  update_runtime_phase(RuntimePhase::MovingHandsToSafePose);
   FRC_INFO("[Sim2RealEnv.moveHandsToClosePos] predefine:moving_hands_to_close_position");
   Timer moveHandsToClosePosTimer(control_dt_);
 
@@ -139,6 +141,7 @@ bool Sim2RealEnv::moveToDefaultPos() {
     return true;
   }
 
+  update_runtime_phase(RuntimePhase::MovingToReadyPose);
   FRC_INFO("[Sim2RealEnv.moveToDefaultPos] predefine:moving_default_position");
   Timer moveToDefaultPosTimer(control_dt_);
 
@@ -175,7 +178,10 @@ bool Sim2RealEnv::moveToDefaultPos() {
 
 bool Sim2RealEnv::defaultPosState() {
   DBG_INFO("[Sim2RealEnv.defaultPosState] Enter default pos state and perform warming up");
-  if (!cfg_->enable_auto_enter_policy) FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
+  if (!cfg_->enable_auto_enter_policy) {
+    update_runtime_phase(RuntimePhase::WaitingStartSignal);
+    FRC_HIGHLIGHT("[Sim2RealEnv.defaultPosState] predefine:waiting_button_a");
+  }
   Timer defaultPosStateTimer(control_dt_);
 
   Eigen::VectorXf init_dof_pos;

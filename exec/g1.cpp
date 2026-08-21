@@ -25,7 +25,7 @@ public:
     listener_ = std::make_shared<Listener>(cfg);
     listener_->start();
 
-    state_machine_ = std::make_shared<StateMachine>(cfg);
+    state_machine_ = std::make_shared<StateMachine>(cfg, listener_);
     if(terminal_cfg.mode == "sim2mujoco" || cfg->enable_sim2real_keyboard_control) listener_->setKeyboardCallback(std::bind(&StateMachine::handleKeyboardInput, state_machine_.get(), std::placeholders::_1));
     if(terminal_cfg.mode == "sim2real") listener_->setGamepadCallback(std::bind(&StateMachine::handleGamepadInput, state_machine_.get(), std::placeholders::_1));
 
@@ -42,42 +42,30 @@ public:
       throw std::runtime_error("Invalid or unsupported mode: " + terminal_cfg.mode);
     }
 
-    hu_env_->setHeadless(terminal_cfg.headless); 
     hu_env_->setUserInputPtr(listener_);
-    state_machine_->setInputPtr(listener_);
-  }
-
-  void update_runtime_phase(RuntimePhase phase){
-    RuntimeStatus::instance().setPhase(phase);
   }
 
   bool zero_torque_state(){
-    update_runtime_phase(RuntimePhase::SendingZeroTorqueAndWaitingReadyPoseSignal);
     return hu_env_->zeroTorqueState();
   }
 
   bool move_hands_to_default_pose(){
-    update_runtime_phase(RuntimePhase::MovingHandsToSafePose);
     return hu_env_->moveHandsToClosePos();
   }
 
   bool move_to_default_pose(){
-    update_runtime_phase(RuntimePhase::MovingToReadyPose);
     return hu_env_->moveToDefaultPos();
   }
 
   bool default_pos_state(){
-    update_runtime_phase(RuntimePhase::WaitingStartSignal);
     return hu_env_->defaultPosState();
   }
 
   void run(){
-    update_runtime_phase(RuntimePhase::PolicyRunning);
     hu_env_->run();
   }
 
   ~Controller(){
-    update_runtime_phase(RuntimePhase::Stopped);
     if(hu_env_) hu_env_->stop();
     if(listener_) {
       listener_->stop();

@@ -19,7 +19,7 @@
 
 class StateMachine {
 public:
-    StateMachine(std::shared_ptr<const BaseRobotConfig> cfg);
+    StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, std::shared_ptr<Listener> listener);
     ~StateMachine();
 
     void createTasks();
@@ -27,7 +27,6 @@ public:
     void handleGamepadInput(const CommonGamepad& gamepad);
     void step();
     void stepWarmUp();
-    void setInputPtr(std::shared_ptr<Listener> listener) {listenerPtr_ = listener; }
     std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return robot_status_buffer_;}
     std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return joint_cmd_buffer_;}
     const Eigen::VectorXf& getTaskVisualization();

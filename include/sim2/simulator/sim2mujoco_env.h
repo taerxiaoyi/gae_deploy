@@ -11,7 +11,7 @@ public:
   Sim2MujocoEnv(std::shared_ptr<const BaseRobotConfig> cfg,
                 std::shared_ptr<StateMachine> state_machine);
   void initWorld() override;
-  void setHeadless(bool headless) override;
+  void setHeadless(bool headless);
   void run() override;
   void step();
   void integrate();
