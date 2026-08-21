@@ -1,18 +1,17 @@
 // runtime/runtime_status.h
 #pragma once
 
-#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <memory>
 #include <mutex>
-#include <nlohmann/json.hpp>
+#include "utility/json.hpp"
 #include "config/BaseRobotConfig.h" 
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapUEMsgV2.h"
+using json = nlohmann::json;
 
 enum class RuntimePhase {
   Booting,
@@ -123,7 +122,7 @@ private:
   static const char* mocapSourceToString(MocapSource source);
   static MocapFrameSnapshot makeMocapFrame(const MocapUE_Msg& msg);
   static MocapFrameSnapshot makeMocapFrame(const MocapUE_MsgV2& msg);
-  static nlohmann::json mocapFrameToJson(const MocapFrameSnapshot& frame);
+  static json mocapFrameToJson(const MocapFrameSnapshot& frame);
 
 private:
   std::shared_ptr<const BaseRobotConfig> cfg_; 

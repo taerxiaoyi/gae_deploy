@@ -229,7 +229,7 @@ std::string RuntimeStatus::toJson() const {
   const RuntimeSnapshot status = snapshot();
 
   // Basic hardware info
-  nlohmann::json hardware_info = {
+  json hardware_info = {
     {"robot", {
       {"enable", true},
       {"robot_id", status.robot_cfg.id},
@@ -253,7 +253,7 @@ std::string RuntimeStatus::toJson() const {
   };
 
   // Current runtime info
-  nlohmann::json runtime_info = {
+  json runtime_info = {
     {"mode", status.mode},
     {"phase", runtimePhaseToString(status.phase)},
     {"engine", status.inference_engine},
@@ -268,7 +268,7 @@ std::string RuntimeStatus::toJson() const {
   };
 
   // mocap info
-  nlohmann::json mocap_info = {
+  json mocap_info = {
     {"mocap_msg_version", status.mocap_msg_version},
     {"bone_version", status.bone_version},
 
@@ -286,7 +286,7 @@ std::string RuntimeStatus::toJson() const {
   };
 
   // combine
-  nlohmann::json result = {
+  json result = {
     {"hardware_info", hardware_info},
     {"runtime_info", runtime_info},
     {"mocap_info", mocap_info}
@@ -295,21 +295,21 @@ std::string RuntimeStatus::toJson() const {
   return result.dump();
 }
 
-nlohmann::json RuntimeStatus::mocapFrameToJson(
+json RuntimeStatus::mocapFrameToJson(
     const MocapFrameSnapshot& frame) {
   if (!frame.available) {
     return {
       {"available", false},
       {"live", false},
       {"age_ms", -1},
-      {"points", nlohmann::json::array()}
+      {"points", json::array()}
     };
   }
 
   const int64_t age_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
       std::chrono::steady_clock::now() - frame.received_at).count();
 
-  nlohmann::json points = nlohmann::json::array();
+  json points = json::array();
   for (std::size_t index = 0; index < frame.point_count; ++index) {
     const std::size_t xyz_index = index * 3;
     const std::size_t wxyz_index = index * 4;
@@ -350,7 +350,7 @@ std::string RuntimeStatus::mocapFramesToJson() const {
     internal = internal_mocap_frame_;
   }
 
-  nlohmann::json result = {
+  json result = {
     {"external", mocapFrameToJson(external)},
     {"internal", mocapFrameToJson(internal)}
   };
