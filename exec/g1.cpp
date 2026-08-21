@@ -119,6 +119,7 @@ int main(int argc, char** argv) {
       ("precision", "Inference precision: fp32 | fp16 | int8", cxxopts::value<std::string>()->default_value("fp32"))
       ("no_default_pose", "disable move to default pose", cxxopts::value<bool>()->default_value("false"))
       ("enable_zero_torque", "enable zero torque", cxxopts::value<bool>()->default_value("false"))
+      ("enable_http_control", "enable zero torque", cxxopts::value<bool>()->default_value("false"))
       ("log", "Enable robot data logging", cxxopts::value<bool>()->default_value("false"))
       ("log_name", "Suffix for the log folder (e.g., run1 -> time_run1)", cxxopts::value<std::string>()->default_value(""))
       ("gimbal", "Enable head gimbal", cxxopts::value<bool>()->default_value("false"))
@@ -140,6 +141,7 @@ int main(int argc, char** argv) {
     opts.precision                = result["precision"].as<std::string>();
     opts.no_default_pose          = result["no_default_pose"].as<bool>();
     opts.enable_zero_torque       = result["enable_zero_torque"].as<bool>();
+    opts.enable_http_control      = result["enable_http_control"].as<bool>();
     opts.enable_log               = result["log"].as<bool>();
     opts.log_name                 = result["log_name"].as<std::string>();
     opts.enable_gimbal            = result["gimbal"].as<bool>();

@@ -9,6 +9,7 @@
 - Add liner acceleration data in simulate robot mujoco
 - Simulate sending robot state when using o1 simulation
 - Add local mocap domain id
+- Add web gate way func
 
 ### Changed
 - Simplify g1 exec code

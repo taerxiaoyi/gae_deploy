@@ -378,6 +378,9 @@ namespace tools {
 
         // record terminal opts
         config->terminal_config = opts;
+
+        // http control
+        if (opts.enable_http_control) config->enable_http_control = opts.enable_http_control;
     }
 
     std::string getExecFileName(char** argv) {

@@ -30,4 +30,5 @@ private:
   std::atomic<bool> http_ready_requested_{false};
   std::atomic<bool> http_start_requested_{false};
   std::atomic<bool> http_emergency_stop_requested_{false};
+  HttpControlConfig http_control_cfg_;
 };

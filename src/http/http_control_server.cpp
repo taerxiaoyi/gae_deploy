@@ -1,17 +1,18 @@
 #include "http/http_control_server.h"
 
 HttpControlServer::HttpControlServer(std::shared_ptr<const BaseRobotConfig> cfg)
-: cfg_(cfg)
+: cfg_(cfg),
+  http_control_cfg_(cfg->getHttpControlConfig())
 {
   initHttpServer();
 }
 
 void HttpControlServer::initHttpServer() {
-  if (cfg_->http_port <= 0 || cfg_->http_port > 65535) {
+  if (http_control_cfg_.port <= 0 || http_control_cfg_.port > 65535) {
     FRC_ERROR("[HttpControlServer.initHttpServer] http_port must be in range 1-65535");
     throw std::runtime_error("http_port must be in range 1-65535");
   }
-  if (cfg_->http_bind_address.empty()) {
+  if (http_control_cfg_.bind_address.empty()) {
     FRC_ERROR("[HttpControlServer.initHttpServer] http_bind_address must not be empty");
     throw std::runtime_error("http_bind_address must not be empty");
   }
@@ -30,8 +31,8 @@ void HttpControlServer::initHttpServer() {
     });
 
   auto authorized = [this](const httplib::Request& request) {
-    if (cfg_->http_access_token.empty()) return true;
-    return request.get_header_value("Authorization") == "Bearer " + cfg_->http_access_token;
+    if (http_control_cfg_.access_token.empty()) return true;
+    return request.get_header_value("Authorization") == "Bearer " + http_control_cfg_.access_token;
   };
 
   auto registerCommand = [this, authorized](
@@ -123,7 +124,7 @@ void HttpControlServer::initHttpServer() {
   registerCommand("/api/v1/robot/emergency-stop", http_emergency_stop_requested_, "emergency_stop");
 
   FRC_INFO("[HttpControlServer.initHttpServer] HTTP control initialized");
-  if (cfg_->http_access_token.empty()) FRC_WARN("[HttpControlServer.initHttpServer] HTTP access token is empty");
+  if (http_control_cfg_.access_token.empty()) FRC_WARN("[HttpControlServer.initHttpServer] HTTP access token is empty");
 }
 
 void HttpControlServer::startHttpServer() {
@@ -131,10 +132,10 @@ void HttpControlServer::startHttpServer() {
 
   is_running_ = true;
   http_server_thread_ = std::thread([this]() {
-    FRC_HIGHLIGHT("[HttpControlServer.startHttpServer] HTTP control listening on http://" << cfg_->http_bind_address << ':' << cfg_->http_port);
-    const bool result = http_server_->listen(cfg_->http_bind_address.c_str(), cfg_->http_port);
+    FRC_HIGHLIGHT("[HttpControlServer.startHttpServer] HTTP control listening on http://" << http_control_cfg_.bind_address << ':' << http_control_cfg_.port);
+    const bool result = http_server_->listen(http_control_cfg_.bind_address.c_str(), http_control_cfg_.port);
     if (!result && is_running_) {
-      FRC_ERROR("[HttpControlServer.startHttpServer] Failed to listen on " << cfg_->http_bind_address << ':' << cfg_->http_port);
+      FRC_ERROR("[HttpControlServer.startHttpServer] Failed to listen on " << http_control_cfg_.bind_address << ':' << http_control_cfg_.port);
     }
     is_running_ = false;
   });

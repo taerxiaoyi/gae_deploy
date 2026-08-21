@@ -561,7 +561,7 @@ MocapUECMDData_Msg MocapMsgSubscriber::subscribeCmd() const
 }
 
 MocapUEHeadGimbalData_Msg MocapMsgSubscriber::subscribeHeadGimbal() const
-{
+{ 
     if (headGimbalReady()) {
         return last_head_gimbal_msg_;
     } else {
@@ -575,17 +575,17 @@ void MocapMsgSubscriber::changeSubscriberMsgSource() {
         if (ready()){
             enable_local_ctrl_ = false;
             RuntimeStatus::instance().setActiveMocapSource(MocapSource::External);
-            FRC_HIGHLIGHT("[MocapMsgSubscriber.changeSubscriberMsgSource] UE5 mocap data to ctrl");
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.changeSubscriberMsgSource] UE5 mocap data in control");
         } else {
-            FRC_ERROR("[MocapMsgSubscriber.changeSubscriberMsgSource] No UE5 mocap data to switch");
+            FRC_WARN("[MocapMsgSubscriber.changeSubscriberMsgSource] No UE5 mocap data to switch");
         }
     } else if (!enable_local_ctrl_){
         if (localReady()){
             enable_local_ctrl_ = true;
             RuntimeStatus::instance().setActiveMocapSource(MocapSource::Internal);
-            FRC_HIGHLIGHT("[MocapMsgSubscriber.changeSubscriberMsgSource] Local mocap data to ctrl");
+            FRC_HIGHLIGHT("[MocapMsgSubscriber.changeSubscriberMsgSource] Local mocap data in control");
         } else {
-            FRC_ERROR("[MocapMsgSubscriber.changeSubscriberMsgSource] No local mocap data to switch");
+            FRC_WARN("[MocapMsgSubscriber.changeSubscriberMsgSource] No local mocap data to switch");
         }
     }
     return;

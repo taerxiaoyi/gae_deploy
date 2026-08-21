@@ -45,6 +45,16 @@ struct GimbalConfig {
     std::string head_gimbal_cmd_topic = "";
 };
 
+struct HttpControlConfig {
+    int port;
+    std::string bind_address, access_token;
+};
+
+struct WebGateWayConfig {
+    int port;
+    std::string web_dir_path, bind_address, access_token;
+};
+
 class BaseRobotConfig {
 public:
     BaseRobotConfig(const std::string& yaml_path);
@@ -58,6 +68,8 @@ public:
     HandConfig getHandsConfig(const std::string& hands_type) const;
     RobotConfig getRobotConfig(const std::string& robot_type) const;
     GimbalConfig getHeadGimbalConfig(const std::string& head_gimbal_type) const;
+    HttpControlConfig getHttpControlConfig() const;
+    WebGateWayConfig getWebGateWayConfig() const;
     YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child) const;
     YAML::Node getBodyPartsDofNode() const;
 
@@ -115,15 +127,16 @@ public:
          enable_shutdown_motion_service, enable_warmup_imitate_self_mocap;
     bool enable_hands_state_publish, enable_hands_cmd_publish;
 
-    // http control
-    bool enable_http_control = false;
-    std::string http_bind_address = "127.0.0.1";
-    std::string http_access_token;
-    int http_port = 8080;
-
     // terminal related 
     ProgramOptions terminal_config;
     
+    // http control
+    bool enable_http_control = false;
+    HttpControlConfig http_control;
+
+    // webgateway
+    WebGateWayConfig web_gateway;
+
 protected:
     YAML::Node root_;
 

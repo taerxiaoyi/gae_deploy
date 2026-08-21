@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07100e">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>机器人运行控制台</title>
+  <link rel="stylesheet" href="style.css?v=20260821-1">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ROBOT CONTROL / RUNTIME</p>
+        <h1>机器人运行控制台</h1>
+      </div>
+      <div id="connectionBadge" class="connection-badge offline">
+        <span class="status-dot"></span>
+        <span id="connectionText">尚未连接</span>
+      </div>
+    </header>
+
+    <section class="connection-panel panel">
+      <div class="field api-field">
+        <label for="gatewayUrl">控制面板地址</label>
+        <input id="gatewayUrl" type="text" value="" readonly>
+      </div>
+      <div class="field token-field">
+        <label for="accessToken">控制面板 Token</label>
+        <input id="accessToken" type="password" placeholder="未配置可留空" autocomplete="current-password">
+      </div>
+      <button id="connectButton" class="button button-primary" type="button">测试并连接</button>
+    </section>
+
+    <section class="summary-grid" aria-label="运行摘要">
+      <article class="summary-card phase-card">
+        <span>当前阶段</span>
+        <strong id="phase">--</strong>
+        <small id="phaseHint">等待 Runtime 数据</small>
+      </article>
+      <article class="summary-card">
+        <span>当前任务</span>
+        <strong id="currentTask">--</strong>
+        <small id="mode">模式 --</small>
+      </article>
+      <article class="summary-card">
+        <span>推理设备</span>
+        <strong id="device">--</strong>
+        <small id="engine">引擎 --</small>
+      </article>
+      <article class="summary-card">
+        <span>平均延迟</span>
+        <strong><span id="latency">--</span><em> ms</em></strong>
+        <small id="precision">精度 --</small>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <div class="left-column">
+        <section class="panel control-panel">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">CONTROL</p>
+              <h2>机器人控制</h2>
+            </div>
+            <span class="section-note">命令通过控制面板 Gateway 发送</span>
+          </div>
+          <div class="control-buttons">
+            <button class="command-button ready" data-command="ready" type="button" disabled>
+              <span class="command-icon">01</span>
+              <span><strong>进入准备姿态</strong><small>Move to ready pose</small></span>
+            </button>
+            <button class="command-button start" data-command="start" type="button" disabled>
+              <span class="command-icon">02</span>
+              <span><strong>启动策略</strong><small>Start policy</small></span>
+            </button>
+            <button class="command-button emergency" data-command="emergency" type="button" disabled>
+              <span class="command-icon">!</span>
+              <span><strong>紧急停止</strong><small>Emergency stop</small></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel hardware-panel">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">HARDWARE</p>
+              <h2>硬件信息</h2>
+            </div>
+          </div>
+          <div class="hardware-grid">
+            <article class="hardware-item">
+              <div class="hardware-title"><span>机器人</span><i id="robotState" class="mini-state">--</i></div>
+              <dl>
+                <div><dt>类型</dt><dd id="robotType">--</dd></div>
+                <div><dt>ID</dt><dd id="robotId">--</dd></div>
+              </dl>
+            </article>
+            <article class="hardware-item">
+              <div class="hardware-title"><span>灵巧手</span><i id="handsState" class="mini-state">--</i></div>
+              <dl>
+                <div><dt>类型</dt><dd id="handsType">--</dd></div>
+                <div><dt>自由度</dt><dd id="handsDof">--</dd></div>
+              </dl>
+            </article>
+            <article class="hardware-item">
+              <div class="hardware-title"><span>头部云台</span><i id="gimbalState" class="mini-state">--</i></div>
+              <dl>
+                <div><dt>类型</dt><dd id="gimbalType">--</dd></div>
+                <div><dt>ID</dt><dd id="gimbalId">--</dd></div>
+              </dl>
+            </article>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel event-panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">EVENTS</p>
+            <h2>控制台日志</h2>
+          </div>
+          <button id="clearLogButton" class="text-button" type="button">清空</button>
+        </div>
+        <ol id="eventLog" class="event-log" aria-live="polite">
+          <li class="muted"><time>--:--:--</time><span>等待连接机器人控制面板</span></li>
+        </ol>
+      </section>
+    </section>
+
+    <section class="panel mocap-section">
+      <div class="section-heading mocap-heading">
+        <div>
+          <p class="section-kicker">MOTION CAPTURE</p>
+          <h2>动捕数据</h2>
+        </div>
+        <div class="mocap-heading-controls">
+          <div class="mocap-source-switch" aria-label="切换动捕控制数据源">
+            <span>控制数据源</span>
+            <button data-mocap-source="external" type="button" disabled>外部动捕</button>
+            <button data-mocap-source="internal" type="button" disabled>本地动捕</button>
+          </div>
+          <div class="mocap-summary">
+            <span>当前来源 <strong id="activeSource">--</strong></span>
+            <span>消息版本 <strong id="mocapVersion">--</strong></span>
+            <span>骨架版本 <strong id="boneVersion">--</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mocap-grid">
+        <article class="mocap-card" data-source="external">
+          <div class="mocap-card-head">
+            <div>
+              <span class="source-label">EXTERNAL</span>
+              <h3>外部动捕</h3>
+            </div>
+            <div class="source-actions">
+              <span id="externalState" class="source-state offline"><i></i>未连接</span>
+              <button class="viewer-reset" data-viewer-axes="external" type="button">显示坐标轴</button>
+              <button class="viewer-reset" data-viewer-reset="external" type="button">重置视角</button>
+            </div>
+          </div>
+          <canvas id="externalCanvas" aria-label="外部动捕实时视图"></canvas>
+          <div class="mocap-meta">
+            <div><span>Topic</span><strong id="externalTopic">--</strong></div>
+            <div><span>Domain ID</span><strong id="externalDomain">--</strong></div>
+            <div><span>FPS</span><strong id="externalFps">--</strong></div>
+            <div><span>点数</span><strong id="externalPointCount">--</strong></div>
+          </div>
+        </article>
+
+        <article class="mocap-card" data-source="internal">
+          <div class="mocap-card-head">
+            <div>
+              <span class="source-label">INTERNAL</span>
+              <h3>本地动捕</h3>
+            </div>
+            <div class="source-actions">
+              <span id="internalState" class="source-state offline"><i></i>未连接</span>
+              <button class="viewer-reset" data-viewer-axes="internal" type="button">显示坐标轴</button>
+              <button class="viewer-reset" data-viewer-reset="internal" type="button">重置视角</button>
+            </div>
+          </div>
+          <canvas id="internalCanvas" aria-label="本地动捕实时视图"></canvas>
+          <div class="mocap-meta">
+            <div><span>Topic</span><strong id="internalTopic">--</strong></div>
+            <div><span>Domain ID</span><strong id="internalDomain">--</strong></div>
+            <div><span>FPS</span><strong id="internalFps">--</strong></div>
+            <div><span>点数</span><strong id="internalPointCount">--</strong></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <span>UI v9 · Runtime 1 Hz · 动捕 20 Hz</span>
+      <span id="lastUpdated">最后更新：--</span>
+    </footer>
+  </main>
+
+  <script src="app.js?v=20260821-1"></script>
+</body>
+</html>

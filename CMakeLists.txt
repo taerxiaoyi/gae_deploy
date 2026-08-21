@@ -238,6 +238,10 @@ if (USE_GLFW AND USE_MUJOCO)
     add_policy_exec(check_robot_status exec/robot/)
 endif()
 
+if(USE_HTTP)
+    add_policy_exec(web_gateway exec/)
+endif()
+
 ##################### Install and CPack rules #####################
 include(InstallRules)
 # include(CPackConfig)

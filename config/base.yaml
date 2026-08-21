@@ -338,9 +338,17 @@ enable_warmup_imitate_self_mocap: false # use self robot as mocap or not when wa
 
 # HTTP control
 enable_http_control: false
-http_bind_address: 0.0.0.0
-http_port: 8090
-http_access_token: ""
+http_control:
+    bind_address: 127.0.0.1 # lo
+    port: 8090
+    access_token: "westlake"
+
+# web gateway
+web_gateway:
+    web_dir_path: "web"
+    bind_address: 0.0.0.0
+    port: 3001
+    access_token: "westlake"
 
 # webctrl
 mocap_ue5_web_topic: WR/MocapUE

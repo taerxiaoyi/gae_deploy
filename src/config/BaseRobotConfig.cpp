@@ -198,6 +198,14 @@ GimbalConfig BaseRobotConfig::getHeadGimbalConfig(const std::string& head_gimbal
     return it->second;
 }
 
+HttpControlConfig BaseRobotConfig::getHttpControlConfig() const {
+    return http_control;
+}
+
+WebGateWayConfig BaseRobotConfig::getWebGateWayConfig() const {
+    return web_gateway;
+}
+
 YAML::Node BaseRobotConfig::getBodyPartsDofNode() const {
     if (!root_["body_parts_dof"]) {
         FRC_ERROR("[BaseRobotConfig.getBodyPartsDofNode] no 'body_parts_dof' section in yaml" );

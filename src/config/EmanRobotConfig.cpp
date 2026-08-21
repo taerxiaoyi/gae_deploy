@@ -141,10 +141,18 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     root_height                 = root_["root_height"].as<float>();
 
     // HTTP control
-    enable_http_control         = root_["enable_http_control"].as<bool>();
-    http_bind_address           = root_["http_bind_address"].as<std::string>();
-    http_port                   = root_["http_port"].as<int>();
-    http_access_token           = root_["http_access_token"].as<std::string>();
+    enable_http_control       = root_["enable_http_control"].as<bool>();
+    const YAML::Node& control = root_["http_control"];
+    http_control.bind_address = control["bind_address"].as<std::string>();
+    http_control.port         = control["port"].as<int>();
+    http_control.access_token = control["access_token"].as<std::string>();
+
+    // web_gateway
+    const YAML::Node& gateway = root_["web_gateway"];
+    web_gateway.web_dir_path  = getPath(gateway["web_dir_path"].as<std::string>());
+    web_gateway.bind_address  = gateway["bind_address"].as<std::string>();
+    web_gateway.port          = gateway["port"].as<int>();
+    web_gateway.access_token  = gateway["access_token"].as<std::string>();
 
     // kp kd
     const auto& kps = root_["kps"].as<std::vector<float>>();
@@ -293,4 +301,5 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_shutdown_motion_service   = root_["enable_shutdown_motion_service"].as<bool>();
     enable_warmup_imitate_self_mocap = root_["enable_warmup_imitate_self_mocap"].as<bool>();
 }
+
 
