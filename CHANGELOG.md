@@ -8,6 +8,7 @@
 - Send internal and external mocap data to dashboard 
 - Add liner acceleration data in simulate robot mujoco
 - Simulate sending robot state when using o1 simulation
+- Add local mocap domain id
 
 ### Changed
 - Simplify g1 exec code

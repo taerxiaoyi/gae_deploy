@@ -135,6 +135,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     robot_id                    = root_["robot_id"].as<int>();
     domain_id                   = root_["domain_id"].as<int>();
     mocap_domain_id             = root_["mocap_domain_id"].as<int>();
+    local_mocap_domain_id       = root_["local_mocap_domain_id"].as<int>();
     hands_type                  = root_["hands_type"].as<std::string>();
     head_gimbal_type            = root_["head_gimbal_type"].as<std::string>();
     root_height                 = root_["root_height"].as<float>();

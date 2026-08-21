@@ -103,6 +103,7 @@ private:
     mutable std::mutex body_msg_mutex_;
 
     // local body
+    dds_entity_t local_participant_{0};
     dds_entity_t local_topic_{0};
     dds_entity_t local_reader_{0};
     MocapUE_Msg last_local_msg_{};

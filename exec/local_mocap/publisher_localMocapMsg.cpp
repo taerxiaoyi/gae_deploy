@@ -2817,7 +2817,7 @@ int main(int argc, char** argv) {
         return -1;
     }
 
-    custom::ChannelFactory::Instance()->Init( cfg->mocap_domain_id);
+    custom::ChannelFactory::Instance()->Init( cfg->local_mocap_domain_id);
 
     MotionPublisherController controller( cfg, pose_key, selected_topic, publish_mode);
 

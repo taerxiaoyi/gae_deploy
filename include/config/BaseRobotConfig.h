@@ -93,7 +93,7 @@ public:
     std::string gamepad_type;
     std::vector<std::string> actor_joint_names, env_joint_names, valid_gamepad_type;
     std::vector<int> actor2env, env2actor;
-    int robot_id, domain_id, mocap_domain_id;
+    int robot_id, domain_id, mocap_domain_id, local_mocap_domain_id;
 
     // hands related
     std::unordered_map<std::string, HandConfig> hand_map;

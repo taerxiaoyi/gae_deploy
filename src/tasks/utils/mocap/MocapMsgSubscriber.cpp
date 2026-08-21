@@ -59,11 +59,12 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
     RuntimeStatus::instance().setMocapBoneVersion(expected_bone_version_);
     std::string error_msg;
     error_msg = "predefine:failed_create_dds_participant";
-    // --- create body pose participant ---
+    // --- create common participant ---
     participant_ = createParticipant(cfg_->mocap_domain_id, error_msg);
     
     // body pose topic
     if(enable_body_) {   
+        local_participant_ = createParticipant(cfg_->local_mocap_domain_id, error_msg);
         if (mocapue_msg_version_ == "v1") {
             error_msg = "predefine:failed_create_dds_topic";
             topic_    = createTopic(participant_, &MocapUE_Msg_desc, cfg_->mocap_ue5_topic, error_msg);
@@ -71,9 +72,9 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
             reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgV1Available, error_msg); 
 
             error_msg     = "predefine:failed_create_dds_topic";
-            local_topic_  = createTopic(participant_, &MocapUE_Msg_desc, cfg_->mocap_local_topic, error_msg);
+            local_topic_  = createTopic(local_participant_, &MocapUE_Msg_desc, cfg_->mocap_local_topic, error_msg);
             error_msg     = "predefine:failed_create_dds_reader";
-            local_reader_ = createReader(participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV1Available, error_msg); 
+            local_reader_ = createReader(local_participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV1Available, error_msg); 
         } else if (mocapue_msg_version_ == "v2") {
             error_msg = "predefine:failed_create_dds_topic";
             topic_    = createTopic(participant_, &MocapUE_MsgV2_desc, cfg_->mocap_ue5_topic, error_msg);
@@ -81,9 +82,9 @@ MocapMsgSubscriber::MocapMsgSubscriber(std::shared_ptr<const BaseRobotConfig> cf
             reader_   = createReader(participant_, topic_, &MocapMsgSubscriber::onMsgV2Available, error_msg); 
 
             error_msg     = "predefine:failed_create_dds_topic";
-            local_topic_  = createTopic(participant_, &MocapUE_MsgV2_desc, cfg_->mocap_local_topic, error_msg);
+            local_topic_  = createTopic(local_participant_, &MocapUE_MsgV2_desc, cfg_->mocap_local_topic, error_msg);
             error_msg     = "predefine:failed_create_dds_reader";
-            local_reader_ = createReader(participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV2Available, error_msg); 
+            local_reader_ = createReader(local_participant_, local_topic_, &MocapMsgSubscriber::onLocalMsgV2Available, error_msg); 
         } else {
             error_msg = "Unsupported mocap ue msg version: " + mocapue_msg_version_;
             FRC_ERROR("[MocapMsgSubscriber.Const] " << error_msg);
@@ -592,16 +593,19 @@ void MocapMsgSubscriber::changeSubscriberMsgSource() {
 
 MocapMsgSubscriber::~MocapMsgSubscriber() {
     if (reader_ > 0) dds_delete(reader_);
+    if (local_reader_ >0) dds_delete(local_reader_);
     if (hand_reader_ > 0) dds_delete(hand_reader_);
     if (cmd_reader_ > 0) dds_delete(cmd_reader_);
     if (head_gimbal_reader_ > 0) dds_delete(head_gimbal_reader_);
 
     if (topic_ > 0) dds_delete(topic_);
+    if (local_topic_ > 0) dds_delete(local_topic_);
     if (hand_topic_ > 0) dds_delete(hand_topic_);
     if (cmd_topic_ > 0) dds_delete(cmd_topic_);
     if (head_gimbal_topic_ > 0) dds_delete(head_gimbal_topic_);
 
     if (participant_ > 0) dds_delete(participant_);
+    if (local_participant_ > 0) dds_delete(local_participant_);
 }
 
 

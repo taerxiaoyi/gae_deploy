@@ -29,7 +29,7 @@ void RuntimeStatus::initialize(std::shared_ptr<const BaseRobotConfig> cfg) {
   snapshot_.mocap_msg_version = cfg->mocap_ue5_msg_version;
   snapshot_.external_mocap.domain_id = cfg->mocap_domain_id;
   snapshot_.external_mocap.mocap_dds_topic = cfg->mocap_ue5_topic;
-  snapshot_.internal_mocap.domain_id = cfg->mocap_domain_id;
+  snapshot_.internal_mocap.domain_id = cfg->local_mocap_domain_id;
   snapshot_.internal_mocap.mocap_dds_topic = cfg->mocap_local_topic;
 
   {
