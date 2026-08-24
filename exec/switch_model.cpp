@@ -456,7 +456,7 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
         
 #if USE_ORINDEC
         if (cfg->robot_name == "wlrobot_o1"){
-            const char  *gae_enc_path = "./G1.enc"; 
+            const char  *gae_enc_path = "/home/wlrobot/WLR_GAE/install/bin/G1.enc"; 
             std::vector<const char*> gae_argv;
             gae_argv.reserve(gae_args.size() + 2);
             gae_argv.push_back("g1");
