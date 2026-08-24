@@ -1,5 +1,8 @@
 #include <memory>
 #include <csignal>
+#include <array>
+#include <chrono>
+#include <cmath>
 #include "utility/cli.h"
 #include "utility/timer.h"
 #include "utility/logger.h"
@@ -9,8 +12,12 @@
 #endif
 #include "sim2/base_env_attribute.h"
 #include "sim2/simulator/base_mujoco.h"
-#include "sim2/real/robot_backend/robot_backend_registry.h"
 #include "sim2/simulator/mujoco/mujoco_simulation_base.h"
+#include "sim2/real/robot_backend/robot_backend_registry.h"
+#include "tasks/utils/mocap/Keypoints.h"
+#include "custom/robot/channel/channel_subscriber.hpp"
+
+namespace custom = alan::robot::channel;
 
 class MujocoPublisher: public MujocoSimulationBase, public BaseEnvAttribute{
 public:
@@ -23,6 +30,7 @@ public:
     {
         initWorld();
         initPublisher();
+        initKeypointsSubscriber();
 #ifdef USE_SDL_GAMEPAD
         if (enable_computer_gamepad) {
             computer_gamepad_ = std::make_unique<ComputerGamepad>(gamepad_id, gamepad_dead_zone, cfg_->gamepad_type);
@@ -47,6 +55,58 @@ public:
         robot_backend_->initSimulateChannel();
     }
 
+    void initKeypointsSubscriber() {
+        custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+        keypoints_subscriber_ = std::make_unique<custom::ChannelSubscriber<mujoco_visualization_KeypointsMsg>>(
+            cfg_->mujoco_keypoints_topic,
+            &mujoco_visualization_KeypointsMsg_desc,
+            [this](const mujoco_visualization_KeypointsMsg& msg) {
+                std::lock_guard<std::mutex> lock(keypoints_lock_);
+                for (int i = 0; i < 90; ++i) keypoints_[i] = msg.keypoints[i];
+                last_keypoints_time_ = std::chrono::steady_clock::now();
+                has_keypoints_ = true;
+            }
+        );
+        keypoints_subscriber_->InitChannel();
+        FRC_INFO("[MujocoPublisher.initKeypointsSubscriber] Topic: " << cfg_->mujoco_keypoints_topic << ", domain id: " << cfg_->mocap_domain_id);
+    }
+
+    void updateKeypointsVisualization() {
+        if (!sim_) return;
+
+        std::array<float, 90> keypoints;
+        {
+            std::lock_guard<std::mutex> lock(keypoints_lock_);
+            if (!has_keypoints_ ||
+                std::chrono::steady_clock::now() - last_keypoints_time_ > std::chrono::milliseconds(500)) {
+                sim_->SetUserGeoms({});
+                return;
+            }
+            keypoints = keypoints_;
+        }
+
+        std::vector<mjvGeom> geoms;
+        geoms.reserve(30);
+        const mjtNum size[3] = {0.05, 0.05, 0.05};
+        const float rgba[4] = {1.0f, 0.0f, 0.0f, 1.0f};
+        for (int i = 0; i < 30; ++i) {
+            const int offset = i * 3;
+            if (!std::isfinite(keypoints[offset]) ||
+                !std::isfinite(keypoints[offset + 1]) ||
+                !std::isfinite(keypoints[offset + 2])) continue;
+
+            const mjtNum pos[3] = {
+                keypoints[offset],
+                keypoints[offset + 1],
+                keypoints[offset + 2]
+            };
+            mjvGeom geom;
+            mjv_initGeom(&geom, mjGEOM_SPHERE, size, pos, nullptr, rgba);
+            geoms.push_back(geom);
+        }
+        sim_->SetUserGeoms(geoms);
+    }
+
     void computeAndApplyActuation(){
         if(!robot_backend_->getRawAction(robot_backend_action_)) return;
         // FRC_INFO(robot_backend_action_.kd.transpose());
@@ -65,6 +125,7 @@ public:
 
     // minic real robot motor state value and order 
     void fetchData() {
+        updateKeypointsVisualization();
         robot_backend_raw_state_.root_quat =
             Eigen::Vector4f(
                 mj_data_->qpos[3],
@@ -122,6 +183,11 @@ private:
     std::unique_ptr<BaseRobotBackend> robot_backend_;
     CustomTypes::RobotBackendRawState robot_backend_raw_state_;
     CustomTypes::RobotBackendAction   robot_backend_action_;
+    std::mutex keypoints_lock_;
+    std::array<float, 90> keypoints_{};
+    std::chrono::steady_clock::time_point last_keypoints_time_;
+    bool has_keypoints_ = false;
+    std::unique_ptr<custom::ChannelSubscriber<mujoco_visualization_KeypointsMsg>> keypoints_subscriber_;
 #ifdef USE_SDL_GAMEPAD
     std::unique_ptr<ComputerGamepad> computer_gamepad_;
 #endif

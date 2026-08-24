@@ -62,6 +62,7 @@ class Simulate {
   void UpdateHField(int hfieldid);
   void UpdateMesh(int meshid);
   void UpdateTexture(int texid);
+  void SetUserGeoms(const std::vector<mjvGeom>& geoms);
 
   // Request that the Simulate UI display a "loading" message
   // Called prior to Load or LoadMessageClear
@@ -351,3 +352,4 @@ class Simulate {
 }  // namespace mujoco
 
 #endif
+

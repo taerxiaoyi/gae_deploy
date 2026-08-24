@@ -2229,6 +2229,11 @@ void Simulate::Sync(bool state_only) {
   }
 }
 
+void Simulate::SetUserGeoms(const std::vector<mjvGeom>& geoms) {
+  MutexLock lock(this->mtx);
+  user_scn_geoms_ = geoms;
+}
+
 //------------------------- Tell the render thread to load a file and wait -------------------------
 void Simulate::LoadMessage(const char* displayed_filename) {
   mju::strcpy_arr(this->filename, displayed_filename);
@@ -2868,13 +2873,16 @@ void Simulate::RenderLoop() {
         // the user has called Sync() in their code
         mjv_updateScene(m_passive_, d_passive_,
                         &this->opt, &this->pert, &this->cam, mjCAT_ALL, &this->scn);
+      }
 
-        // add user geoms to scene
-        int nusergeom = user_scn_geoms_.size();
-        int ngeom = std::min(nusergeom, this->scn.maxgeom - this->scn.ngeom);
-        if (ngeom < nusergeom) {
-          mj_warning(d_passive_, mjWARN_VGEOMFULL, this->scn.maxgeom);
-        }
+      // add user geoms to scene
+      int nusergeom = user_scn_geoms_.size();
+      int ngeom = std::min(nusergeom, this->scn.maxgeom - this->scn.ngeom);
+      if (ngeom < nusergeom) {
+        mjData* data = is_passive_ ? d_passive_ : d_;
+        if (data) mj_warning(data, mjWARN_VGEOMFULL, this->scn.maxgeom);
+      }
+      if (ngeom > 0) {
         std::memcpy(this->scn.geoms + this->scn.ngeom, user_scn_geoms_.data(),
                     ngeom * sizeof(mjvGeom));
         this->scn.ngeom += ngeom;
@@ -2984,3 +2992,4 @@ void Simulate::UpdateTexture(int texid) {
   cond_upload_.wait(lock, [this]() { return texture_upload_ == -1; });
 }
 }  // namespace mujoco
+
