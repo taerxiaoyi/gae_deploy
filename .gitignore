@@ -38,5 +38,6 @@ __pycache__/
 *.pyo
 
 
-resources
+resources/*
+!resources/local_mocap_data/
 packages/

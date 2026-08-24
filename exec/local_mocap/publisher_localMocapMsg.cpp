@@ -59,13 +59,16 @@ std::string PoseKeyFromRobotName(const std::string& robot_name) {
     if (robot_name == "wlrobot_o1") return "o1_29dof";
     if (robot_name == "engine_pm01") return "pm01_23dof";
     if (robot_name == "kepler_k2") return "k2_28dof";
-    if (robot_name == "green") return "green_27dof";
+    if (robot_name == "sber_green") return "green_27dof";
     return {};
 }
 
 constexpr std::size_t kPoseJointCount15 = 15;
 constexpr std::size_t kPoseJointCount23 = 23;
 constexpr std::size_t kMaxPoseJointCount = kPoseJointCount23;
+constexpr std::array<std::size_t, kPoseJointCount15> kSelected15From23 = {
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 17, 18, 19
+};
 constexpr std::size_t kPoseValuesPerJoint = 7;
 constexpr std::size_t kRootJointIndex = 0;
 constexpr std::size_t kRootXyzIndex = kRootJointIndex * 3;
@@ -158,6 +161,11 @@ bool IsOneShotCommand(MotionCommand command) {
 
 bool ShouldUpdateMaintainedRootYaw(MotionCommand command) {
     return command == MotionCommand::LeftRotate || command == MotionCommand::RightRotate || command == MotionCommand::Motion;
+}
+
+bool IsBaseTranslationCommand(MotionCommand command) {
+    return command == MotionCommand::Forward || command == MotionCommand::Backward ||
+           command == MotionCommand::Left || command == MotionCommand::Right;
 }
 
 struct MotionClip {
@@ -682,12 +690,14 @@ public:
     using StatusCallback = std::function<void()>;
     using MotionsChangedCallback = std::function<void()>;
 
-    MotionPublisherController(const std::shared_ptr<BaseRobotConfig>& config, std::string pose_key, std::string topic_name, PublishMode publish_mode)
+    MotionPublisherController(const std::shared_ptr<BaseRobotConfig>& config, std::string pose_key, std::string topic_name, PublishMode publish_mode, bool use_23_for_15)
         : config_(config),
           pose_key_(std::move(pose_key)),
           topic_name_(std::move(topic_name)),
           publish_mode_(publish_mode),
-          joint_count_(PublishModePointCount(publish_mode)) {}
+          use_23_for_15_(use_23_for_15 && publish_mode != PublishMode::V2_23),
+          output_joint_count_(PublishModePointCount(publish_mode)),
+          source_joint_count_(use_23_for_15_ ? kPoseJointCount23 : output_joint_count_) {}
 
     bool Initialize() {
         if (!config_) {
@@ -707,20 +717,24 @@ public:
         }
 
         bool load_ok = true;
-        load_ok &= LoadMotionClip(idle_, pose_key_, joint_count_);
-        load_ok &= LoadMotionClip(forward_, pose_key_, joint_count_);
-        load_ok &= LoadMotionClip(backward_, pose_key_, joint_count_);
-        load_ok &= LoadMotionClip(left_, pose_key_, joint_count_);
-        load_ok &= LoadMotionClip(right_, pose_key_, joint_count_);
-        load_ok &= LoadMotionClip(left_rotate_, pose_key_, joint_count_);
-        load_ok &= LoadMotionClip(right_rotate_, pose_key_, joint_count_);
+        load_ok &= LoadMotionClip(idle_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(forward_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(forward_ready_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(backward_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(backward_ready_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(left_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(left_ready_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(right_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(right_ready_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(left_rotate_, pose_key_, source_joint_count_);
+        load_ok &= LoadMotionClip(right_rotate_, pose_key_, source_joint_count_);
         if (!load_ok) {
             const std::string message = "[Controller] Initialization failed: one or more required motion files failed to load.";
             FRC_CRITICAL(message);
             return false;
         }
 
-        motions_ = LoadMotionClips("resources/local_mocap_data", pose_key_, joint_count_, publish_mode_ == PublishMode::V2_23);
+        motions_ = LoadMotionClips(MotionDirectory(), pose_key_, source_joint_count_, Use23PointSourceFiles());
         saved_root_xyz_ = RootXyz(idle_.frames.front());
         maintained_root_robot_yaw_ = RobotYawFromMocapQuaternion(RootWxyz(idle_.frames.front()), config_->robot_name);
         last_published_root_xyz_ = saved_root_xyz_;
@@ -733,7 +747,7 @@ public:
 
         initialized_ = true;
         {
-            const std::string message = "[Controller] Connected to topic: " + topic_name_ + "; publish mode=" + PublishModeName(publish_mode_) + "; point count=" + std::to_string(joint_count_);
+            const std::string message = "[Controller] Connected to topic: " + topic_name_ + "; publish mode=" + PublishModeName(publish_mode_) + "; output point count=" + std::to_string(output_joint_count_) + "; source point count=" + std::to_string(source_joint_count_) + (use_23_for_15_ ? "; selecting 15 points from 23-point source" : "");
             FRC_SUCCESS(message);
         }
         {
@@ -838,7 +852,7 @@ public:
     void ReloadMotions(ControlSource source = ControlSource::None) {
         if (!initialized_) return;
         StopAll(source);
-        motions_ = LoadMotionClips("resources/local_mocap_data", pose_key_, joint_count_, publish_mode_ == PublishMode::V2_23);
+        motions_ = LoadMotionClips(MotionDirectory(), pose_key_, source_joint_count_, Use23PointSourceFiles());
         std::ostringstream stream;
         stream << "[Control] Rescanned motions: source=" << (source == ControlSource::None ? "system" : ControlSourceName(source)) << "; loaded " << motions_.size() << " valid motion*.json file(s)";
         const std::string message = stream.str();
@@ -871,12 +885,13 @@ public:
     const std::string& RobotName() const { return config_->robot_name; }
     PublishMode GetPublishMode() const { return publish_mode_; }
     const char* PublishModeString() const { return PublishModeName(publish_mode_); }
-    std::size_t PointCount() const { return joint_count_; }
+    std::size_t PointCount() const { return output_joint_count_; }
+    bool Uses23SourceFor15() const { return use_23_for_15_; }
     std::string ActiveClipName() const { return ActiveClipNameString(); }
     bool IsCommandRequested(MotionCommand command, ControlSource source) const { return (active_command_ == command && active_control_source_ == source) || (pending_command_ == command && pending_source_ == source); }
 
     std::size_t ActiveClipFrameCount() const {
-        const MotionClip* clip = ActiveClip();
+        const MotionClip* clip = CurrentPlaybackClip();
         return clip ? clip->frames.size() : 1U;
     }
 
@@ -888,10 +903,28 @@ private:
         return SelectClip(command, motion_index, forward_, backward_, left_, right_, left_rotate_, right_rotate_, motions_);
     }
 
+    const MotionClip* ReadyClipFor(MotionCommand command) const {
+        switch (command) {
+            case MotionCommand::Forward: return &forward_ready_;
+            case MotionCommand::Backward: return &backward_ready_;
+            case MotionCommand::Left: return &left_ready_;
+            case MotionCommand::Right: return &right_ready_;
+            default: return nullptr;
+        }
+    }
+
     const MotionClip* ActiveClip() const { return ClipFor(active_command_, active_motion_index_); }
 
+    const MotionClip* CurrentPlaybackClip() const {
+        if (playing_ready_) {
+            const MotionClip* ready = ReadyClipFor(active_command_);
+            if (ready != nullptr && !ready->frames.empty()) return ready;
+        }
+        return ActiveClip();
+    }
+
     std::string ActiveClipNameString() const {
-        const MotionClip* clip = ActiveClip();
+        const MotionClip* clip = CurrentPlaybackClip();
         return clip ? clip->name : std::string("idle");
     }
 
@@ -936,8 +969,18 @@ private:
     }
 
     bool BeginActionTransition(MotionCommand command, int motion_index, ControlSource source) {
-        const MotionClip* clip = ClipFor(command, motion_index);
-        if (clip == nullptr || clip->frames.empty()) return false;
+        const MotionClip* main_clip = ClipFor(command, motion_index);
+        if (main_clip == nullptr || main_clip->frames.empty()) return false;
+
+        const MotionClip* entry_clip = main_clip;
+        if (IsBaseTranslationCommand(command)) {
+            const MotionClip* ready_clip = ReadyClipFor(command);
+            if (ready_clip == nullptr || ready_clip->frames.empty()) {
+                FRC_ERROR("[Control] Ready clip is unavailable for base command: command=" << CommandName(command));
+                return false;
+            }
+            entry_clip = ready_clip;
+        }
 
         saved_root_xyz_ = last_published_root_xyz_;
         if (ShouldUpdateMaintainedRootYaw(last_published_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
@@ -945,11 +988,18 @@ private:
         active_command_ = command;
         active_control_source_ = source;
         active_motion_index_ = command == MotionCommand::Motion ? motion_index : -1;
+        playing_ready_ = IsBaseTranslationCommand(command);
+        base_main_start_robot_yaw_ = maintained_root_robot_yaw_;
         motion_frame_index_ = 0;
-        active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, clip->frames.front(), config_->robot_name, ShouldUpdateMaintainedRootYaw(active_command_));
+
+        // Ready clips and the four translation clips are allowed to express their
+        // own relative root yaw.  Unlike Q/E and one-shot motions, however, that
+        // yaw is temporary and is never committed to maintained_root_robot_yaw_.
+        const bool allow_entry_clip_yaw = playing_ready_ || ShouldUpdateMaintainedRootYaw(active_command_);
+        active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, entry_clip->frames.front(), config_->robot_name, allow_entry_clip_yaw);
 
         transition_from_ = last_published_frame_;
-        transition_to_ = clip->frames.front();
+        transition_to_ = entry_clip->frames.front();
         ApplyRootPlacementToAllJoints(transition_to_, active_placement_, config_->robot_name);
         transition_phase_ = TransitionPhase::ToAction;
         transition_step_ = 0;
@@ -964,9 +1014,17 @@ private:
         }
 
         std::ostringstream stream;
-        stream << std::fixed << std::setprecision(2) << "[Control] Starting action: source=" << ControlSourceName(active_control_source_) << "; command=" << CommandName(active_command_) << "; clip=" << clip->name << "; FPS=" << clip->fps << "; Frames=" << clip->frames.size() << "; transition from idle to the first frame for " << transition_duration_seconds_ << " s; transition FPS=" << transition_fps_ << "; transition frames=" << transition_frame_count_;
-        const std::string message = stream.str();
-        FRC_INFO(message);
+        stream << std::fixed << std::setprecision(2)
+               << "[Control] Starting action: source=" << ControlSourceName(active_control_source_)
+               << "; command=" << CommandName(active_command_)
+               << "; entry clip=" << entry_clip->name
+               << (playing_ready_ ? "; then loop=" + main_clip->name : std::string())
+               << "; FPS=" << entry_clip->fps
+               << "; Frames=" << entry_clip->frames.size()
+               << "; transition from idle to the first frame for " << transition_duration_seconds_
+               << " s; transition FPS=" << transition_fps_
+               << "; transition frames=" << transition_frame_count_;
+        FRC_INFO(stream.str());
 
         NotifyStatus();
         ScheduleFromFps(transition_fps_);
@@ -1000,6 +1058,7 @@ private:
         active_command_ = MotionCommand::None;
         active_control_source_ = ControlSource::None;
         active_motion_index_ = -1;
+        playing_ready_ = false;
         motion_frame_index_ = 0;
 
         std::ostringstream stream;
@@ -1031,7 +1090,7 @@ private:
         transition_step_ = 0;
 
         if (completed_phase == TransitionPhase::ToAction) {
-            const MotionClip* active_clip = ActiveClip();
+            const MotionClip* active_clip = CurrentPlaybackClip();
             if (active_clip == nullptr || active_clip->frames.empty()) {
                 BeginReturnToIdle(ControlSource::None);
                 return;
@@ -1078,7 +1137,7 @@ private:
             return;
         }
 
-        const MotionClip* active_clip = ActiveClip();
+        const MotionClip* active_clip = CurrentPlaybackClip();
         if (active_clip == nullptr) {
             const RootPlacement idle_placement = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
             PublishFrame(idle_.frames.front(), idle_.fps, idle_placement);
@@ -1095,8 +1154,40 @@ private:
         ++motion_frame_index_;
         if (motion_frame_index_ >= active_clip->frames.size()) {
             saved_root_xyz_ = last_published_root_xyz_;
-            if (ShouldUpdateMaintainedRootYaw(active_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
             motion_frame_index_ = 0;
+
+            if (playing_ready_) {
+                // The ready clip runs exactly once.  Its final world yaw becomes
+                // the world yaw of frame 0 of the looping translation clip.
+                // maintained_root_robot_yaw_ intentionally remains the heading
+                // from before ready started, so releasing W/A/S/D returns to it.
+                base_main_start_robot_yaw_ = last_published_root_robot_yaw_;
+                playing_ready_ = false;
+
+                const MotionClip* main_clip = ActiveClip();
+                if (main_clip == nullptr || main_clip->frames.empty()) {
+                    BeginReturnToIdle(active_control_source_);
+                    return;
+                }
+
+                active_placement_ = BuildRootPlacement(
+                    saved_root_xyz_,
+                    base_main_start_robot_yaw_,
+                    main_clip->frames.front(),
+                    config_->robot_name,
+                    true);
+
+                FRC_INFO("[Control] Ready clip completed: command=" << CommandName(active_command_)
+                         << "; ready final yaw=" << base_main_start_robot_yaw_
+                         << "; starting loop clip=" << main_clip->name);
+                NotifyStatus();
+                ScheduleFromFps(main_clip->fps);
+                return;
+            }
+
+            if (ShouldUpdateMaintainedRootYaw(active_command_)) {
+                maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
+            }
 
             if (IsOneShotCommand(active_command_)) {
                 const ControlSource source = active_control_source_;
@@ -1109,7 +1200,19 @@ private:
                 return;
             }
 
-            active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, active_clip->frames.front(), config_->robot_name, ShouldUpdateMaintainedRootYaw(active_command_));
+            if (IsBaseTranslationCommand(active_command_)) {
+                // Every loop is placed with the same yaw anchor captured from the
+                // ready clip. The translation clip may move its root yaw internally,
+                // but it never changes the maintained heading.
+                active_placement_ = BuildRootPlacement(
+                    saved_root_xyz_,
+                    base_main_start_robot_yaw_,
+                    active_clip->frames.front(),
+                    config_->robot_name,
+                    true);
+            } else {
+                active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, active_clip->frames.front(), config_->robot_name, ShouldUpdateMaintainedRootYaw(active_command_));
+            }
         }
 
         NotifyStatus();
@@ -1120,22 +1223,38 @@ private:
         return publish_mode_ == PublishMode::Legacy15 ? static_cast<bool>(publisher_v1_) : static_cast<bool>(publisher_v2_);
     }
 
+    bool Use23PointSourceFiles() const {
+        return publish_mode_ == PublishMode::V2_23 || use_23_for_15_;
+    }
+
+    std::string MotionDirectory() const {
+        return JoinPath("resources/local_mocap_data", config_->robot_name);
+    }
+
     void ConfigureClipPaths() {
-        const std::string directory = "resources/local_mocap_data/";
-        if (publish_mode_ == PublishMode::V2_23) {
+        const std::string directory = MotionDirectory() + "/";
+        if (Use23PointSourceFiles()) {
             idle_.relative_path = directory + "idle23.json";
             forward_.relative_path = directory + "forward23.json";
+            forward_ready_.relative_path = directory + "forward_ready23.json";
             backward_.relative_path = directory + "back23.json";
+            backward_ready_.relative_path = directory + "back_ready23.json";
             left_.relative_path = directory + "left23.json";
+            left_ready_.relative_path = directory + "left_ready23.json";
             right_.relative_path = directory + "right23.json";
+            right_ready_.relative_path = directory + "right_ready23.json";
             left_rotate_.relative_path = directory + "left_rotat23.json";
             right_rotate_.relative_path = directory + "right_rotat23.json";
         } else {
             idle_.relative_path = directory + "idle.json";
             forward_.relative_path = directory + "forward.json";
+            forward_ready_.relative_path = directory + "forward_ready.json";
             backward_.relative_path = directory + "back.json";
+            backward_ready_.relative_path = directory + "back_ready.json";
             left_.relative_path = directory + "left.json";
+            left_ready_.relative_path = directory + "left_ready.json";
             right_.relative_path = directory + "right.json";
+            right_ready_.relative_path = directory + "right_ready.json";
             left_rotate_.relative_path = directory + "left_rotat.json";
             right_rotate_.relative_path = directory + "right_rotat.json";
         }
@@ -1148,23 +1267,57 @@ private:
         message.fps = fps;
         last_published_frame_ = message;
 
+        auto copy_joint = [&message](std::size_t source_joint, std::size_t destination_joint, float* xyz, float* wxyz) {
+            if (source_joint >= message.point_count) return;
+            const std::size_t source_xyz = source_joint * 3;
+            const std::size_t destination_xyz = destination_joint * 3;
+            xyz[destination_xyz] = message.xyz[source_xyz];
+            xyz[destination_xyz + 1] = message.xyz[source_xyz + 1];
+            xyz[destination_xyz + 2] = message.xyz[source_xyz + 2];
+
+            const std::size_t source_wxyz = source_joint * 4;
+            const std::size_t destination_wxyz = destination_joint * 4;
+            wxyz[destination_wxyz] = message.wxyz[source_wxyz];
+            wxyz[destination_wxyz + 1] = message.wxyz[source_wxyz + 1];
+            wxyz[destination_wxyz + 2] = message.wxyz[source_wxyz + 2];
+            wxyz[destination_wxyz + 3] = message.wxyz[source_wxyz + 3];
+        };
+
         if (publish_mode_ == PublishMode::Legacy15) {
             MocapUE_Msg output{};
             output.fps = message.fps;
             output.timestamp = message.timestamp;
-            const std::size_t point_count = std::min<std::size_t>(kPoseJointCount15, message.point_count);
-            for (std::size_t i = 0; i < point_count * 3; ++i) output.xyz[i] = message.xyz[i];
-            for (std::size_t i = 0; i < point_count * 4; ++i) output.wxyz[i] = message.wxyz[i];
+
+            if (use_23_for_15_) {
+                for (std::size_t destination_joint = 0; destination_joint < kSelected15From23.size(); ++destination_joint) {
+                    copy_joint(kSelected15From23[destination_joint], destination_joint, output.xyz, output.wxyz);
+                }
+            } else {
+                const std::size_t point_count = std::min<std::size_t>(kPoseJointCount15, message.point_count);
+                for (std::size_t i = 0; i < point_count * 3; ++i) output.xyz[i] = message.xyz[i];
+                for (std::size_t i = 0; i < point_count * 4; ++i) output.wxyz[i] = message.wxyz[i];
+            }
             publisher_v1_->Write(output);
         } else {
             MocapUE_MsgV2 output{};
             output.fps = message.fps;
             output.timestamp = message.timestamp;
-            const std::size_t point_count = std::min<std::size_t>(joint_count_, message.point_count);
-            for (std::size_t i = 0; i < point_count * 3; ++i) output.xyz[i] = message.xyz[i];
-            for (std::size_t i = 0; i < point_count * 4; ++i) output.wxyz[i] = message.wxyz[i];
-            if (message.point_count == 15) std::strcpy(output.bone_version, "Cyborg15v1"); else if (message.point_count == 23) std::strcpy(output.bone_version, "Cyborg23v1");
-            // output is zero-initialized: all unused xyz/wxyz entries and bone_version remain zero.
+
+            if (publish_mode_ == PublishMode::V2_15 && use_23_for_15_) {
+                for (std::size_t destination_joint = 0; destination_joint < kSelected15From23.size(); ++destination_joint) {
+                    copy_joint(kSelected15From23[destination_joint], destination_joint, output.xyz, output.wxyz);
+                }
+                std::strcpy(output.bone_version, "Cyborg15v1");
+            } else {
+                const std::size_t point_count = std::min<std::size_t>(output_joint_count_, message.point_count);
+                for (std::size_t i = 0; i < point_count * 3; ++i) output.xyz[i] = message.xyz[i];
+                for (std::size_t i = 0; i < point_count * 4; ++i) output.wxyz[i] = message.wxyz[i];
+                if (publish_mode_ == PublishMode::V2_15) {
+                    std::strcpy(output.bone_version, "Cyborg15v1");
+                } else if (publish_mode_ == PublishMode::V2_23) {
+                    std::strcpy(output.bone_version, "Cyborg23v1");
+                }
+            }
             publisher_v2_->Write(output);
         }
         ++frame_idx;
@@ -1195,15 +1348,21 @@ private:
     std::string pose_key_;
     std::string topic_name_;
     PublishMode publish_mode_ = PublishMode::Legacy15;
-    std::size_t joint_count_ = kPoseJointCount15;
+    bool use_23_for_15_ = false;
+    std::size_t output_joint_count_ = kPoseJointCount15;
+    std::size_t source_joint_count_ = kPoseJointCount15;
     std::unique_ptr<custom::ChannelPublisher<MocapUE_Msg>> publisher_v1_;
     std::unique_ptr<custom::ChannelPublisher<MocapUE_MsgV2>> publisher_v2_;
 
     MotionClip idle_{"idle", "resources/local_mocap_data/idle.json"};
     MotionClip forward_{"forward", "resources/local_mocap_data/forward.json"};
+    MotionClip forward_ready_{"forward_ready", "resources/local_mocap_data/forward_ready.json"};
     MotionClip backward_{"back", "resources/local_mocap_data/back.json"};
+    MotionClip backward_ready_{"back_ready", "resources/local_mocap_data/back_ready.json"};
     MotionClip left_{"left", "resources/local_mocap_data/left.json"};
+    MotionClip left_ready_{"left_ready", "resources/local_mocap_data/left_ready.json"};
     MotionClip right_{"right", "resources/local_mocap_data/right.json"};
+    MotionClip right_ready_{"right_ready", "resources/local_mocap_data/right_ready.json"};
     MotionClip left_rotate_{"left_rotat", "resources/local_mocap_data/left_rotat.json"};
     MotionClip right_rotate_{"right_rotat", "resources/local_mocap_data/right_rotat.json"};
     std::vector<MotionClip> motions_;
@@ -1216,6 +1375,8 @@ private:
     ControlSource active_control_source_ = ControlSource::None;
     MotionCommand last_published_command_ = MotionCommand::None;
     int active_motion_index_ = -1;
+    bool playing_ready_ = false;
+    float base_main_start_robot_yaw_ = 0.0f;
     std::size_t motion_frame_index_ = 0;
 
     TransitionPhase transition_phase_ = TransitionPhase::None;
@@ -2077,10 +2238,12 @@ private:
 
         const PoseFrame& frame = controller_->PublishedFrame();
         out << ",\"points\":[";
-        for (std::size_t joint = 0; joint < frame.point_count; ++joint) {
+        const std::size_t web_point_count = std::min(controller_->PointCount(), frame.point_count);
+        for (std::size_t joint = 0; joint < web_point_count; ++joint) {
             if (joint) out << ',';
-            const std::size_t xyz = joint * 3;
-            const std::size_t wxyz = joint * 4;
+            const std::size_t source_joint = controller_->Uses23SourceFor15() ? kSelected15From23[joint] : joint;
+            const std::size_t xyz = source_joint * 3;
+            const std::size_t wxyz = source_joint * 4;
             out << "{\"index\":" << joint << ",\"x\":" << frame.xyz[xyz] << ",\"y\":" << frame.xyz[xyz + 1] << ",\"z\":" << frame.xyz[xyz + 2] << ",\"w\":" << frame.wxyz[wxyz] << ",\"qx\":" << frame.wxyz[wxyz + 1] << ",\"qy\":" << frame.wxyz[wxyz + 2] << ",\"qz\":" << frame.wxyz[wxyz + 3] << "}";
         }
         out << "]";
@@ -2657,7 +2820,7 @@ private:
     $('active').textContent=s.active || 'idle';
     $('frames').textContent=`${Number(s.frameIndex)+1} / ${s.frameCount} · published ${s.publishedFrames}`;
     const r=s.root||{}; $('rootX').textContent=Number(r.x||0).toFixed(3); $('rootY').textContent=Number(r.y||0).toFixed(3);
-    $('rootZ').textContent=Number(r.z||0).toFixed(3); $('yaw').textContent=Number(r.yaw||0).toFixed(3);
+    $('rootZ').textContent=Number(r.z||0).toFixed(3); $('yaw').textContent=(Number(r.yaw||0)*180/Math.PI).toFixed(2)+'°';
     posePoints=Array.isArray(s.points)?s.points:[];$('pointCount').textContent=String(s.pointCount || posePoints.length || 0);drawPose();
     document.querySelectorAll('[data-hold]').forEach(b => b.classList.toggle('active', b.dataset.hold===s.activeCommand));
     renderMotions(s.motions,s.activeMotionIndex);
@@ -2746,6 +2909,7 @@ int main(int argc, char** argv) {
         ("gamepad-deadzone", "Gamepad axis deadzone, 0-32767", cxxopts::value<int>() ->default_value( std::to_string(kDefaultGamepadDeadzone))) 
         ("topic", "DDS topic; empty means cfg->mocap_local_topic", cxxopts::value<std::string>() ->default_value(kDefaultTopic)) 
         ("mocap_msg_type", "Publish type: msgV1_15 (MocapUE_Msg/15 points), msgV2_15 (MocapUE_MsgV2/15 points), or msgV2_23 (MocapUE_MsgV2/23-point files)", cxxopts::value<std::string>()->default_value("msgV1_15"))
+        ("use-23-for-15", "For msgV1_15/msgV2_15, load 23-point clips and publish selected joints 0,1,2,3,4,5,6,7,8,13,14,15,17,18,19 as 15 points", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("web-control", "Enable LAN web control", cxxopts::value<bool>() ->default_value( kDefaultWebControlEnabled ? "true" : "false") ->implicit_value("true")) 
         ("web-bind", "Web server bind IPv4 address", cxxopts::value<std::string>() ->default_value(kDefaultWebBind)) 
         ("web-port", "Web server TCP port", cxxopts::value<int>() ->default_value( std::to_string(kDefaultWebPort))) 
@@ -2771,10 +2935,15 @@ int main(int argc, char** argv) {
     const std::string web_token = result["web-token"].as<std::string>();
     const std::string topic_argument = result["topic"].as<std::string>();
     const std::string mocap_msg_type = result["mocap_msg_type"].as<std::string>();
+    const bool use_23_for_15 = result["use-23-for-15"].as<bool>();
     PublishMode publish_mode = PublishMode::Legacy15;
     if (!ParsePublishMode(mocap_msg_type, &publish_mode)) {
         FRC_CRITICAL("[Main] --mocap_msg_type must be one of: msgV1_15, msgV2_15, msgV2_23; current value = " << mocap_msg_type);
         return -1;
+    }
+
+    if (use_23_for_15 && publish_mode == PublishMode::V2_23) {
+        FRC_WARN("[Main] --use-23-for-15 has no effect with msgV2_23 because all 23 points are already published.");
     }
 
     if (gamepad_deadzone < 0 || gamepad_deadzone > 32767) {
@@ -2806,7 +2975,7 @@ int main(int argc, char** argv) {
     const std::string pose_key = PoseKeyFromRobotName(cfg->robot_name);
 
     if (pose_key.empty()) {
-        FRC_CRITICAL( "[UnsupportedRobot] robot_name=" << cfg->robot_name << "; supported: unitree_g1, wlrobot_o1, " "engine_pm01, kepler_k2, green");
+        FRC_CRITICAL( "[UnsupportedRobot] robot_name=" << cfg->robot_name << "; supported: unitree_g1, wlrobot_o1, " "engine_pm01, kepler_k2, sber_green");
         return -1;
     }
 
@@ -2819,7 +2988,7 @@ int main(int argc, char** argv) {
 
     custom::ChannelFactory::Instance()->Init( cfg->local_mocap_domain_id);
 
-    MotionPublisherController controller( cfg, pose_key, selected_topic, publish_mode);
+    MotionPublisherController controller( cfg, pose_key, selected_topic, publish_mode, use_23_for_15);
 
     if (!controller.Initialize()) {
         FRC_CRITICAL( "[InitializationFailed] DDS publisher or required motion-file initialization failed; check the terminal output and resources/local_mocap_data/ directory.");
