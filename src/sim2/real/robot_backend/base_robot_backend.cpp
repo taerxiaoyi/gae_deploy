@@ -82,8 +82,11 @@ void BaseRobotBackend::initMocapUsedMsgPublisher() {
 
 void BaseRobotBackend::publishKeypoints(const Eigen::VectorXf& keypoints) {
   if (!keypoints_publisher_) return;
-  if (keypoints.size() != 90) return;
-  Eigen::Map<Eigen::VectorXf>(keypoints_msg_.keypoints, 90) = keypoints;
+  if (keypoints.size() <= 0 || keypoints.size() > 90 || keypoints.size() % 3 != 0) return;
+
+  Eigen::Map<Eigen::VectorXf> message_keypoints(keypoints_msg_.keypoints, 90);
+  message_keypoints.setZero();
+  message_keypoints.head(keypoints.size()) = keypoints;
   keypoints_publisher_->Write(keypoints_msg_);
 }
 

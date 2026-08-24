@@ -13,26 +13,13 @@ void SberGreenBackend::initChannel()
 {
   BaseRobotBackend::initChannel();
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
-  if (cfg_->enable_shutdown_motion_service) shutdownMotionService();
+  shutdownMotionService();
   BaseRobotBackend::checkMsgType();
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
 }
 
 void SberGreenBackend::shutdownMotionService(){
-  BaseRobotBackend::shutdownMotionService();
-  // try to shutdown motion control-related service
-  msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
-  msc_->SetTimeout(5.0f);
-  msc_->Init();
-  std::string form, name;
-  while (msc_->CheckMode(form, name), !name.empty()) {
-    FRC_INFO("[SberGreenBackend.shutdownMotionService] predefine:try_deactivate_motion_service");
-    if (msc_->ReleaseMode())
-      FRC_INFO("[SberGreenBackend.shutdownMotionService] predefine:release_mode_failed");
-    else
-      FRC_INFO("[SberGreenBackend.shutdownMotionService] predefine:release_mode_success");
-    sleep(5);
-  }
+
 }
 
 void SberGreenBackend::initHgChannels(){

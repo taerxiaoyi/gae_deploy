@@ -6,6 +6,9 @@
 - Add computer gamepad for mujoco robots simulation
 - Add mocap keypoints visualization in mujoco robots simulation
 
+### Fixed
+- Fix different robots keypoints visualization render error
+
 ## [1.2.0.6] - 2026-08-20
 
 ### Added

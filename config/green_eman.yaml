@@ -84,7 +84,7 @@ tasks:
         engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
         num_actions: 27
-        num_output_additional: 90
+        num_output_additional: 84
         num_hidden: 0 # num_hidden define by json file
 
         # custom task cfg
