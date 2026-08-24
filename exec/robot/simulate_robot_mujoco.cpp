@@ -4,6 +4,9 @@
 #include "utility/timer.h"
 #include "utility/logger.h"
 #include "utility/cxxopts.hpp"
+#ifdef USE_SDL_GAMEPAD
+#include "hardware/gampad/computer_gamepad.h"
+#endif
 #include "sim2/base_env_attribute.h"
 #include "sim2/simulator/base_mujoco.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
@@ -12,12 +15,24 @@
 class MujocoPublisher: public MujocoSimulationBase, public BaseEnvAttribute{
 public:
     MujocoPublisher(std::shared_ptr<BaseRobotConfig> cfg,
-                    const std::string& hands_type)
+                    bool enable_computer_gamepad,
+                    int gamepad_id,
+                    float gamepad_dead_zone)
         : MujocoSimulationBase(cfg->getXMLPath(cfg->hands_type)),
           BaseEnvAttribute(cfg)
     {
         initWorld();
         initPublisher();
+#ifdef USE_SDL_GAMEPAD
+        if (enable_computer_gamepad) {
+            computer_gamepad_ = std::make_unique<ComputerGamepad>(gamepad_id, gamepad_dead_zone, cfg_->gamepad_type);
+            if (!computer_gamepad_->start()) computer_gamepad_.reset();
+        }
+#else
+        if (enable_computer_gamepad) {
+            FRC_WARN("[MujocoPublisher.Const] Computer gamepad support requires SDL2 when building simulate_robot_mujoco");
+        }
+#endif
     }
 
     void initWorld() {
@@ -82,6 +97,17 @@ public:
 
         static int64_t timestamp = 1;
         robot_backend_raw_state_.tick = timestamp;
+#ifdef USE_SDL_GAMEPAD
+        if (computer_gamepad_) {
+            if (!computer_gamepad_->isConnected()) {
+                robot_backend_raw_state_.wireless_remote.fill(0);
+            } else if (!computer_gamepad_->getWirelessRemote(robot_backend_raw_state_.wireless_remote)) {
+                FRC_ERROR("[MujocoPublisher.fetchData] Unsupported gamepad type: " << cfg_->gamepad_type);
+                robot_backend_raw_state_.wireless_remote.fill(0);
+                computer_gamepad_.reset();
+            }
+        }
+#endif
         robot_backend_->publishLowstate(robot_backend_raw_state_);
         ++timestamp;
     }
@@ -96,6 +122,9 @@ private:
     std::unique_ptr<BaseRobotBackend> robot_backend_;
     CustomTypes::RobotBackendRawState robot_backend_raw_state_;
     CustomTypes::RobotBackendAction   robot_backend_action_;
+#ifdef USE_SDL_GAMEPAD
+    std::unique_ptr<ComputerGamepad> computer_gamepad_;
+#endif
 };
 
 std::shared_ptr<BaseRobotConfig> config = nullptr;
@@ -103,13 +132,32 @@ std::shared_ptr<BaseRobotConfig> config = nullptr;
 int main(int argc, char** argv) {
     std::string exec_name = tools::getExecFileName(argv);
     ProgramOptions opts;
+    bool enable_computer_gamepad = false;
+    int gamepad_id = 0;
+    float gamepad_dead_zone = 0.05f;
 
     try {
         cxxopts::Options options(exec_name, "Simulate robot to publish lowstate and proceed torque");
         tools::addCommonRobotOptions(options);
+        options.add_options("simulator")
+          ("gamepad-control", "Use a computer gamepad as the simulated robot gamepad", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
+          ("gamepad-id", "SDL game controller index", cxxopts::value<int>()->default_value("0"))
+          ("gamepad-deadzone", "Computer gamepad dead zone, 0.0-1.0", cxxopts::value<float>()->default_value("0.05"));
         auto result = options.parse(argc, argv);
         if(tools::handleCommonCliFlow(result, options)) return 0;
         if(!tools::getCommonOpts(opts, result)) return -1;
+
+        enable_computer_gamepad = result["gamepad-control"].as<bool>();
+        gamepad_id = result["gamepad-id"].as<int>();
+        gamepad_dead_zone = result["gamepad-deadzone"].as<float>();
+        if (gamepad_id < 0) {
+            FRC_ERROR("[Main] gamepad-id must be greater than or equal to 0");
+            return -1;
+        }
+        if (gamepad_dead_zone < 0.0f || gamepad_dead_zone >= 1.0f) {
+            FRC_ERROR("[Main] gamepad-deadzone must be in range 0.0-1.0");
+            return -1;
+        }
     } catch (const std::exception& e) {
         FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());
         return 1;
@@ -119,7 +167,10 @@ int main(int argc, char** argv) {
         config = tools::loadConfig(opts.config_name);
         tools::adjustConfigByOpts(config, opts);
 
-        MujocoPublisher publisher(config, opts.hands_type);
+        MujocoPublisher publisher(config,
+                                  enable_computer_gamepad,
+                                  gamepad_id,
+                                  gamepad_dead_zone);
         publisher.run();
     } catch (const std::exception& e) {
         FRC_ERROR("Exception: " << e.what());
@@ -127,5 +178,4 @@ int main(int argc, char** argv) {
     }
     return 0;
 }
-
 

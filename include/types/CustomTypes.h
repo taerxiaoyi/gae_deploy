@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Eigen/Dense>
+#include <array>
 #include <iostream>
 #include <vector>
 
@@ -124,6 +125,7 @@ namespace CustomTypes {
       Eigen::Vector3f root_ang_vel;
       Eigen::Vector3f root_lin_vel;
       Eigen::Vector3f root_lin_acc;
+      std::array<uint8_t, 40> wireless_remote{};
       uint64_t tick{0};
 
       RobotBackendRawState(int jointDim = 12) {

@@ -241,6 +241,7 @@ void WlrobotO1Backend::LowCmdHgHandler(const void *message) {
 void WlrobotO1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& raw_state) {
   LowState_ dds_low_state{};
   dds_low_state.sequences() = raw_state.tick;
+  dds_low_state.wireless_remote() = raw_state.wireless_remote;
 
   dds_low_state.imu_state().gyroscope()[0] = raw_state.root_ang_vel[0];
   dds_low_state.imu_state().gyroscope()[1] = raw_state.root_ang_vel[1];

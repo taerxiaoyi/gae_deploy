@@ -5,6 +5,7 @@ Ensure the following packages and libraries are installed:
 - [LibTorch](https://pytorch.org/get-started/locally/) (option)
 - glfw3: `sudo apt install libglfw3-dev` (option)
 - [TensorRT](https://developer.nvidia.com/tensorrt)(option)
+- SDL2: `sudo apt install libsdl2-dev` (option)
  
 ## Environment Variables
 Before building the project, make sure to set the following environment variables to point to the correct library paths:

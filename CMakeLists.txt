@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.2.0.6)
+project(policy_deploy VERSION 1.2.0.7)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -234,8 +234,20 @@ if(USE_WEBCTRL)
 endif()
 
 if (USE_GLFW AND USE_MUJOCO)
+    find_package(SDL2 QUIET)
     add_policy_exec(simulate_robot_mujoco exec/robot/)
     add_policy_exec(check_robot_status exec/robot/)
+    if(SDL2_FOUND)
+        target_compile_definitions(simulate_robot_mujoco PRIVATE USE_SDL_GAMEPAD)
+        if(TARGET SDL2::SDL2)
+            target_link_libraries(simulate_robot_mujoco PRIVATE SDL2::SDL2)
+        else()
+            target_include_directories(simulate_robot_mujoco PRIVATE ${SDL2_INCLUDE_DIRS})
+            target_link_libraries(simulate_robot_mujoco PRIVATE ${SDL2_LIBRARIES})
+        endif()
+    else()
+        color_message(STATUS yellow "[INFO] SDL2 not found, computer gamepad support is disabled")
+    endif()
 endif()
 
 if(USE_HTTP)
@@ -245,3 +257,4 @@ endif()
 ##################### Install and CPack rules #####################
 include(InstallRules)
 # include(CPackConfig)
+

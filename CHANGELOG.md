@@ -1,5 +1,10 @@
 # Change log
 
+## [1.2.0.6] - 2026-08-24
+
+### Added
+- Add computer gamepad for mujoco robots simulation
+
 ## [1.2.0.6] - 2026-08-20
 
 ### Added

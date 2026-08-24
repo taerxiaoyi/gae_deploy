@@ -169,6 +169,7 @@ void KeplerK2Backend::LowCmdHgHandler(const void *message) {
 void KeplerK2Backend::publishLowstate(const CustomTypes::RobotBackendRawState& raw_state) {
   LowState_ dds_low_state{};
   dds_low_state.tick() = raw_state.tick;
+  dds_low_state.wireless_remote() = raw_state.wireless_remote;
 
   dds_low_state.imu_state().rpy()[0] = raw_state.root_ang_vel[0];
   dds_low_state.imu_state().rpy()[1] = raw_state.root_ang_vel[1];
