@@ -463,6 +463,48 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
             for (const auto& arg : gae_args) gae_argv.push_back(arg.c_str()); 
             gae_argv.push_back(nullptr);
 
+            // set env 
+            char         exe_path[1024];
+            char         install_root[1024];
+            char         buf[4096];
+            /* 读取自身路径推导 install 根目录
+            * orin_dec 在 install/bin/ 下 → install_root = install/ */
+            {
+                ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
+                if (len > 0) {
+                    exe_path[len] = '\0';
+                    /* 去掉 bin/orin_dec → install_root */
+                    char *bin = strstr(exe_path, "/bin/");
+                    if (bin) {
+                        *bin = '\0';
+                        snprintf(install_root, sizeof(install_root), "%s", exe_path);
+                    }
+                    else {
+                        getcwd(install_root, sizeof(install_root));
+                    }
+                } else {
+                    getcwd(install_root, sizeof(install_root));
+                }
+            }
+            /* LD_LIBRARY_PATH: 绝对路径, memfd exec 也能正确解析 */
+            snprintf(buf, sizeof(buf), "%s/lib", install_root);
+            {
+                char *cur_ld = getenv("LD_LIBRARY_PATH");
+                if (cur_ld != NULL)
+                {
+                    size_t remain = sizeof(buf) - strlen(buf) - 1;
+                    snprintf(buf + strlen(buf), remain, ":%s", cur_ld);
+                }
+            }
+            setenv("LD_LIBRARY_PATH", buf, 1);
+            printf("orin_dec: LD_LIBRARY_PATH = %s\n", buf);
+            /* POLICY_DEPLOY_HOME: 绝对路径, g1 getPath() 用 */
+            snprintf(buf, sizeof(buf), "%s/share/policy_deploy", install_root);
+            setenv("POLICY_DEPLOY_HOME", buf, 1);
+            printf("orin_dec: POLICY_DEPLOY_HOME = %s\n", buf);
+            printf("orin_dec: starting decrypt flow\n");
+            printf("  gae_enc_path = %s\n", gae_enc_path);
+
             int ret = 0;
             ret = orin_gae_dec(gae_enc_path, gae_argv.data());
             if (ret != 0) {
