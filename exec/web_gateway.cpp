@@ -1,7 +1,11 @@
 #include <string>
+#include <set>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
+#include <ifaddrs.h>
+#include <arpa/inet.h>
+#include <net/if.h>
 #include <httplib.h>
 #include <filesystem>
 #include "utility/tools.h"
@@ -27,7 +31,7 @@ public:
   }
 
   bool run() {
-    FRC_HIGHLIGHT("[WebGateway.run] Screen controller: http://" << options_.bind_address << ':' << options_.port);
+    printAccessAddresses();
     FRC_INFO("[WebGateway.run] Robot HTTP: http://" << options_.robot_host << ':' << options_.robot_port);
     FRC_INFO("[WebGateway.run] Config: " << options_.config_name);
     FRC_INFO("[WebGateway.run] Web directory: " << std::filesystem::absolute(options_.web_directory));
@@ -45,6 +49,54 @@ public:
   }
 
 private:
+  void printAccessAddresses() const {
+    if (options_.bind_address != "0.0.0.0") {
+      FRC_HIGHLIGHT("[WebGateway.run] Panel address: http://" << options_.bind_address << ':' << options_.port);
+      return;
+    }
+
+    FRC_INFO("[WebGateway.run] Listening on 0.0.0.0:" << options_.port << " (all IPv4 interfaces)");
+    FRC_HIGHLIGHT("[WebGateway.run] Local panel: http://127.0.0.1:" << options_.port);
+
+    ifaddrs* interfaces = nullptr;
+    if (getifaddrs(&interfaces) != 0) {
+      FRC_WARN("[WebGateway.run] Failed to get network interface addresses");
+      return;
+    }
+
+    std::set<std::pair<std::string, std::string>> addresses;
+    for (ifaddrs* interface = interfaces;
+         interface != nullptr;
+         interface = interface->ifa_next) {
+      if (interface->ifa_addr == nullptr ||
+          interface->ifa_addr->sa_family != AF_INET ||
+          (interface->ifa_flags & IFF_UP) == 0 ||
+          (interface->ifa_flags & IFF_LOOPBACK) != 0) {
+        continue;
+      }
+
+      char address[INET_ADDRSTRLEN]{};
+      const auto* socket_address = reinterpret_cast<const sockaddr_in*>(
+          interface->ifa_addr);
+      if (inet_ntop(AF_INET,
+                    &socket_address->sin_addr,
+                    address,
+                    sizeof(address)) != nullptr) {
+        addresses.emplace(interface->ifa_name, address);
+      }
+    }
+    freeifaddrs(interfaces);
+
+    for (const auto& [interface_name, address] : addresses) {
+      FRC_HIGHLIGHT("[WebGateway.run] Network panel [" << interface_name
+                    << "]: http://" << address << ':' << options_.port);
+    }
+
+    if (addresses.empty()) {
+      FRC_WARN("[WebGateway.run] No external IPv4 address is currently available");
+    }
+  }
+
   void initHttpServer() {
     if (options_.port <= 0 || options_.port > 65535) {
       throw std::runtime_error("port must be in range 1-65535");
