@@ -38,6 +38,7 @@ endfunction()
 
 # Build Option switch
 register_build_option(ENCRYPTION USE_ENCRYPTION "Enable Encryption build mode")
+register_build_option(ORINDEC USE_ORINDEC "Enable OrinDec build mode")
 register_build_option(RELEASE USE_RELEASE "Enable Release build mode")
 register_build_option(WEBCTRL USE_WEBCTRL "Enable WebCtrl build mode")
 register_build_option(GLFW USE_GLFW "Enable GLFW build mode")

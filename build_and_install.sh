@@ -57,9 +57,20 @@ else
     info "🔒 disable web ctrl mode (WEBCTRL=OFF)"
 fi
 
+# === Step 1.8: if use orin dec ===
+info "是否启用 OrinDec ?(y/n)"
+read -r orin_dec_answer
+if [[ "$orin_dec_answer" =~ ^[Yy]$ ]]; then
+    ORINDEC_MODE=ON
+    info "🔒 enable orin dec mode (ORINDEC=ON)"
+else
+    WEBCTRL_MODE=OFF
+    info "🔒 disable orin dec mode (ORINDEC=OFF)"
+fi
+
 # === Step 2: 生成构建系统 ===
 info "正在生成 CMake 构建系统..."
-cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}" -DRELEASE="${RELEASE_MODE}" -DWEBCTRL="${WEBCTRL_MODE}"
+cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}" -DRELEASE="${RELEASE_MODE}" -DWEBCTRL="${WEBCTRL_MODE}" -DORINDEC="${ORINDEC_MODE}"
 ok "CMake 配置完成。"
 
 # === Step 3: 编译项目 ===
