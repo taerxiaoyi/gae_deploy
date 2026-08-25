@@ -57,6 +57,13 @@ void RuntimeStatus::setTaskName(const std::string& task_name) {
   snapshot_.current_task = task_name;
 }
 
+void RuntimeStatus::setRobotState(int state_code, const std::string& state_name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  snapshot_.robot_state_available = true;
+  snapshot_.robot_strate_code = state_code;
+  snapshot_.robot_state_name = state_name;
+}
+
 void RuntimeStatus::setActiveMocapSource(MocapSource source) {
   std::lock_guard<std::mutex> lock(mutex_);
   snapshot_.active_mocap_source = source;
@@ -233,7 +240,14 @@ std::string RuntimeStatus::toJson() const {
     {"robot", {
       {"enable", true},
       {"robot_id", status.robot_cfg.id},
-      {"robot_type", status.robot_cfg.robot_type}
+      {"robot_type", status.robot_cfg.robot_type},
+      {
+        "current_state", {
+          {"available", status.robot_state_available},
+          {"code", status.robot_strate_code},
+          {"name", status.robot_state_name},
+        }
+      }
     }},
 
     {"hands", {

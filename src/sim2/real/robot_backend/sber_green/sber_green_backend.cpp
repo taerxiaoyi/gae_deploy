@@ -18,10 +18,6 @@ void SberGreenBackend::initChannel()
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
 }
 
-void SberGreenBackend::shutdownMotionService(){
-
-}
-
 void SberGreenBackend::initHgChannels(){
   // g1 and h1_2 use the hg msg type
   mode_pr_ = Mode::PR;

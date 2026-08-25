@@ -33,12 +33,14 @@ void WlrobotO1Backend::initRobotStateChannels() {
 
 void WlrobotO1Backend::RobotStateHandler(const void *message) {
   const Robotstate_& msg = *(const Robotstate_ *)message;
-  current_robot_state_   = static_cast<uint8_t>(msg.mode());
+  const uint8_t state = static_cast<uint8_t>(msg.mode());
+  current_robot_state_   = state;
   robot_state_received_  = true;
+  RuntimeStatus::instance().setRobotState(static_cast<int>(state), wlrobot_tools::robotStateToString(static_cast<RobotState>(state)));
 }
 
 void WlrobotO1Backend::shutdownMotionService() {
-  BaseRobotBackend::shutdownMotionService();
+  RuntimeStatus::instance().setPhase(RuntimePhase::SwitchingDebugMode); 
   robot_state_switch_publisher_ = std::make_unique<ChannelPublisher<RobotstateSwitch_>>(robot_cfg_.robot_state_switch_topic);
   robot_state_switch_publisher_->InitChannel();
   RobotstateSwitch_ robot_state_switch{};

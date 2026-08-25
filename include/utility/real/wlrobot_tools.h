@@ -51,4 +51,5 @@ enum class RobotState : uint8_t {
 
 namespace wlrobot_tools {
   void init_cmd_hg(LowCmd_& cmd, uint8_t mode_machine, Mode mode_pr);
+  const char* robotStateToString(RobotState state);
 }

@@ -6,6 +6,7 @@
 - Add computer gamepad for mujoco robots simulation
 - Add mocap keypoints visualization in mujoco robots simulation
 - Add localmocap and webgateway service installation
+- Add current robot state and status
 
 ### Fixed
 - Fix different robots keypoints visualization render error

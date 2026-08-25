@@ -81,6 +81,11 @@ struct RuntimeSnapshot {
   MocapConfig internal_mocap;
   std::string mocap_msg_version = "v1";
   std::string bone_version;
+
+  // robotstate
+  bool robot_state_available = false;
+  int robot_strate_code = -1;
+  std::string robot_state_name = "unknown";
 };
 
 class RuntimeStatus {
@@ -100,6 +105,7 @@ public:
   void setPhase(RuntimePhase phase);
   void setTaskName(const std::string& task_name);
   void setActiveMocapSource(MocapSource source);
+  void setRobotState(int state_code, const std::string& state_name);
   void setInferenceLatencyMs(float latency_ms);
   void setMocapBoneVersion(const std::string& bone_version);
   void setExternalMocapConnected();

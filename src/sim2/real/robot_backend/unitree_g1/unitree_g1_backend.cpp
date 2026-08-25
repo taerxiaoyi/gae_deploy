@@ -19,7 +19,7 @@ void UnitreeG1Backend::initChannel()
 }
 
 void UnitreeG1Backend::shutdownMotionService(){
-  BaseRobotBackend::shutdownMotionService();
+  RuntimeStatus::instance().setPhase(RuntimePhase::SwitchingDebugMode); 
   // try to shutdown motion control-related service
   msc_ = std::make_shared<unitree::robot::b2::MotionSwitcherClient>();
   msc_->SetTimeout(5.0f);
@@ -33,6 +33,7 @@ void UnitreeG1Backend::shutdownMotionService(){
       FRC_INFO("[UnitreeG1Backend.shutdownMotionService] predefine:release_mode_success");
     sleep(5);
   }
+  RuntimeStatus::instance().setRobotState(static_cast<int>(7), "debug_mode");
 }
 
 void UnitreeG1Backend::initHgChannels(){

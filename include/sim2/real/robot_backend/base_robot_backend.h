@@ -13,7 +13,10 @@ public:
   BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& net_interface);
   virtual ~BaseRobotBackend();
   void checkMsgType();
-  virtual void shutdownMotionService() { RuntimeStatus::instance().setPhase(RuntimePhase::SwitchingDebugMode); };
+  virtual void shutdownMotionService() { 
+    RuntimeStatus::instance().setPhase(RuntimePhase::SwitchingDebugMode); 
+    RuntimeStatus::instance().setRobotState(static_cast<int>(7), "debug_mode");
+  };
   virtual void initHgChannels() = 0;
   
   virtual void initChannel() = 0;

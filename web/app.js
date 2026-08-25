@@ -53,6 +53,21 @@
     external: "外部动捕"
   };
 
+  const robotStateLabels = {
+    none_mode: "无模式",
+    init_mode: "初始化模式",
+    disable_mode: "零力矩模式",
+    damp_mode: "阻尼模式",
+    zero_mode: "回零模式",
+    loco_mode: "运控模式",
+    gae_mode: "GAE 模式",
+    debug_mode: "调试模式",
+    error_mode: "故障模式",
+    maintain_mode: "维护模式",
+    squat_mode: "半蹲模式",
+    unknown: "未知状态"
+  };
+
   const skeletonEdges = {
     Cyborg15v1: [
       [0, 1], [1, 2], [2, 3], [3, 4],
@@ -200,6 +215,22 @@
     element.className = `mini-state ${enabled ? "online" : "offline"}`;
   }
 
+  function renderRobotState(state) {
+    const available = Boolean(state.available);
+    const stateName = state.name || "unknown";
+    const stateDisplayName = robotStateLabels[stateName] || display(stateName);
+    const stateBadge = $("robotState");
+
+    stateBadge.textContent = available
+      ? stateDisplayName
+      : "未收到";
+    stateBadge.className = `mini-state ${available
+      ? stateName === "error_mode" ? "error" : "online"
+      : "offline"}`;
+    $("robotStateName").textContent = available ? stateDisplayName : "--";
+    $("robotStateCode").textContent = available ? display(state.code) : "--";
+  }
+
   function renderRuntime(body) {
     const runtime = body.runtime || body;
     const runtimeInfo = runtime.runtime_info || {};
@@ -228,7 +259,7 @@
       : "--";
     $("precision").textContent = `精度 ${display(runtimeInfo.precision)}`;
 
-    setEnabledBadge($("robotState"), Boolean(robot.enable));
+    renderRobotState(robot.current_state || {});
     $("robotType").textContent = display(robot.robot_type);
     $("robotId").textContent = display(robot.robot_id);
 
@@ -812,3 +843,4 @@
   Object.values(viewers).forEach(viewer => viewer.resize());
   connect();
 })();
+

@@ -136,6 +136,12 @@ h3 {
   background: var(--green-soft);
 }
 
+.mini-state.error {
+  color: var(--red);
+  border-color: rgba(255, 101, 95, 0.3);
+  background: var(--red-soft);
+}
+
 .connection-badge.connecting {
   color: var(--amber);
 }
@@ -788,3 +794,4 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
