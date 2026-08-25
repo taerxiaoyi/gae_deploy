@@ -67,6 +67,6 @@ tasks:
 
 # publish
 is_published: true
-publish_name: 0814-o1-v3-10
+publish_name: 08-o1
 publish_version: 1.0.0
 publish_description: More agile. Lower latency. Always in sync with you.

@@ -67,6 +67,6 @@ tasks:
 
 # publish
 is_published: true
-publish_name: 0615-o1-v3
+publish_name: 06-o1
 publish_version: 1.0.0
 publish_description: Ready to run. Ready to jump. Let’s get moving!
