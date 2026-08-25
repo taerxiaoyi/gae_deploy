@@ -207,8 +207,6 @@ add_policy_exec(subscriber_MocapUEMsg exec/test/)
 add_policy_exec(publisher_MocapUEHandMsg exec/test/)
 add_policy_exec(subscriber_MocapUEHandMsg exec/test/)
 add_policy_exec(subscriber_RobotUEData exec/test/)
-add_policy_exec(publisher_localMocapMsg exec/local_mocap/)
-add_policy_exec(subscriber_drawMocapMsg exec/local_mocap/)
 
 if (USE_HANDTEST)
     add_policy_exec(hands_manipulation exec/hand/)
@@ -250,8 +248,10 @@ if (USE_GLFW AND USE_MUJOCO)
     endif()
 endif()
 
-if(USE_HTTP)
+if(USE_LOCALMOCAP)
     add_policy_exec(web_gateway exec/)
+    add_policy_exec(publisher_localMocapMsg exec/local_mocap/)
+    add_policy_exec(subscriber_drawMocapMsg exec/local_mocap/)
 endif()
 
 ##################### Install and CPack rules #####################

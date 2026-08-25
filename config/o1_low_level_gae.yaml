@@ -43,6 +43,9 @@ enable_auto_enter_policy: true
 enable_keep_init_dof_pos: false
 enable_warmup_imitate_self_mocap: false
 
+enable_http_control: true
+mocap_local_topic: O1LowLevelGAEMocapLocalTopic
+
 tasks:
     BaseTaskCfg:
         action_clip: 20.0

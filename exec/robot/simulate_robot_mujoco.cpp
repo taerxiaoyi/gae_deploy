@@ -206,16 +206,16 @@ int main(int argc, char** argv) {
         cxxopts::Options options(exec_name, "Simulate robot to publish lowstate and proceed torque");
         tools::addCommonRobotOptions(options);
         options.add_options("simulator")
-          ("gamepad-control", "Use a computer gamepad as the simulated robot gamepad", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
-          ("gamepad-id", "SDL game controller index", cxxopts::value<int>()->default_value("0"))
-          ("gamepad-deadzone", "Computer gamepad dead zone, 0.0-1.0", cxxopts::value<float>()->default_value("0.05"));
+          ("enable_gamepad_control", "Use a computer gamepad as the simulated robot gamepad", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
+          ("gamepad_id", "SDL game controller index", cxxopts::value<int>()->default_value("0"))
+          ("gamepad_deadzone", "Computer gamepad dead zone, 0.0-1.0", cxxopts::value<float>()->default_value("0.05"));
         auto result = options.parse(argc, argv);
         if(tools::handleCommonCliFlow(result, options)) return 0;
         if(!tools::getCommonOpts(opts, result)) return -1;
 
-        enable_computer_gamepad = result["gamepad-control"].as<bool>();
-        gamepad_id = result["gamepad-id"].as<int>();
-        gamepad_dead_zone = result["gamepad-deadzone"].as<float>();
+        enable_computer_gamepad = result["enable_gamepad_control"].as<bool>();
+        gamepad_id = result["gamepad_id"].as<int>();
+        gamepad_dead_zone = result["gamepad_deadzone"].as<float>();
         if (gamepad_id < 0) {
             FRC_ERROR("[Main] gamepad-id must be greater than or equal to 0");
             return -1;

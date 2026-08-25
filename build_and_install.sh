@@ -68,9 +68,20 @@ else
     info "🔒 disable orin dec mode (ORINDEC=OFF)"
 fi
 
+# === Step 1.9: if install local mocap ===
+info "是否 Install Local Mocap ?(y/n)"
+read -r local_mocap_answer
+if [[ "$local_mocap_answer" =~ ^[Yy]$ ]]; then
+    LOCALMOCAP_MODE=ON
+    info "🔒 enable local mocap mode (LOCALMOCAP=ON)"
+else
+    LOCALMOCAP_MODE=OFF
+    info "🔒 disable local mocap mode (LOCALMOCAP=OFF)"
+fi
+
 # === Step 2: 生成构建系统 ===
 info "正在生成 CMake 构建系统..."
-cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}" -DRELEASE="${RELEASE_MODE}" -DWEBCTRL="${WEBCTRL_MODE}" -DORINDEC="${ORINDEC_MODE}"
+cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}" -DRELEASE="${RELEASE_MODE}" -DWEBCTRL="${WEBCTRL_MODE}" -DORINDEC="${ORINDEC_MODE}" -DLOCALMOCAP="${LOCALMOCAP_MODE}"
 ok "CMake 配置完成。"
 
 # === Step 3: 编译项目 ===

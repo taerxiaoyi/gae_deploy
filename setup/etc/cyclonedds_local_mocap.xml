@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CycloneDDS>
+<Domain Id="0">
+    <General>
+        <Interfaces>
+            <NetworkInterface name="enp4s0" priority="default" multicast="default"/>
+        </Interfaces>
+    </General>
+</Domain>
+</CycloneDDS>
+

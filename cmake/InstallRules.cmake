@@ -7,6 +7,14 @@ install(TARGETS
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
+if(USE_LOCALMOCAP)
+    install(TARGETS
+        web_gateway
+        publisher_localMocapMsg
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
+
 if(USE_WEBCTRL)
     install(TARGETS
         switch_model
@@ -96,6 +104,22 @@ if (USE_MUJOCO)
         install(
             DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/o1_urdf/
             DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/o1_urdf
+        )
+    endif()
+endif()
+
+if (USE_LOCALMOCAP)
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/local_mocap_data)
+        install(
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/local_mocap_data/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/local_mocap_data
+        )
+    endif()
+
+    if(EXISTS ${CMAKE_SOURCE_DIR}/web)
+        install(DIRECTORY
+            ${CMAKE_SOURCE_DIR}/web/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/web
         )
     endif()
 endif()
