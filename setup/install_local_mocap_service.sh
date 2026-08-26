@@ -141,7 +141,7 @@ User=$SERVICE_USER
 WorkingDirectory=$WORK_DIR
 Environment=LD_LIBRARY_PATH=$LIB_DIR
 Environment=CYCLONEDDS_URI=$DDS_CONFIG
-ExecStart=/bin/bash -lc 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH && exec $RUN_PATH -c $CONFIG_NAME --mocap_msg_type $MOCAP_MSG_TYPE --terminal-control=false --gamepad-control=true --web-control=false'
+ExecStart=/bin/bash -lc 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH && exec $RUN_PATH -c $CONFIG_NAME --mocap_msg_type $MOCAP_MSG_TYPE --terminal-control=false --gamepad-control=true --web-control=true'
 Restart=always
 RestartSec=2
 KillSignal=SIGTERM

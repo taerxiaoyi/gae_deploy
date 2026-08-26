@@ -54,7 +54,6 @@ if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
     info "🔒 enable web ctrl mode (WEBCTRL=ON)"
 else
     WEBCTRL_MODE=OFF
-    info "🔒 disable web ctrl mode (WEBCTRL=OFF)"
 fi
 
 # === Step 1.8: if use orin dec ===
@@ -65,7 +64,6 @@ if [[ "$orin_dec_answer" =~ ^[Yy]$ ]]; then
     info "🔒 enable orin dec mode (ORINDEC=ON)"
 else
     WEBCTRL_MODE=OFF
-    info "🔒 disable orin dec mode (ORINDEC=OFF)"
 fi
 
 # === Step 1.9: if install local mocap ===
@@ -76,7 +74,6 @@ if [[ "$local_mocap_answer" =~ ^[Yy]$ ]]; then
     info "🔒 enable local mocap mode (LOCALMOCAP=ON)"
 else
     LOCALMOCAP_MODE=OFF
-    info "🔒 disable local mocap mode (LOCALMOCAP=OFF)"
 fi
 
 # === Step 2: 生成构建系统 ===

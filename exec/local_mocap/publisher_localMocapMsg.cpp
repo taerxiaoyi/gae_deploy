@@ -3065,7 +3065,7 @@ int main(int argc, char** argv) {
         return -1;
     }
 
-    auto local_control = cfg->getHttpControlConfig();
+    auto local_control = cfg->getLocalControlConfig();
     if (result.count("web-bind")) local_control.bind_address = result["web-bind"].as<std::string>();
     if (result.count("web-port")) local_control.port = result["web-port"].as<int>();
     if (result.count("web-token")) local_control.access_token = result["web-token"].as<std::string>();
