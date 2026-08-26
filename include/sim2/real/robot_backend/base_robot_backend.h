@@ -25,10 +25,6 @@ public:
   // keypoints visualization related
   void initKeypointsPublisher();
   void publishKeypoints(const Eigen::VectorXf& keypoints);
-  
-  // Mocap used msg related
-  void initMocapUsedMsgPublisher();
-  void publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg);
 
   virtual bool isConnected() const;
   virtual bool isPolicyAlive() const;

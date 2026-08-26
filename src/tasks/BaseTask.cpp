@@ -118,7 +118,3 @@ const Eigen::VectorXf& BaseTask::getVisualization() const{
 void BaseTask::reset(bool mocap_quat_init){
   engine_->reset(mocap_quat_init);
 }
-
-MocapUE_Msg BaseTask::getMocapUEMsg() const{
-  return last_mocap_msg;
-}

@@ -74,6 +74,18 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 
     // 5. initialize flags vector 
     flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
+
+    initMocapUsedMsgPublisher();
+}
+
+void MocapTask::initMocapUsedMsgPublisher() {
+  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+  mocap_used_msg_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUE_Msg>>(cfg_->mocap_ue5_response_topic, &MocapUE_Msg_desc);
+  mocap_used_msg_publisher_->InitChannel();
+}
+
+void MocapTask::publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg) {
+  mocap_used_msg_publisher_->Write(mocpaue_msg);
 }
 
 void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -212,7 +224,7 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         const auto msg15 = use_self_mocap
             ? mocap_receiver_->subscribe15Points("self", raw_obs)
             : mocap_receiver_->subscribe15Points();
-        last_mocap_msg = msg15;
+        publishMocapUsedMsg(msg15);
 
         if (mocap_cfg_->version_ == 1) {
             resolveTaskObservationV1(self_obs_len, msg15);
@@ -362,7 +374,7 @@ void MocapTask::resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& 
             ", keypoints=" + std::to_string(keypoints.size())
         );
     }
-
+    // observation.tail(keypoints.size()) = keypoints;
     observation.segment(flags_len + keypoints_len, old_self_obs_len) = observation.segment(flags_len, old_self_obs_len).eval();
     observation.segment(flags_len, keypoints_len) = keypoints;
 }

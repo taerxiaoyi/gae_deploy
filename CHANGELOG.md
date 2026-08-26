@@ -11,6 +11,9 @@
 ### Fixed
 - Fix different robots keypoints visualization render error
 
+### Changed
+- Sending Mocap used msg before inference
+
 ## [1.2.0.6] - 2026-08-20
 
 ### Added

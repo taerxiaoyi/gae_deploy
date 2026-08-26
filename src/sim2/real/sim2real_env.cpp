@@ -305,9 +305,6 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
   // publish keypoints
   publishMocapKeypoints();
-  // publish used mocap msg 
-  auto msg = state_machine_->getTaskMocapMsg(); 
-  robot_backend_->publishMocapUsedMsg(msg);
 }
 
 void Sim2RealEnv::sendHandsAction(){

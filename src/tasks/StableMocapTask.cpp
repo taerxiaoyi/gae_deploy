@@ -74,6 +74,18 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 
     // 5. initialize flags vector 
     flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
+
+    initMocapUsedMsgPublisher();
+}
+
+void StableMocapTask::initMocapUsedMsgPublisher() {
+  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
+  mocap_used_msg_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUE_Msg>>(cfg_->mocap_ue5_response_topic, &MocapUE_Msg_desc);
+  mocap_used_msg_publisher_->InitChannel();
+}
+
+void StableMocapTask::publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg) {
+  mocap_used_msg_publisher_->Write(mocpaue_msg);
 }
 
 void StableMocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -163,7 +175,7 @@ void StableMocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_o
 
     // 2. Receive mocap message from subscriber
     auto msg = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap ? stable_mocap_receiver_->subscribe15Points("self", raw_obs) : stable_mocap_receiver_->subscribe15Points();
-    last_mocap_msg = msg;
+    publishMocapUsedMsg(msg);
     
     // 3. Map raw mocap xyz data into a 15x3 Eigen matrix
     Eigen::Map<const Eigen::Matrix<float, 15, 3, Eigen::RowMajor>> xyz(msg.xyz, 15, 3);

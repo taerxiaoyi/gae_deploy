@@ -338,11 +338,6 @@ const Eigen::VectorXf& StateMachine::getTaskVisualization() {
   return tasks_[current_task_]->getVisualization();
 }
 
-MocapUE_Msg StateMachine::getTaskMocapMsg() {
-  std::lock_guard<std::mutex> lock(task_lock_);
-  return tasks_[current_task_]->getMocapUEMsg();
-}
-
 void StateMachine::changeTaskFlags() {
   std::lock_guard<std::mutex> lock(task_lock_);
   tasks_[current_task_]->changeFlags();

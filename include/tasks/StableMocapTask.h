@@ -102,12 +102,18 @@ public:
     void changeFlags() override;
 
 private:
+    void initMocapUsedMsgPublisher();
+    void publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg);
+
+private:
     const StableMocapTaskCfg* stable_mocap_cfg_ = nullptr;
     Eigen::VectorXi track_keypoints_indices_;
     Eigen::VectorXf mask_, flags_;
 
     std::unique_ptr<MocapMsgSubscriber> stable_mocap_receiver_;
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;
+
+    std::unique_ptr<custom::ChannelPublisher<MocapUE_Msg>> mocap_used_msg_publisher_; 
 };
 
 // Register Task

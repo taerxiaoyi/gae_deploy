@@ -186,7 +186,6 @@ public:
     virtual void reset(bool mocap_quat_init = false);
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);
-    virtual MocapUE_Msg getMocapUEMsg() const;
     virtual void changeFlags() {};
 
 protected:
@@ -205,7 +204,6 @@ protected:
     // mocap related
     Eigen::VectorXf visualization_;
     bool mocap_quat_init_ = false;
-    MocapUE_Msg last_mocap_msg;
 };
 
 
