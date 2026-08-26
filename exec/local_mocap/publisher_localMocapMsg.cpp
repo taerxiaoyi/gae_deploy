@@ -710,7 +710,9 @@ public:
 
         motions_ = LoadMotionClips(MotionDirectory(), pose_key_, source_joint_count_, Use23PointSourceFiles());
         saved_root_xyz_ = RootXyz(idle_.frames.front());
+        maintained_root_z_ = saved_root_xyz_[2];
         maintained_root_robot_yaw_ = RobotYawFromMocapQuaternion(RootWxyz(idle_.frames.front()), config_->robot_name);
+        base_main_start_root_z_ = maintained_root_z_;
         last_published_root_xyz_ = saved_root_xyz_;
         last_published_root_robot_yaw_ = maintained_root_robot_yaw_;
         active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
@@ -957,6 +959,9 @@ private:
         }
 
         saved_root_xyz_ = last_published_root_xyz_;
+        // Root Z is a maintained world-state value for every action.  Never let
+        // the previous clip's vertical offset become the next action's anchor.
+        saved_root_xyz_[2] = maintained_root_z_;
         if (ShouldUpdateMaintainedRootYaw(last_published_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
 
         active_command_ = command;
@@ -964,6 +969,7 @@ private:
         active_motion_index_ = command == MotionCommand::Motion ? motion_index : -1;
         playing_ready_ = IsBaseTranslationCommand(command);
         base_main_start_robot_yaw_ = maintained_root_robot_yaw_;
+        base_main_start_root_z_ = maintained_root_z_;
         motion_frame_index_ = 0;
 
         // Ready clips and the four translation clips are allowed to express their
@@ -1011,6 +1017,9 @@ private:
         const std::string previous_clip = ActiveClipNameString();
 
         saved_root_xyz_ = last_published_root_xyz_;
+        // X/Y are committed from the action, but Z is never committed by
+        // forward/back/left/right, rotations, or one-shot motions.
+        saved_root_xyz_[2] = maintained_root_z_;
         if (ShouldUpdateMaintainedRootYaw(last_published_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
 
         const RootPlacement idle_placement = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
@@ -1036,7 +1045,7 @@ private:
         motion_frame_index_ = 0;
 
         std::ostringstream stream;
-        stream << std::fixed << std::setprecision(3) << "[Control] Stopping/ending action: trigger source=" << (source == ControlSource::None ? "system" : ControlSourceName(source)) << "; previous source=" << ControlSourceName(previous_source) << "; previous action=" << previous_clip << "; transition from current frame back to idle for " << transition_duration_seconds_ << " s; transition FPS=" << transition_fps_ << "; transition frames=" << transition_frame_count_ << "; Root=(" << saved_root_xyz_[0] << ", " << saved_root_xyz_[1] << ", " << saved_root_xyz_[2] << ")；Yaw=" << maintained_root_robot_yaw_;
+        stream << std::fixed << std::setprecision(3) << "[Control] Stopping/ending action: trigger source=" << (source == ControlSource::None ? "system" : ControlSourceName(source)) << "; previous source=" << ControlSourceName(previous_source) << "; previous action=" << previous_clip << "; transition from current frame back to idle for " << transition_duration_seconds_ << " s; transition FPS=" << transition_fps_ << "; transition frames=" << transition_frame_count_ << "; Root=(" << saved_root_xyz_[0] << ", " << saved_root_xyz_[1] << ", " << saved_root_xyz_[2] << "); MaintainedZ=" << maintained_root_z_ << "; Yaw=" << maintained_root_robot_yaw_;
         const std::string message = stream.str();
         FRC_INFO(message);
 
@@ -1136,6 +1145,10 @@ private:
                 // maintained_root_robot_yaw_ intentionally remains the heading
                 // from before ready started, so releasing W/A/S/D returns to it.
                 base_main_start_robot_yaw_ = last_published_root_robot_yaw_;
+                // Preserve the ready clip's final Z only as a temporary baseline
+                // for the looping translation clip.  It is not committed to the
+                // maintained world Z and will be restored on release.
+                base_main_start_root_z_ = last_published_root_xyz_[2];
                 playing_ready_ = false;
 
                 const MotionClip* main_clip = ActiveClip();
@@ -1144,6 +1157,7 @@ private:
                     return;
                 }
 
+                saved_root_xyz_[2] = base_main_start_root_z_;
                 active_placement_ = BuildRootPlacement(
                     saved_root_xyz_,
                     base_main_start_robot_yaw_,
@@ -1175,9 +1189,10 @@ private:
             }
 
             if (IsBaseTranslationCommand(active_command_)) {
-                // Every loop is placed with the same yaw anchor captured from the
-                // ready clip. The translation clip may move its root yaw internally,
-                // but it never changes the maintained heading.
+                // Every loop is placed with the same yaw and Z anchors captured
+                // from the ready clip.  X/Y still accumulate normally, while root
+                // Z cannot drift from one locomotion loop to the next.
+                saved_root_xyz_[2] = base_main_start_root_z_;
                 active_placement_ = BuildRootPlacement(
                     saved_root_xyz_,
                     base_main_start_robot_yaw_,
@@ -1185,6 +1200,10 @@ private:
                     config_->robot_name,
                     true);
             } else {
+                // Rotation loops also keep the pre-action world Z.  A clip may
+                // contain vertical motion inside the loop, but that delta is not
+                // accumulated into the next loop.
+                saved_root_xyz_[2] = maintained_root_z_;
                 active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, active_clip->frames.front(), config_->robot_name, ShouldUpdateMaintainedRootYaw(active_command_));
             }
         }
@@ -1365,7 +1384,9 @@ private:
     ControlSource pending_source_ = ControlSource::None;
 
     Vec3 saved_root_xyz_{};
+    float maintained_root_z_ = 0.0f;
     float maintained_root_robot_yaw_ = 0.0f;
+    float base_main_start_root_z_ = 0.0f;
     Vec3 last_published_root_xyz_{};
     float last_published_root_robot_yaw_ = 0.0f;
     PoseFrame last_published_frame_{};
@@ -1951,6 +1972,7 @@ private:
             unitree_lowstate_subscriber_->InitChannel(
                 [this](const void* message) {
                     this->UnitreeLowStateHgHandler(message);
+                    if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[RobotLowStateGamepadBridge.StartUnitree] Received first lowstate message.");
                 },
                 1);
         } catch (const std::exception& e) {
@@ -1974,6 +1996,7 @@ private:
             wlrobot_lowstate_subscriber_->InitChannel(
                 [this](const void* message) {
                     this->WlrobotLowStateHgHandler(message);
+                    if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[RobotLowStateGamepadBridge.StartWlrobot] Received first lowstate message.");
                 },
                 1);
         } catch (const std::exception& e) {
@@ -2012,6 +2035,7 @@ private:
     std::unique_ptr<unitree::robot::ChannelSubscriber<UnitreeLowState>> unitree_lowstate_subscriber_;
     std::unique_ptr<unitree::robot::ChannelSubscriber<WlrobotLowState>> wlrobot_lowstate_subscriber_;
     bool started_ = false;
+    std::atomic<bool> is_receive_lowstate_{false};
 };
 
 class MotionWebServer {
