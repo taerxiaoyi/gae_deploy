@@ -3016,6 +3016,7 @@ int main(int argc, char** argv) {
     constexpr const char* kDefaultTopic = "";
     constexpr bool kDefaultWebControlEnabled = false;
 
+    ProgramOptions opts;
     cxxopts::Options options( "publisher_dds_controls_web", "Terminal + Listener common-gamepad + LAN web motion controller (Qt removed)");
     tools::addCommonRobotOptions(options);
 
@@ -3033,6 +3034,7 @@ int main(int argc, char** argv) {
 
     const auto result = options.parse(argc, argv);
     if (tools::handleCommonCliFlow(result, options)) return 0;
+    if(!tools::getCommonOpts(opts, result)) return -1;
 
     if (!result.count("config")) {
         FRC_INFO( "[MissingConfig] Use --config to specify the robot configuration file.\n" << options.help());
@@ -3060,6 +3062,8 @@ int main(int argc, char** argv) {
     const std::string config_name = result["config"].as<std::string>();
 
     cfg = tools::loadConfig(config_name);
+    tools::adjustConfigByOpts(cfg, opts);
+    
     if (!cfg) {
         FRC_CRITICAL( "[ConfigLoadFailed] Failed to load configuration: " << config_name);
         return -1;
