@@ -350,6 +350,17 @@ web_gateway:
     port: 3001
     access_token: "westlake"
 
+# local control
+local_control:
+    bind_address: 0.0.0.0 # lo
+    port: 8085
+    access_token: "westlake"
+
+# sub mocap
+sub_mocap:
+    bind_address: 0.0.0.0 # lo
+    port: 8086
+
 # webctrl
 mocap_ue5_web_topic: WR/MocapUE
 mocap_ue5_web_response_topic: WR/MocapUEResponse

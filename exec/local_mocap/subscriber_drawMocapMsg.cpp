@@ -1,28 +1,3 @@
-#include <algorithm>
-#include <array>
-#include <atomic>
-#include <cerrno>
-#include <chrono>
-#include <cmath>
-#include <csignal>
-#include <cstdint>
-#include <cstring>
-#include <fcntl.h>
-#include <iomanip>
-#include <iostream>
-#include <memory>
-#include <mutex>
-#include <sstream>
-#include <string>
-#include <thread>
-#include <vector>
-
-#include <ifaddrs.h>
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
-
 #include "utility/tools.h"
 #include "utility/logger.h"
 #include "utility/cxxopts.hpp"
@@ -691,8 +666,8 @@ int main(int argc, char** argv) {
     cxxopts::Options options( exec_name, "Subscribe Mocap Data and expose a pure Web/JavaScript visualizer");
     tools::addCommonRobotOptions(options);
     options.add_options("Web visualization")
-        ("web-bind", "Web server bind IPv4 address", cxxopts::value<std::string>()->default_value("0.0.0.0"))
-        ("web-port", "Web server TCP port", cxxopts::value<int>()->default_value("8081"))
+        ("web-bind", "Web server bind IPv4 address; overrides cfg->getSubMocapConfig().bind_address", cxxopts::value<std::string>())
+        ("web-port", "Web server TCP port; overrides cfg->getSubMocapConfig().port", cxxopts::value<int>())
         ("visualize", "Compatibility option; Web visualization is always enabled", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("mocap_msg_type", "Mocap message version, as msgV1_15, msgV2_15, msgV2_23.", cxxopts::value<std::string>()->default_value("msgV1_15"))
         ("visualize-axes", "Start Web visualization in orientation-axis mode", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
@@ -702,21 +677,9 @@ int main(int argc, char** argv) {
     if (tools::handleCommonCliFlow(result, options)) return 0;
     if (!tools::getCommonOpts(opts, result)) return -1;
 
-    const std::string web_bind = result["web-bind"].as<std::string>();
-    const int web_port = result["web-port"].as<int>();
     const bool start_with_axes = result["visualize-axes"].as<bool>();
     const bool print_frames = result["print-frames"].as<bool>();
     const std::string mocap_msg_type = result["mocap_msg_type"].as<std::string>();
-
-    if (web_port <= 0 || web_port > 65535) {
-        FRC_CRITICAL("--web-port must be in 1-65535; current value = " << web_port);
-        return -1;
-    }
-    in_addr parsed{};
-    if (::inet_pton(AF_INET, web_bind.c_str(), &parsed) != 1) {
-        FRC_CRITICAL("--web-bind is not a valid IPv4 address: " << web_bind);
-        return -1;
-    }
 
     config = tools::loadConfig(opts.config_name);
     if (!config) {
@@ -724,6 +687,22 @@ int main(int argc, char** argv) {
         return -1;
     }
     tools::adjustConfigByOpts(config, opts);
+
+    auto sub_mocap = config->getSubMocapConfig();
+    if (result.count("web-bind")) sub_mocap.bind_address = result["web-bind"].as<std::string>();
+    if (result.count("web-port")) sub_mocap.port = result["web-port"].as<int>();
+    const std::string web_bind = sub_mocap.bind_address;
+    const int web_port = sub_mocap.port;
+
+    if (web_port <= 0 || web_port > 65535) {
+        FRC_CRITICAL("--web-port/config sub_mocap.port must be in 1-65535; current value = " << web_port);
+        return -1;
+    }
+    in_addr parsed{};
+    if (::inet_pton(AF_INET, web_bind.c_str(), &parsed) != 1) {
+        FRC_CRITICAL("--web-bind/config sub_mocap.bind_address is not a valid IPv4 address: " << web_bind);
+        return -1;
+    }
 
     const std::string topic_name = config->mocap_local_topic;
     FrameStore store;

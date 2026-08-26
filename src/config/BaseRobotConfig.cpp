@@ -206,6 +206,14 @@ WebGateWayConfig BaseRobotConfig::getWebGateWayConfig() const {
     return web_gateway;
 }
 
+HttpControlConfig BaseRobotConfig::getLocalControlConfig() const {
+    return local_control;
+}
+
+HttpControlConfig BaseRobotConfig::getSubMocapConfig() const {
+    return sub_mocap;
+}
+
 YAML::Node BaseRobotConfig::getBodyPartsDofNode() const {
     if (!root_["body_parts_dof"]) {
         FRC_ERROR("[BaseRobotConfig.getBodyPartsDofNode] no 'body_parts_dof' section in yaml" );

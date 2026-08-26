@@ -154,6 +154,17 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     web_gateway.port          = gateway["port"].as<int>();
     web_gateway.access_token  = gateway["access_token"].as<std::string>();
 
+    // local control
+    const YAML::Node& get_local = root_["local_control"];
+    local_control.bind_address = get_local["bind_address"].as<std::string>();
+    local_control.port         = get_local["port"].as<int>();
+    local_control.access_token = get_local["access_token"].as<std::string>();
+
+    // sub mocap
+    const YAML::Node& get_sub_mocap = root_["sub_mocap"];
+    sub_mocap.bind_address = get_sub_mocap["bind_address"].as<std::string>();
+    sub_mocap.port         = get_sub_mocap["port"].as<int>();
+
     // kp kd
     const auto& kps = root_["kps"].as<std::vector<float>>();
     const auto& kds = root_["kds"].as<std::vector<float>>();

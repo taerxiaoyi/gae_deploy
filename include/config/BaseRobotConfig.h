@@ -70,6 +70,8 @@ public:
     GimbalConfig getHeadGimbalConfig(const std::string& head_gimbal_type) const;
     HttpControlConfig getHttpControlConfig() const;
     WebGateWayConfig getWebGateWayConfig() const;
+    HttpControlConfig getLocalControlConfig() const;
+    HttpControlConfig getSubMocapConfig() const;
     YAML::Node mergeNode(const YAML::Node& parent, const YAML::Node& child) const;
     YAML::Node getBodyPartsDofNode() const;
 
@@ -133,6 +135,8 @@ public:
     // http control
     bool enable_http_control = false;
     HttpControlConfig http_control;
+    HttpControlConfig local_control;
+    HttpControlConfig sub_mocap;
 
     // webgateway
     WebGateWayConfig web_gateway;

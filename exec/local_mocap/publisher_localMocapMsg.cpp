@@ -1,40 +1,14 @@
-#include <algorithm>
-#include <array>
-#include <atomic>
-#include <chrono>
-#include <cctype>
-#include <cerrno>
-#include <cmath>
-#include <csignal>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <dirent.h>
-#include <fstream>
-#include <fcntl.h>
-#include <functional>
-#include <iomanip>
-#include <iostream>
-#include <memory>
-#include <sstream>
-#include <string>
-#include <thread>
-#include <unordered_map>
-#include <ifaddrs.h>
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <sys/ioctl.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <termios.h>
-#include <unistd.h>
-
-#include <linux/joystick.h>
-#include <utility>
-#include <vector>
-
 #include "config/BaseRobotConfig.h"
+#include "hardware/listener.h"
 #include "custom/robot/channel/channel_publisher.hpp"
+
+// Robot LowState DDS: wireless_remote[40] -> Listener::updateGamepadFromLowState()
+// - wlrobot_o1: wlrobot DDS + agile::msg::dds_::LowState_
+// - all other supported robots: Unitree DDS + unitree_hg::msg::dds_::LowState_
+#include <unitree/robot/channel/channel_subscriber.hpp>
+#include <unitree/idl/hg/LowState_.hpp>
+#include <wlrobot/robot/channel/channel_subscriber.hpp>
+#include <wlrobot/idl/hg/LowState_.hpp>
 #include "tasks/utils/mocap/MocapUEMsg.h"
 #include "tasks/utils/mocap/MocapUEMsgV2.h"
 #include "utility/cxxopts.hpp"
@@ -129,12 +103,12 @@ struct PoseFrame {
 };
 
 enum class MotionCommand { None, Forward, Backward, Left, Right, LeftRotate, RightRotate, Motion };
-enum class ControlSource { None, TerminalKeyboard, LogitechGamepad, Web };
+enum class ControlSource { None, TerminalKeyboard, ListenerGamepad, Web };
 
 const char* ControlSourceName(ControlSource source) {
     switch (source) {
         case ControlSource::TerminalKeyboard: return "terminal-keyboard";
-        case ControlSource::LogitechGamepad: return "logitech-gamepad";
+        case ControlSource::ListenerGamepad: return "listener-gamepad";
         case ControlSource::Web: return "web";
         case ControlSource::None:
         default: return "none";
@@ -1703,192 +1677,342 @@ private:
 };
 
 
-class LogitechGamepadControl {
+class ListenerGamepadControl {
 public:
-    LogitechGamepadControl( MotionPublisherController* controller, std::string device_path, int deadzone) : controller_(controller), device_path_(std::move(device_path)), deadzone_(std::max(0, std::min(deadzone, 32767))) {}
+    ListenerGamepadControl(MotionPublisherController* controller,
+                           const std::shared_ptr<Listener>& listener)
+        : controller_(controller),
+          listener_(listener),
+          callback_state_(std::make_shared<CallbackState>()) {}
 
-    ~LogitechGamepadControl() { Stop(); }
+    ~ListenerGamepadControl() { Stop(); }
 
     bool Start() {
-        if (fd_ >= 0) return true;
-
-        fd_ = open( device_path_.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-
-        if (fd_ < 0) {
-            const std::string message = "[Gamepad] Failed to open " + device_path_ + ": " + std::strerror(errno);
-            FRC_ERROR(message);
+        if (!controller_ || !listener_) {
+            FRC_ERROR("[Gamepad] Initialization failed: controller/listener is null.");
             return false;
         }
+        if (started_) return true;
 
-        char name[128] = {};
-        unsigned char axes = 0;
-        unsigned char buttons = 0;
+        // Do not capture `this` in the Listener callback. The callback may be
+        // invoked from the thread that feeds Listener::updateGamepadFromLowState().
+        // Keeping callback data in a shared state avoids touching the motion
+        // controller from that thread and avoids a dangling-this callback during
+        // shutdown.
+        const std::shared_ptr<CallbackState> state = callback_state_;
+        listener_->setGamepadCallback(
+            [state](const CommonGamepad& gamepad) {
+                std::uint64_t sequence = 0;
+                {
+                    std::lock_guard<std::mutex> lock(state->mutex);
+                    state->latest_gamepad = gamepad;
+                    sequence = ++state->sequence;
+                }
 
-        if (ioctl(fd_, JSIOCGNAME(sizeof(name)), name) < 0) {
-            std::strncpy( name, "unknown joystick", sizeof(name) - 1);
-        }
+                // Temporary diagnostic requested for bring-up: print every
+                // CommonGamepad value whenever Listener fires the callback.
+                // ListenerGamepadControl::PrintAllGamepadValues(gamepad, sequence);
+            });
 
-        ioctl(fd_, JSIOCGAXES, &axes);
-        ioctl(fd_, JSIOCGBUTTONS, &buttons);
-        axes_.assign(std::max<int>(axes, 8), 0);
-
-        {
-            std::ostringstream stream;
-            stream << "[Gamepad] Enabled: " << name << "; device=" << device_path_ << "; axes=" << static_cast<int>(axes) << "; buttons=" << static_cast<int>(buttons) << "; deadzone=" << deadzone_;
-            const std::string message = stream.str();
-            FRC_SUCCESS(message);
-        }
-
-        {
-            const std::string message = "[Gamepad] Left stick/D-pad controls translation, right-stick horizontal axis controls rotation; buttons 0-8 play motion1-9 and button 9 stops all. Default mapping follows the Logitech XInput axis layout.";
-            FRC_HIGHLIGHT(message);
-        }
-
+        started_ = true;
+        FRC_SUCCESS("[Gamepad] Listener::setGamepadCallback registered successfully.");
+        FRC_HIGHLIGHT("[Gamepad] Axis mapping: lx<0=left, lx>0=right, ly<0=forward, ly>0=backward, rx<0=rotate-left, rx>0=rotate-right; dead-zone protects against stick-center drift.");
         return true;
     }
 
+    // Run motion-controller changes in the main polling thread instead of the
+    // Listener callback thread. If several callbacks arrive between two Poll()
+    // calls, control uses the newest full gamepad state; diagnostics are still
+    // printed for every callback above.
     void Poll() {
-        if (fd_ >= 0) ReadEvents();
+        if (!started_ || !callback_state_) return;
+
+        CommonGamepad gamepad;
+        std::uint64_t sequence = 0;
+        {
+            std::lock_guard<std::mutex> lock(callback_state_->mutex);
+            if (callback_state_->sequence == last_processed_sequence_) return;
+
+            gamepad = callback_state_->latest_gamepad;
+            sequence = callback_state_->sequence;
+        }
+
+        last_processed_sequence_ = sequence;
+        ApplyGamepadState(gamepad);
     }
 
     void Stop() {
-        const bool was_open = fd_ >= 0;
+        if (!started_) return;
+
+        // Unregister first so no new gamepad samples are accepted by this
+        // control object while it is being shut down.
+        if (listener_) {
+            listener_->setGamepadCallback( std::function<void(const CommonGamepad&)>{});
+        }
 
         if (active_hold_ != MotionCommand::None && controller_) {
-            controller_->StopHoldCommand( active_hold_, ControlSource::LogitechGamepad);
+            controller_->StopHoldCommand( active_hold_, ControlSource::ListenerGamepad);
             active_hold_ = MotionCommand::None;
         }
 
-        if (fd_ >= 0) {
-            close(fd_);
-            fd_ = -1;
-        }
-
-        axes_.clear();
-
-        if (was_open && controller_) {
-            const std::string message = "[Gamepad] Logitech gamepad control disabled.";
-            FRC_INFO(message);
-        }
+        started_ = false;
+        FRC_INFO("[Gamepad] Listener gamepad callback disabled.");
     }
 
 private:
-    int AxisValue(int index) const {
-        return index >= 0 && static_cast<std::size_t>(index) < axes_.size() ? axes_[static_cast<std::size_t>(index)] : 0;
+    struct CallbackState {
+        std::mutex mutex;
+        CommonGamepad latest_gamepad{};
+        std::uint64_t sequence = 0;
+    };
+
+    static void AppendButton(std::ostringstream& stream,
+                             const char* name,
+                             const CommonButton& button) {
+        stream << ' ' << name
+               << "={pressed:" << static_cast<int>(button.pressed)
+               << ",on_press:" << static_cast<int>(button.on_press)
+               << ",on_release:" << static_cast<int>(button.on_release)
+               << '}';
     }
 
-    MotionCommand AxisCommand() const {
-        int move_x = AxisValue(0);
-        int move_y = AxisValue(1);
-
-        const int dpad_x = AxisValue(6);
-        const int dpad_y = AxisValue(7);
-        const int rotate_x = AxisValue(3);
-
-        if (std::abs(dpad_x) > deadzone_) move_x = dpad_x;
-        if (std::abs(dpad_y) > deadzone_) move_y = dpad_y;
-
-        const int ax = std::abs(move_x);
-        const int ay = std::abs(move_y);
-        const int ar = std::abs(rotate_x);
-        const int maximum = std::max(ax, std::max(ay, ar));
-
-        if (maximum <= deadzone_) {
-            return MotionCommand::None;
+    static void PrintAllGamepadValues(const CommonGamepad& gamepad, std::uint64_t sequence) {
+        {
+            std::ostringstream stream;
+            stream << std::fixed << std::setprecision(3)
+                   << "[Gamepad][callback #" << sequence << "] axes"
+                   << " raw_lx=" << gamepad.raw_lx
+                   << " raw_ly=" << gamepad.raw_ly
+                   << " raw_rx=" << gamepad.raw_rx
+                   << " raw_ry=" << gamepad.raw_ry
+                   << " raw_lt=" << gamepad.raw_lt
+                   << " raw_rt=" << gamepad.raw_rt
+                   << " | lx=" << gamepad.lx
+                   << " ly=" << gamepad.ly
+                   << " rx=" << gamepad.rx
+                   << " ry=" << gamepad.ry
+                   << " lt=" << gamepad.lt
+                   << " rt=" << gamepad.rt;
+            FRC_INFO(stream.str());
         }
 
-        if (maximum == ar) {
-            return rotate_x < 0 ? MotionCommand::LeftRotate : MotionCommand::RightRotate;
-        }
+        {
+            std::ostringstream stream;
+            stream << "[Gamepad][callback #" << sequence << "] buttons";
 
-        if (maximum == ay) {
-            return move_y < 0 ? MotionCommand::Forward : MotionCommand::Backward;
-        }
+            AppendButton(stream, "A", gamepad.A);
+            AppendButton(stream, "B", gamepad.B);
+            AppendButton(stream, "X", gamepad.X);
+            AppendButton(stream, "Y", gamepad.Y);
 
-        return move_x < 0 ? MotionCommand::Left : MotionCommand::Right;
+            AppendButton(stream, "up", gamepad.up);
+            AppendButton(stream, "down", gamepad.down);
+            AppendButton(stream, "left", gamepad.left);
+            AppendButton(stream, "right", gamepad.right);
+
+            AppendButton(stream, "LB", gamepad.LB);
+            AppendButton(stream, "RB", gamepad.RB);
+            AppendButton(stream, "LT", gamepad.LT);
+            AppendButton(stream, "RT", gamepad.RT);
+
+            AppendButton(stream, "L1", gamepad.L1);
+            AppendButton(stream, "R1", gamepad.R1);
+            AppendButton(stream, "L2", gamepad.L2);
+            AppendButton(stream, "R2", gamepad.R2);
+
+            AppendButton(stream, "start", gamepad.start);
+            AppendButton(stream, "back", gamepad.back);
+            AppendButton(stream, "select", gamepad.select);
+
+            AppendButton(stream, "emergency_btn", gamepad.emergency_btn);
+            AppendButton(stream, "moveto_default_pos_btn", gamepad.moveto_default_pos_btn);
+            AppendButton(stream, "start_policy_btn", gamepad.start_policy_btn);
+            AppendButton(stream, "hold_position_mode_btn", gamepad.hold_position_mode_btn);
+            AppendButton(stream, "cmd_reset_btn", gamepad.cmd_reset_btn);
+            AppendButton(stream, "cycle_task_btn", gamepad.cycle_task_btn);
+
+            AppendButton(stream, "mocap_cmd_emergency_btn", gamepad.mocap_cmd_emergency_btn);
+            AppendButton(stream, "mocap_cmd_moveto_default_pos_btn", gamepad.mocap_cmd_moveto_default_pos_btn);
+            AppendButton(stream, "mocap_cmd_start_policy_btn", gamepad.mocap_cmd_start_policy_btn);
+
+            FRC_INFO(stream.str());
+        }
     }
 
-    void UpdateHoldCommand() {
-        const MotionCommand next = AxisCommand();
-        if (next == active_hold_) return;
+    static MotionCommand CommandFromGamepad(const CommonGamepad& gamepad) {
+        constexpr float kMinimumAxisDeadZone = 0.15f;
+        const float dead_zone = std::max(kMinimumAxisDeadZone, gamepad.dead_zone);
+        const float lx = std::abs(gamepad.lx) > dead_zone ? gamepad.lx : 0.0f;
+        const float ly = std::abs(gamepad.ly) > dead_zone ? gamepad.ly : 0.0f;
+        const float rx = std::abs(gamepad.rx) > dead_zone ? gamepad.rx : 0.0f;
+        const float abs_lx = std::abs(lx);
+        const float abs_ly = std::abs(ly);
+        const float abs_rx = std::abs(rx);
+        if (abs_lx == 0.0f && abs_ly == 0.0f && abs_rx == 0.0f) return MotionCommand::None;
+        if (abs_ly >= abs_lx && abs_ly >= abs_rx) return ly > 0.0f ? MotionCommand::Forward : MotionCommand::Backward;
+        if (abs_lx >= abs_rx) return lx < 0.0f ? MotionCommand::Left : MotionCommand::Right;
+        return rx < 0.0f ? MotionCommand::LeftRotate : MotionCommand::RightRotate;
+    }
+
+    void ApplyGamepadState(const CommonGamepad& gamepad) {
+        if (!controller_) return;
+
+        const MotionCommand next_hold = CommandFromGamepad(gamepad);
+        if (next_hold == active_hold_) return;
 
         if (active_hold_ != MotionCommand::None) {
-            controller_->StopHoldCommand( active_hold_, ControlSource::LogitechGamepad);
+            controller_->StopHoldCommand(
+                active_hold_, ControlSource::ListenerGamepad);
         }
 
-        active_hold_ = next;
+        active_hold_ = MotionCommand::None;
 
-        if (active_hold_ != MotionCommand::None) {
-            controller_->StartHoldCommand( active_hold_, ControlSource::LogitechGamepad);
-        }
-    }
-
-    void ReadEvents() {
-        if (fd_ < 0) return;
-
-        js_event event{};
-
-        while (true) {
-            const ssize_t bytes = read(fd_, &event, sizeof(event));
-
-            if (bytes == static_cast<ssize_t>(sizeof(event))) {
-                const unsigned char type = event.type & static_cast<unsigned char>( ~JS_EVENT_INIT);
-
-                if (type == JS_EVENT_AXIS) {
-                    if (event.number >= axes_.size()) {
-                        axes_.resize(event.number + 1, 0);
-                    }
-                    axes_[event.number] = event.value;
-                    UpdateHoldCommand();
-                } else if ( type == JS_EVENT_BUTTON && event.value != 0) {
-                    HandleButton(event.number);
-                }
-                continue;
+        if (next_hold != MotionCommand::None) {
+            if (controller_->StartHoldCommand(
+                    next_hold, ControlSource::ListenerGamepad)) {
+                active_hold_ = next_hold;
+            } else {
+                FRC_WARN("[Gamepad] Failed to start command: "
+                         << CommandName(next_hold));
             }
-
-            if (bytes < 0 && errno == EINTR) continue;
-
-            if (bytes < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-                return;
-            }
-
-            const std::string message = "[Gamepad] Gamepad disconnected or read failed; gamepad control has been disabled automatically and other control sources remain active.";
-            FRC_WARN(message);
-
-            if (controller_->ActiveControlSource() == ControlSource::LogitechGamepad) {
-                controller_->StopAll( ControlSource::LogitechGamepad);
-            }
-
-            Stop();
-            return;
-        }
-    }
-
-    void HandleButton(unsigned char button) {
-        if (button <= 8) {
-            if (AxisCommand() != MotionCommand::None) {
-                const std::string message = "[Gamepad] Release the stick before playing a one-shot motion.";
-                FRC_WARN(message);
-                return;
-            }
-
-            controller_->PlayMotion( static_cast<std::size_t>(button), ControlSource::LogitechGamepad);
-            return;
-        }
-
-        if (button == 9) {
-            controller_->StopAll( ControlSource::LogitechGamepad);
         }
     }
 
     MotionPublisherController* controller_ = nullptr;
-    std::string device_path_;
-    int deadzone_ = 12000;
-    int fd_ = -1;
-    std::vector<int> axes_;
+    std::shared_ptr<Listener> listener_ = nullptr;
+    std::shared_ptr<CallbackState> callback_state_;
+
     MotionCommand active_hold_ = MotionCommand::None;
+    std::uint64_t last_processed_sequence_ = 0;
+    bool started_ = false;
 };
 
+// -----------------------------------------------------------------------------
+// Robot LowState -> Listener bridge
+//
+// DDS transport/IDL depends on cfg->robot_name:
+//   wlrobot_o1 -> wlrobot::robot::ChannelSubscriber<agile::msg::dds_::LowState_>
+//   otherwise  -> unitree::robot::ChannelSubscriber<unitree_hg::msg::dds_::LowState_>
+//
+// This bridge deliberately does not parse the 40-byte gamepad protocol. It only
+// forwards LowState::wireless_remote() to Listener. Listener still selects
+// parseUnitree / parseLogitech / parseCommonGamepad from cfg->gamepad_type.
+// -----------------------------------------------------------------------------
+class RobotLowStateGamepadBridge {
+public:
+    using UnitreeLowState = unitree_hg::msg::dds_::LowState_;
+    using WlrobotLowState = agile::msg::dds_::LowState_;
+
+    RobotLowStateGamepadBridge(
+        const std::shared_ptr<const BaseRobotConfig>& config,
+        const std::shared_ptr<Listener>& listener)
+        : config_(config), listener_(listener) {}
+
+    ~RobotLowStateGamepadBridge() { Stop(); }
+
+    bool Start() {
+        if (started_) return true;
+        if (!config_ || !listener_) {
+            FRC_ERROR("[Gamepad.LowState] Initialization failed: config/listener is null.");
+            return false;
+        }
+        if (config_->lowstate_topic.empty()) {
+            FRC_ERROR("[Gamepad.LowState] cfg->lowstate_topic is empty.");
+            return false;
+        }
+
+        if (config_->robot_name == "wlrobot_o1") {
+            return StartWlrobot();
+        }
+        return StartUnitree();
+    }
+
+    void Stop() {
+        if (!started_ && !unitree_lowstate_subscriber_ && !wlrobot_lowstate_subscriber_) {
+            return;
+        }
+
+        // Only one of these exists for a given robot, but resetting both keeps
+        // shutdown idempotent and makes switching branches obvious.
+        unitree_lowstate_subscriber_.reset();
+        wlrobot_lowstate_subscriber_.reset();
+        started_ = false;
+        FRC_INFO("[Gamepad.LowState] Subscriber stopped.");
+    }
+
+private:
+    bool StartUnitree() {
+        try {
+            FRC_INFO("[Gamepad.LowState] robot=" << config_->robot_name << "; DDS=unitree; topic=" << config_->lowstate_topic);
+
+            unitree_lowstate_subscriber_ = std::make_unique<unitree::robot::ChannelSubscriber<UnitreeLowState>>( config_->lowstate_topic);
+            FRC_INFO("[Gamepad.LowState] Unitree subscriber object created; calling InitChannel...");
+
+            unitree_lowstate_subscriber_->InitChannel(
+                [this](const void* message) {
+                    this->UnitreeLowStateHgHandler(message);
+                },
+                1);
+        } catch (const std::exception& e) {
+            unitree_lowstate_subscriber_.reset();
+            FRC_ERROR("[Gamepad.LowState] Failed to initialize Unitree subscriber: " << e.what());
+            return false;
+        }
+
+        started_ = true;
+        FRC_SUCCESS("[Gamepad.LowState] Unitree LowState subscribed: " << config_->lowstate_topic << "; wireless_remote will be forwarded to Listener.");
+        return true;
+    }
+
+    bool StartWlrobot() {
+        try {
+            FRC_INFO("[Gamepad.LowState] robot=" << config_->robot_name << "; DDS=wlrobot; topic=" << config_->lowstate_topic);
+
+            wlrobot_lowstate_subscriber_ = std::make_unique<unitree::robot::ChannelSubscriber<WlrobotLowState>>( config_->lowstate_topic);
+            FRC_INFO("[Gamepad.LowState] wlrobot subscriber object created; calling InitChannel...");
+
+            wlrobot_lowstate_subscriber_->InitChannel(
+                [this](const void* message) {
+                    this->WlrobotLowStateHgHandler(message);
+                },
+                1);
+        } catch (const std::exception& e) {
+            wlrobot_lowstate_subscriber_.reset();
+            FRC_ERROR("[Gamepad.LowState] Failed to initialize wlrobot subscriber: " << e.what());
+            return false;
+        }
+
+        started_ = true;
+        FRC_SUCCESS("[Gamepad.LowState] wlrobot LowState subscribed: "
+                    << config_->lowstate_topic
+                    << "; wireless_remote will be forwarded to Listener.");
+        return true;
+    }
+
+    void UnitreeLowStateHgHandler(const void* message) {
+        if (!message || !listener_) return;
+
+        const UnitreeLowState& msg = *static_cast<const UnitreeLowState*>(message);
+        // Keep the same known-good forwarding form used by the existing robot
+        // code: LowState wireless_remote is a fixed 40-byte gamepad payload.
+        listener_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
+    }
+
+    void WlrobotLowStateHgHandler(const void* message) {
+        if (!message || !listener_) return;
+
+        const WlrobotLowState& msg = *static_cast<const WlrobotLowState*>(message);
+        // wlrobot_o1 uses agile::msg::dds_::LowState_, but the Listener-facing
+        // payload remains the same 40-byte wireless_remote buffer.
+        listener_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
+    }
+
+    std::shared_ptr<const BaseRobotConfig> config_;
+    std::shared_ptr<Listener> listener_;
+    std::unique_ptr<unitree::robot::ChannelSubscriber<UnitreeLowState>> unitree_lowstate_subscriber_;
+    std::unique_ptr<unitree::robot::ChannelSubscriber<WlrobotLowState>> wlrobot_lowstate_subscriber_;
+    bool started_ = false;
+};
 
 class MotionWebServer {
 public:
@@ -2884,36 +3008,28 @@ int main(int argc, char** argv) {
     std::signal(SIGTERM, HandleSignal);
     std::signal(SIGPIPE, SIG_IGN);
 
-    // Preserve the original control-enable behavior:
-    // - terminal keyboard and gamepad are disabled by default and require explicit flags;
-    // - Web control is enabled by default (the default behavior of this non-Qt version).
+    // Control-enable defaults. Gamepad stays opt-in so a connected controller
+    // cannot unexpectedly move the robot unless --gamepad-control is enabled.
     constexpr bool kDefaultTerminalControlEnabled = true;
     constexpr bool kDefaultGamepadControlEnabled = false;
-    constexpr const char* kDefaultGamepadDevice = "/dev/input/js0";
-    constexpr int kDefaultGamepadDeadzone = 12000;
 
     constexpr const char* kDefaultTopic = "";
     constexpr bool kDefaultWebControlEnabled = false;
-    constexpr const char* kDefaultWebBind = "0.0.0.0";
-    constexpr int kDefaultWebPort = 8080;
-    constexpr const char* kDefaultWebToken = "wlrobot";
 
-    cxxopts::Options options( "publisher_dds_controls_web", "Terminal + Logitech gamepad + LAN web motion controller (Qt removed)");
+    cxxopts::Options options( "publisher_dds_controls_web", "Terminal + Listener common-gamepad + LAN web motion controller (Qt removed)");
     tools::addCommonRobotOptions(options);
 
     options.add_options("Control switches") 
         ("terminal-control", "Enable focused terminal stdin keyboard control", cxxopts::value<bool>() ->default_value( kDefaultTerminalControlEnabled ? "true" : "false") ->implicit_value("true")) 
-        ("gamepad-control", "Enable Logitech gamepad control", cxxopts::value<bool>() ->default_value( kDefaultGamepadControlEnabled ? "true" : "false") ->implicit_value("true")) 
+        ("gamepad-control", "Enable Listener common-gamepad callback control", cxxopts::value<bool>() ->default_value( kDefaultGamepadControlEnabled ? "true" : "false") ->implicit_value("true")) 
         ("keyboard-device", "Deprecated and ignored; terminal control reads the focused stdin terminal", cxxopts::value<std::string>()->default_value("")) 
-        ("gamepad-device", "Linux joystick device", cxxopts::value<std::string>() ->default_value(kDefaultGamepadDevice)) 
-        ("gamepad-deadzone", "Gamepad axis deadzone, 0-32767", cxxopts::value<int>() ->default_value( std::to_string(kDefaultGamepadDeadzone))) 
         ("topic", "DDS topic; empty means cfg->mocap_local_topic", cxxopts::value<std::string>() ->default_value(kDefaultTopic)) 
         ("mocap_msg_type", "Publish type: msgV1_15 (MocapUE_Msg/15 points), msgV2_15 (MocapUE_MsgV2/15 points), or msgV2_23 (MocapUE_MsgV2/23-point files)", cxxopts::value<std::string>()->default_value("msgV1_15"))
         ("use-23-for-15", "For msgV1_15/msgV2_15, load 23-point clips and publish selected joints 0,1,2,3,4,5,6,7,8,13,14,15,17,18,19 as 15 points", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("web-control", "Enable LAN web control", cxxopts::value<bool>() ->default_value( kDefaultWebControlEnabled ? "true" : "false") ->implicit_value("true")) 
-        ("web-bind", "Web server bind IPv4 address", cxxopts::value<std::string>() ->default_value(kDefaultWebBind)) 
-        ("web-port", "Web server TCP port", cxxopts::value<int>() ->default_value( std::to_string(kDefaultWebPort))) 
-        ("web-token", "Web access token; empty disables authentication", cxxopts::value<std::string>() ->default_value(kDefaultWebToken));
+        ("web-bind", "Web server bind IPv4 address; overrides cfg->local_control.bind_address", cxxopts::value<std::string>()) 
+        ("web-port", "Web server TCP port; overrides cfg->local_control.port", cxxopts::value<int>()) 
+        ("web-token", "Web access token; empty disables authentication; overrides cfg->local_control.access_token", cxxopts::value<std::string>());
 
     const auto result = options.parse(argc, argv);
     if (tools::handleCommonCliFlow(result, options)) return 0;
@@ -2926,13 +3042,8 @@ int main(int argc, char** argv) {
     const bool terminal_control = result["terminal-control"].as<bool>();
     const bool gamepad_control = result["gamepad-control"].as<bool>();
     const std::string keyboard_device = result["keyboard-device"].as<std::string>();
-    const std::string gamepad_device = result["gamepad-device"].as<std::string>();
-    const int gamepad_deadzone = result["gamepad-deadzone"].as<int>();
 
     const bool web_control = result["web-control"].as<bool>();
-    const std::string web_bind = result["web-bind"].as<std::string>();
-    const int web_port = result["web-port"].as<int>();
-    const std::string web_token = result["web-token"].as<std::string>();
     const std::string topic_argument = result["topic"].as<std::string>();
     const std::string mocap_msg_type = result["mocap_msg_type"].as<std::string>();
     const bool use_23_for_15 = result["use-23-for-15"].as<bool>();
@@ -2946,30 +3057,28 @@ int main(int argc, char** argv) {
         FRC_WARN("[Main] --use-23-for-15 has no effect with msgV2_23 because all 23 points are already published.");
     }
 
-    if (gamepad_deadzone < 0 || gamepad_deadzone > 32767) {
-        FRC_CRITICAL( "[Main] --gamepad-deadzone must be in 0-32767; current value = " << gamepad_deadzone);
-        return -1;
-    }
-
-    if (web_control && (web_port <= 0 || web_port > 65535)) {
-        FRC_CRITICAL( "[Main] --web-port must be in 1-65535; current value = " << web_port);
-        return -1;
-    }
-
-    if (web_control) {
-        in_addr parsed{};
-        if (::inet_pton( AF_INET, web_bind.c_str(), &parsed) != 1) {
-            FRC_CRITICAL( "[Main] --web-bind is not a valid IPv4 address: " << web_bind);
-            return -1;
-        }
-    }
-
     const std::string config_name = result["config"].as<std::string>();
 
     cfg = tools::loadConfig(config_name);
     if (!cfg) {
         FRC_CRITICAL( "[ConfigLoadFailed] Failed to load configuration: " << config_name);
         return -1;
+    }
+
+    auto local_control = cfg->getHttpControlConfig();
+    if (result.count("web-bind")) local_control.bind_address = result["web-bind"].as<std::string>();
+    if (result.count("web-port")) local_control.port = result["web-port"].as<int>();
+    if (result.count("web-token")) local_control.access_token = result["web-token"].as<std::string>();
+    if (web_control && (local_control.port <= 0 || local_control.port > 65535)) {
+        FRC_CRITICAL("[Main] Web port must be in 1-65535; current value = " << local_control.port);
+        return -1;
+    }
+    if (web_control) {
+        in_addr parsed{};
+        if (::inet_pton(AF_INET, local_control.bind_address.c_str(), &parsed) != 1) {
+            FRC_CRITICAL("[Main] Web bind address is not a valid IPv4 address: " << local_control.bind_address);
+            return -1;
+        }
     }
 
     const std::string pose_key = PoseKeyFromRobotName(cfg->robot_name);
@@ -2987,6 +3096,10 @@ int main(int argc, char** argv) {
     }
 
     custom::ChannelFactory::Instance()->Init( cfg->local_mocap_domain_id);
+    FRC_INFO("[Main] Initializing Unitree ChannelFactory...");
+
+    unitree::robot::ChannelFactory::Instance()->Init(cfg->domain_id);
+    FRC_SUCCESS("[Main] Unitree ChannelFactory initialized.");
 
     MotionPublisherController controller( cfg, pose_key, selected_topic, publish_mode, use_23_for_15);
 
@@ -3002,10 +3115,10 @@ int main(int argc, char** argv) {
 
     if (web_control) {
         web_server.reset( new MotionWebServer(&controller));
-        web_server->SetToken(web_token);
+        web_server->SetToken(local_control.access_token);
 
-        if (!web_server->Start( web_bind, static_cast<uint16_t>(web_port))) {
-            FRC_CRITICAL( "[WebServerStartFailed] Failed to listen on " << web_bind << ":" << web_port << "; verify that the IP belongs to this host and the port is not already in use.");
+        if (!web_server->Start( local_control.bind_address, static_cast<uint16_t>(local_control.port))) {
+            FRC_CRITICAL( "[WebServerStartFailed] Failed to listen on " << local_control.bind_address << ":" << local_control.port << "; verify that the IP belongs to this host and the port is not already in use.");
             controller.Shutdown();
             return -1;
         }
@@ -3047,28 +3160,49 @@ int main(int argc, char** argv) {
     }
 
     // ---------------------------------------------------------
-    // Logitech gamepad
+    // Robot-specific LowState -> Listener -> CommonGamepad -> motion control
     // ---------------------------------------------------------
-    std::unique_ptr<LogitechGamepadControl> gamepad;
+    std::shared_ptr<Listener> listener_ = nullptr;
+    std::unique_ptr<ListenerGamepadControl> gamepad;
+    std::unique_ptr<RobotLowStateGamepadBridge> lowstate_gamepad_bridge;
 
     if (gamepad_control) {
-        {
-            std::ostringstream stream;
-            stream << "[Main] Enabling Logitech gamepad control; device=" << gamepad_device << "; deadzone=" << gamepad_deadzone;
-            const std::string message = stream.str();
-            FRC_INFO(message);
-        }
+        FRC_INFO(
+            "[Main] Enabling gamepad control: robot-specific LowState -> "
+            "Listener::updateGamepadFromLowState -> setGamepadCallback; robot="
+            << cfg->robot_name << ".");
 
-        gamepad.reset( new LogitechGamepadControl( &controller, gamepad_device, gamepad_deadzone));
+        // Important: the same Listener instance is used by both sides:
+        // 1) ListenerGamepadControl registers setGamepadCallback on it.
+        // 2) RobotLowStateGamepadBridge selects DDS from cfg->robot_name and feeds wireless_remote into it.
+        // Therefore every received LowState sample can trigger that callback.
+        listener_ = std::make_shared<Listener>(cfg);
+        gamepad = std::make_unique<ListenerGamepadControl>(&controller, listener_);
 
+        // Register callback before subscribing, so the first LowState sample is
+        // not lost between subscriber startup and callback registration.
         if (!gamepad->Start()) {
-            const std::string message = "[Main] Gamepad device not found or could not be opened: " + gamepad_device + "; Logitech gamepad control has been disabled automatically while terminal/Web continue running.";
-            FRC_WARN(message);
+            FRC_WARN(
+                "[Main] Listener gamepad callback could not be enabled; "
+                "terminal/Web continue running.");
             gamepad.reset();
+            listener_.reset();
+        } else {
+            lowstate_gamepad_bridge =
+                std::make_unique<RobotLowStateGamepadBridge>(cfg, listener_);
+
+            if (!lowstate_gamepad_bridge->Start()) {
+                FRC_WARN(
+                    "[Main] Robot LowState gamepad subscriber could not be enabled; "
+                    "disabling gamepad control while terminal/Web continue running.");
+                lowstate_gamepad_bridge.reset();
+                gamepad->Stop();
+                gamepad.reset();
+                listener_.reset();
+            }
         }
     } else {
-        const std::string message = "[Main] Logitech gamepad control disabled by command-line option.";
-        FRC_INFO(message);
+        FRC_INFO("[Main] Listener gamepad control disabled by command-line option.");
     }
 
     const bool terminal_active = keyboard != nullptr;
@@ -3084,7 +3218,7 @@ int main(int argc, char** argv) {
 
     {
         std::ostringstream stream;
-        stream << "[Main] Runtime options: Topic=" << selected_topic << "; Keyboard=" << (terminal_control ? "focused-stdin" : "disabled") << "; Gamepad=" << (gamepad_control ? gamepad_device : "disabled") << "; Deadzone=" << gamepad_deadzone << "; Web=" << (web_control ? web_bind : "disabled") << ":" << (web_control ? std::to_string(web_port) : "-") << "; Token=" << (web_control ? (web_token.empty() ? "disabled" : "enabled") : "-");
+        stream << "[Main] Runtime options: Topic=" << selected_topic << "; Keyboard=" << (terminal_control ? "focused-stdin" : "disabled") << "; Gamepad=" << (gamepad_control ? "listener-callback" : "disabled") << "; Web=" << (web_control ? local_control.bind_address : "disabled") << ":" << (web_control ? std::to_string(local_control.port) : "-") << "; Token=" << (web_control ? (local_control.access_token.empty() ? "disabled" : "enabled") : "-");
         const std::string message = stream.str();
         FRC_INFO(message);
     }
@@ -3103,6 +3237,8 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for( std::chrono::milliseconds(2));
     }
 
+    // Stop LowState delivery first, then unregister the Listener callback.
+    if (lowstate_gamepad_bridge) lowstate_gamepad_bridge->Stop();
     if (gamepad) gamepad->Stop();
     if (keyboard) keyboard->Stop();
     if (web_server) web_server->Stop();
