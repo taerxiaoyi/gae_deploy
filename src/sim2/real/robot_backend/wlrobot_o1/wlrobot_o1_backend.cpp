@@ -1,10 +1,8 @@
 // sim2/real/robot_backend/wlrobot_o1/wlrobot_o1_backend.cpp
 #include "sim2/real/robot_backend/wlrobot_o1/wlrobot_o1_backend.h"
 
-WlrobotO1Backend::WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                                   const std::string& net_interface,
-                                   const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface) 
+WlrobotO1Backend::WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg)
+    : BaseRobotBackend(cfg) 
 {
   if (cfg_->target_robot_state == "debug_mode") {
     target_robot_state_ = RobotState::DEBUG_MODE;

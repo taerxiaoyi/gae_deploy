@@ -5,7 +5,7 @@
 struct ProgramOptions {
     // common
     std::string config_name;
-    std::string net;
+    std::string net = "eth0";
     std::string mode;
     std::string mocap_msg_version;   
 

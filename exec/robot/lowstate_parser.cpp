@@ -8,14 +8,13 @@
 class LowstateParser: public BaseEnvAttribute
 {
 public:
-    LowstateParser(std::shared_ptr<BaseRobotConfig> cfg,
-                    const std::string& hands_type)
+    LowstateParser(std::shared_ptr<BaseRobotConfig> cfg)
                     : BaseEnvAttribute(cfg)
     {
         listener_ = std::make_shared<Listener>(cfg_);
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, "eth0");
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_);
         robot_backend_->initHgLowstateChannels();
         robot_backend_->setUserInputPtr(listener_);
         robot_backend_->waitForLowState();
@@ -62,7 +61,7 @@ int main(int argc, char** argv) {
         config = tools::loadConfig(opts.config_name);
         tools::adjustConfigByOpts(config, opts);
         
-        LowstateParser parser(config, opts.hands_type);
+        LowstateParser parser(config);
         parser.spin();
 
     } catch (const std::exception& e) {

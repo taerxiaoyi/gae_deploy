@@ -1,10 +1,8 @@
 // sim2/real/robot_backend/sber_green/sber_green_backend.cpp
 #include "sim2/real/robot_backend/sber_green/sber_green_backend.h"
 
-SberGreenBackend::SberGreenBackend(std::shared_ptr<const BaseRobotConfig> cfg,
-                                   const std::string& net_interface,
-                                   const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface)
+SberGreenBackend::SberGreenBackend(std::shared_ptr<const BaseRobotConfig> cfg)
+    : BaseRobotBackend(cfg)
 {
 
 }

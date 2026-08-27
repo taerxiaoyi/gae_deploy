@@ -3,8 +3,7 @@
 
 Sim2RealEnv::Sim2RealEnv(std::shared_ptr<const BaseRobotConfig> cfg,
                          std::shared_ptr<StateMachine> state_machine)
-    : BaseEnv(cfg, state_machine),
-      net_interface_(cfg->terminal_config.net)
+    : BaseEnv(cfg, state_machine)
 {  
   initWorld();
   robot_backend_->waitForLowState();
@@ -16,7 +15,7 @@ void Sim2RealEnv::initWorld() {
   BaseEnv::initWorld();
   robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
   robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-  robot_backend_           = RobotBackendRegistry::instance().create(cfg_, net_interface_);
+  robot_backend_           = RobotBackendRegistry::instance().create(cfg_);
   robot_backend_->initChannel();
   hands_backend_->initHandsCMDChannel();
 }

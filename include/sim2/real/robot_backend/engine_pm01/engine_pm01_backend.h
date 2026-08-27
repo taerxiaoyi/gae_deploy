@@ -5,9 +5,7 @@
 
 class EnginePm01Backend : public BaseRobotBackend {
 public:
-    EnginePm01Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                     const std::string& net_interface,
-                     const std::string& hands_type);
+    EnginePm01Backend(std::shared_ptr<const BaseRobotConfig> cfg);
     void initChannel() override;
     void initHgChannels() override;
     void initHgLowstateChannels() override; // robot sync
@@ -38,8 +36,8 @@ private:
 static bool registered_pm01_backend = [](){
     RobotBackendRegistry::instance().registerBackend(
         "engine_pm01",
-        [](auto cfg, auto net, auto hands){
-            return std::make_unique<EnginePm01Backend>(cfg, net, hands);
+        [](auto cfg){
+            return std::make_unique<EnginePm01Backend>(cfg);
         }
     );
     return true;

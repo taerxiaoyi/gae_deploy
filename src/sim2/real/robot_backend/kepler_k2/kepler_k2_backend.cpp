@@ -1,10 +1,8 @@
 // sim2/real/robot_backend/kepler_k2/kepler_k2_backend.cpp
 #include "sim2/real/robot_backend/kepler_k2/kepler_k2_backend.h"
 
-KeplerK2Backend::KeplerK2Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                                   const std::string& net_interface,
-                                   const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface)
+KeplerK2Backend::KeplerK2Backend(std::shared_ptr<const BaseRobotConfig> cfg)
+    : BaseRobotBackend(cfg)
 {
 
 }

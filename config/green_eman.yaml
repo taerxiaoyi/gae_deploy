@@ -57,7 +57,7 @@ robot_name: sber_green
 log_name: green_eman
 xml_variants:
     box: resources/robots/green_27dof_urdf/green_scene_27dof.xml
-gamepad_type: unitree
+gamepad_type: common_gamepad
 task_registers:
     - task: MocapTask
       key: '3'

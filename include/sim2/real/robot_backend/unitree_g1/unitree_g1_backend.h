@@ -5,9 +5,7 @@
 
 class UnitreeG1Backend : public BaseRobotBackend {
 public:
-    UnitreeG1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                     const std::string& net_interface,
-                     const std::string& hands_type);
+    UnitreeG1Backend(std::shared_ptr<const BaseRobotConfig> cfg);
     void initChannel() override;
     void shutdownMotionService() override;
     void initHgChannels() override;
@@ -39,8 +37,8 @@ private:
 static bool registered_g1_backend = [](){
     RobotBackendRegistry::instance().registerBackend(
         "unitree_g1",
-        [](auto cfg, auto net, auto hands){
-            return std::make_unique<UnitreeG1Backend>(cfg, net, hands);
+        [](auto cfg){
+            return std::make_unique<UnitreeG1Backend>(cfg);
         }
     );
     return true;

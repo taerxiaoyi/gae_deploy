@@ -5,9 +5,7 @@
 
 class SberGreenBackend : public BaseRobotBackend {
 public:
-    SberGreenBackend(std::shared_ptr<const BaseRobotConfig> cfg,
-                     const std::string& net_interface,
-                     const std::string& hands_type);
+    SberGreenBackend(std::shared_ptr<const BaseRobotConfig> cfg);
     void initChannel() override;
     void initHgChannels() override;
     void initHgLowstateChannels() override; // robot sync
@@ -36,8 +34,8 @@ private:
 static bool registered_green_backend = [](){
     RobotBackendRegistry::instance().registerBackend(
         "sber_green",
-        [](auto cfg, auto net, auto hands){
-            return std::make_unique<SberGreenBackend>(cfg, net, hands);
+        [](auto cfg){
+            return std::make_unique<SberGreenBackend>(cfg);
         }
     );
     return true;

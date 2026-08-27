@@ -9,9 +9,7 @@
 class RobotBackendRegistry {
 public:
     using Creator = std::function<std::unique_ptr<BaseRobotBackend>(
-        std::shared_ptr<const BaseRobotConfig>,
-        const std::string&,
-        const std::string&)>;
+        std::shared_ptr<const BaseRobotConfig>)>;
 
     static RobotBackendRegistry& instance() {
         static RobotBackendRegistry inst;
@@ -23,11 +21,9 @@ public:
         creators_[name] = fn;
     }
 
-    std::unique_ptr<BaseRobotBackend> create(std::shared_ptr<const BaseRobotConfig> cfg,
-                                             const std::string& net)
+    std::unique_ptr<BaseRobotBackend> create(std::shared_ptr<const BaseRobotConfig> cfg)
     {
         std::string name  = cfg->robot_name;
-        std::string hands = cfg->hands_type;
         normalize(name);
 
         auto it = creators_.find(name);
@@ -36,7 +32,7 @@ public:
             throw std::runtime_error("Unknown robot backend type: " + name);
         }
         DBG_INFO("[RobotBackendRegistry.create] create robot backend type: " << name);
-        return it->second(cfg, net, hands); 
+        return it->second(cfg); 
     }
 
 private:

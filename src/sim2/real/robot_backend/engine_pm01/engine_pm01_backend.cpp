@@ -1,10 +1,8 @@
 // sim2/real/robot_backend/engine_pm01/engine_pm01_backend.cpp
 #include "sim2/real/robot_backend/engine_pm01/engine_pm01_backend.h"
 
-EnginePm01Backend::EnginePm01Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                                   const std::string& net_interface,
-                                   const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface)
+EnginePm01Backend::EnginePm01Backend(std::shared_ptr<const BaseRobotConfig> cfg)
+    : BaseRobotBackend(cfg)
 {
 
 }

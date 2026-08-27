@@ -28,7 +28,7 @@ public:
     void initPublisher() {
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, "eth0");
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_);
         robot_backend_->initSimulateChannel();
     }
 

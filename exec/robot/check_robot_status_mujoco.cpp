@@ -11,12 +11,9 @@
 
 class MinimalMujocoViewer : public MujocoSimulationBase, public BaseEnvAttribute{
 public:
-    MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg,
-                        const std::string& net,
-                        const std::string& hands_type)
+    MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg)
         : MujocoSimulationBase(cfg->getXMLPath(cfg->hands_type)),
-          BaseEnvAttribute(cfg),
-          net_interface_(net)
+          BaseEnvAttribute(cfg)
     {   
         initWorld();
         robot_backend_->waitForLowState();
@@ -28,7 +25,7 @@ public:
         
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, net_interface_);
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_);
         robot_backend_->initHgLowstateChannels();
     }
     
@@ -69,7 +66,6 @@ public:
     }
 
 private:
-    std::string net_interface_;
     std::unique_ptr<BaseRobotBackend> robot_backend_;
     CustomTypes::RobotBackendRawState robot_backend_raw_state_;
     CustomTypes::RobotBackendAction   robot_backend_action_;
@@ -93,7 +89,7 @@ int main(int argc, char** argv) {
     try {
         auto config = tools::loadConfig(opts.config_name);
         tools::adjustConfigByOpts(config, opts);
-        MinimalMujocoViewer viewer(config, opts.net, opts.hands_type);
+        MinimalMujocoViewer viewer(config);
         viewer.run();
     } catch (const std::exception& e) {
         FRC_ERROR("[Main] Failed to construct MinimalMujocoViewer: " << e.what());

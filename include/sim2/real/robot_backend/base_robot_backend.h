@@ -10,7 +10,7 @@ namespace custom = alan::robot::channel;
 
 class BaseRobotBackend : public BaseHandsAttribute{
 public:
-  BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& net_interface);
+  BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg);
   virtual ~BaseRobotBackend();
   void checkMsgType();
   virtual void shutdownMotionService() { 

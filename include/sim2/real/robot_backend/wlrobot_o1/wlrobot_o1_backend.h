@@ -5,9 +5,7 @@
 
 class WlrobotO1Backend : public BaseRobotBackend {
 public:
-    WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                     const std::string& net_interface,
-                     const std::string& hands_type);
+    WlrobotO1Backend(std::shared_ptr<const BaseRobotConfig> cfg);
     void initChannel() override;
     void shutdownMotionService() override;
     void initRobotStateChannels();
@@ -50,8 +48,8 @@ private:
 static bool registered_o1_backend = [](){
     RobotBackendRegistry::instance().registerBackend(
         "wlrobot_o1",
-        [](auto cfg, auto net, auto hands){
-            return std::make_unique<WlrobotO1Backend>(cfg, net, hands);
+        [](auto cfg){
+            return std::make_unique<WlrobotO1Backend>(cfg);
         }
     );
     return true;

@@ -5,9 +5,7 @@
 
 class KeplerK2Backend : public BaseRobotBackend {
 public:
-    KeplerK2Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                     const std::string& net_interface,
-                     const std::string& hands_type);
+    KeplerK2Backend(std::shared_ptr<const BaseRobotConfig> cfg);
     void initChannel() override;
     void initHgChannels() override;
     void initHgLowstateChannels() override; // robot sync
@@ -38,8 +36,8 @@ private:
 static bool registered_k2_backend = [](){
     RobotBackendRegistry::instance().registerBackend(
         "kepler_k2",
-        [](auto cfg, auto net, auto hands){
-            return std::make_unique<KeplerK2Backend>(cfg, net, hands);
+        [](auto cfg){
+            return std::make_unique<KeplerK2Backend>(cfg);
         }
     );
     return true;

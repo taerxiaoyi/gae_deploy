@@ -33,7 +33,6 @@ public:
   bool checkIsGaeMode() override;
 
 private:
-  std::string net_interface_;
   mutable bool is_crouch = false;
   mutable bool is_zero = false;
   std::unique_ptr<BaseRobotBackend> robot_backend_;

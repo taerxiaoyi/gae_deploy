@@ -1,9 +1,9 @@
 // ===== src/sim2/real/robot_backend/base_robot_backend.cpp =====
 #include "sim2/real/robot_backend/base_robot_backend.h"
 
-BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg, const std::string& net_interface)
+BaseRobotBackend::BaseRobotBackend(std::shared_ptr<const BaseRobotConfig> cfg)
 : BaseHandsAttribute(cfg),
-  net_interface_(net_interface),
+  net_interface_(cfg->terminal_config.net),
   control_dt_(cfg->getPolicyDt()),
   jointDim_(cfg->num_actions)
 {

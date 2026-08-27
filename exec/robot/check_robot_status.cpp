@@ -10,14 +10,11 @@
 
 class MinimalMujocoViewer : public BaseMujoco, public BaseEnvAttribute{
 public:
-    MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg,
-                        bool headless,
-                        const std::string& net)
+    MinimalMujocoViewer(std::shared_ptr<BaseRobotConfig> cfg)
         : BaseMujoco(),
-          BaseEnvAttribute(cfg),
-          net_interface_(net)
+          BaseEnvAttribute(cfg)
     {   
-        headless_ = headless;
+        headless_ = cfg->terminal_config.headless;
         initWorld();
         robot_backend_->waitForLowState();
     }
@@ -40,7 +37,7 @@ public:
 
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
-        robot_backend_           = RobotBackendRegistry::instance().create(cfg_, net_interface_);
+        robot_backend_           = RobotBackendRegistry::instance().create(cfg_);
         robot_backend_->initHgLowstateChannels();
         robot_backend_->setUserInputPtr(listener_);
     }
@@ -104,7 +101,6 @@ public:
 
 private:
     bool running_ = true;
-    std::string net_interface_;
     std::shared_ptr<Listener> listener_ = nullptr;
     std::unique_ptr<BaseRobotBackend> robot_backend_;
     CustomTypes::RobotBackendRawState robot_backend_raw_state_;
@@ -136,7 +132,7 @@ int main(int argc, char** argv) {
         auto config = tools::loadConfig(opts.config_name);
         tools::adjustConfigByOpts(config, opts);
     
-        MinimalMujocoViewer viewer(config, opts.headless, opts.net);
+        MinimalMujocoViewer viewer(config);
         viewer.launchViewer();
         viewer.renderLoop();
     } catch (const std::exception& e) {

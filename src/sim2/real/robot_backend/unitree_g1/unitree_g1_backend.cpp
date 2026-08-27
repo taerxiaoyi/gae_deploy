@@ -1,10 +1,8 @@
 // sim2/real/robot_backend/unitree_g1/unitree_g1_backend.cpp
 #include "sim2/real/robot_backend/unitree_g1/unitree_g1_backend.h"
 
-UnitreeG1Backend::UnitreeG1Backend(std::shared_ptr<const BaseRobotConfig> cfg,
-                                   const std::string& net_interface,
-                                   const std::string& hands_type)
-    : BaseRobotBackend(cfg, net_interface)
+UnitreeG1Backend::UnitreeG1Backend(std::shared_ptr<const BaseRobotConfig> cfg)
+    : BaseRobotBackend(cfg)
 {
 
 }
