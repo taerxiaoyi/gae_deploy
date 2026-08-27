@@ -63,7 +63,7 @@ if [[ "$orin_dec_answer" =~ ^[Yy]$ ]]; then
     ORINDEC_MODE=ON
     info "🔒 enable orin dec mode (ORINDEC=ON)"
 else
-    WEBCTRL_MODE=OFF
+    ORINDEC_MODE=OFF
 fi
 
 # === Step 1.9: if install local mocap ===
