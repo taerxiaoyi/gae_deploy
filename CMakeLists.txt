@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(policy_deploy VERSION 1.2.0.7)
+project(policy_deploy VERSION 1.2.0.8)
 
 ##################### Load CMake core modules #####################
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/library/robot_shared/cmake/core)
@@ -108,6 +108,7 @@ set(COMMON_LIBS
     robot_shared_unitree_sdk2
     robot_shared_custom_cyclonedds_sdk
     robot_shared_westlake_cyclonedds_sdk
+    robot_shared_sber_cyclonedds_sdk
 )
 
 ##################### Add additional libs according to rules #####################

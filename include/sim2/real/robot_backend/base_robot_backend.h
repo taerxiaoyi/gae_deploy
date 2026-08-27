@@ -63,9 +63,6 @@ protected:
   mujoco_visualization_KeypointsMsg keypoints_msg_;
   std::unique_ptr<custom::ChannelPublisher<mujoco_visualization_KeypointsMsg>> keypoints_publisher_; 
 
-  // mocap used msg publisher
-  std::unique_ptr<custom::ChannelPublisher<MocapUE_Msg>> mocap_used_msg_publisher_; 
-
   CustomTypes::RobotBackendRawHandState raw_hand_state_;
 
   RobotConfig robot_cfg_;

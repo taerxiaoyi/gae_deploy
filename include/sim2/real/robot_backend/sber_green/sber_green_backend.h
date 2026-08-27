@@ -1,6 +1,6 @@
 #pragma once
 
-#include "utility/real/unitree_tools.h"
+#include "utility/real/green_tools.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 
 class SberGreenBackend : public BaseRobotBackend {
@@ -23,12 +23,10 @@ public:
 
 private:
     uint8_t mode_machine_;
-    Mode mode_pr_;
     LowCmd_ low_cmd_;
     LowState_ low_state_;
     std::unique_ptr<ChannelPublisher<LowCmd_>> lowcmd_publisher_;               // publisher
     std::unique_ptr<ChannelSubscriber<LowState_>> lowstate_subscriber_;        // subscriber
-    std::shared_ptr<unitree::robot::b2::MotionSwitcherClient> msc_;            // shut down motion related service
     
     // for simulate robot
     std::unique_ptr<ChannelSubscriber<LowCmd_>> lowcmd_subscriber_;             

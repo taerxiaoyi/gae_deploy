@@ -1,6 +1,14 @@
 # Change log
 
-## [1.2.0.6] - 2026-08-24
+## [1.2.0.8] - 2026-08-27
+
+### Added
+- Add Sber Green Cyclonedds sdk
+
+### Changed
+- Change Green robot backend logic using Green sdk
+
+## [1.2.0.7] - 2026-08-24
 
 ### Added
 - Add computer gamepad for mujoco robots simulation
