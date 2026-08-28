@@ -192,8 +192,8 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     };
     lowcmd_topic                    = withPrefix("lowcmd_topic");
     lowstate_topic                  = withPrefix("lowstate_topic");
-    unitree_lowcmd_topic            = root_["unitree_lowcmd_topic"].as<std::string>();
-    unitree_lowstate_topic          = root_["unitree_lowstate_topic"].as<std::string>();
+    robot_lowcmd_topic              = root_["robot_lowcmd_topic"].as<std::string>();
+    robot_lowstate_topic            = root_["robot_lowstate_topic"].as<std::string>();
     mujoco_lowcmd_topic             = withPrefix("mujoco_lowcmd_topic");
     mujoco_lowstate_topic           = withPrefix("mujoco_lowstate_topic");
     bridge_lowcmd_topic             = withPrefix("bridge_lowcmd_topic");

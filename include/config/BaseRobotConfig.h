@@ -84,7 +84,7 @@ public:
     std::string msg_type, imu_type, target_robot_state;
     std::string personal_topic_prefix;
     std::string lowcmd_topic, lowstate_topic;
-    std::string unitree_lowcmd_topic, unitree_lowstate_topic;
+    std::string robot_lowcmd_topic, robot_lowstate_topic;
     std::string mujoco_lowcmd_topic, mujoco_lowstate_topic;
     std::string bridge_lowcmd_topic, bridge_lowstate_topic;
     std::string mocap_ue5_msg_version;

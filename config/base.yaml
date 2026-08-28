@@ -3,12 +3,16 @@ imu_type: "pelvis"
 target_robot_state: debug_mode
 
 personal_topic_prefix: ""
-unitree_lowcmd_topic: "rt/lowcmd"
-unitree_lowstate_topic: "rt/lowstate"
+# robot low state and cmd topic
+robot_lowcmd_topic: "rt/lowcmd"
+robot_lowstate_topic: "rt/lowstate"
+# mujoco low state and cmd topic
 mujoco_lowcmd_topic: "mujoco/rt/lowcmd"
 mujoco_lowstate_topic: "mujoco/rt/lowstate"
+# bridge low state and cmd topic
 bridge_lowcmd_topic: "bridge/rt/lowcmd"
 bridge_lowstate_topic: "bridge/rt/lowstate"
+# current used topic changed according to topic type
 lowcmd_topic: "mujoco/rt/lowcmd"
 lowstate_topic: "mujoco/rt/lowstate"
 mujoco_keypoints_topic: "mujoco/visualization/keypoints"

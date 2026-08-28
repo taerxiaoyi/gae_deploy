@@ -330,8 +330,8 @@ namespace tools {
 
         // change topic name according to topic name type
         if (topic_name == "rt") {
-            config->lowcmd_topic   = config->unitree_lowcmd_topic;
-            config->lowstate_topic = config->unitree_lowstate_topic;
+            config->lowcmd_topic   = config->robot_lowcmd_topic;
+            config->lowstate_topic = config->robot_lowstate_topic;
         } else if (topic_name == "bridge") {
             config->lowcmd_topic   = config->bridge_lowcmd_topic;
             config->lowstate_topic = config->bridge_lowstate_topic;

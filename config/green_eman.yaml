@@ -1,6 +1,7 @@
 include: config/base.yaml
-unitree_lowcmd_topic: "rt/low/cmd"
-unitree_lowstate_topic: "rt/low/state"
+
+robot_lowcmd_topic: "rt/low/cmd"
+robot_lowstate_topic: "rt/low/state"
 
 kps: [
     200.0, 200.0, 100.0, 350.0, 70.0, 70.0,

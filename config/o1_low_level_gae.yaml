@@ -1,6 +1,7 @@
 include: config/base.yaml
+
 target_robot_state: gae_mode
-unitree_lowcmd_topic: rt/lowcmd_gae
+robot_lowcmd_topic: rt/lowcmd_gae
 
 kps: [
     40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
