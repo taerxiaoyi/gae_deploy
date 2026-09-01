@@ -15,6 +15,7 @@
 #include "utility/logger.h"
 #include "utility/tools.h"
 
+#include <utility/rapidjson/document.h>
 #include <utility/rapidjson/error/error.h>
 #include <utility/rapidjson/istreamwrapper.h>
 #include <utility/rapidjson/reader.h>
@@ -40,33 +41,144 @@ std::string PoseKeyFromRobotName(const std::string& robot_name) {
 constexpr std::size_t kPoseJointCount15 = 15;
 constexpr std::size_t kPoseJointCount23 = 23;
 constexpr std::size_t kMaxPoseJointCount = kPoseJointCount23;
-constexpr std::array<std::size_t, kPoseJointCount15> kSelected15From23 = {
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 17, 18, 19
-};
+constexpr std::array<std::size_t, kPoseJointCount15> kSelected15From23 = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 17, 18, 19 };
 constexpr std::size_t kPoseValuesPerJoint = 7;
 constexpr std::size_t kRootJointIndex = 0;
 constexpr std::size_t kRootXyzIndex = kRootJointIndex * 3;
 constexpr std::size_t kRootWxyzIndex = kRootJointIndex * 4;
 constexpr std::size_t kMaxMotionKeys = 9;
-// Base actions (W/A/S/D/Q/E, etc.) press: idle -> first action frame
-constexpr float kBasePressTransitionDurationSeconds = 0.0f;
-constexpr float kBasePressTransitionFps = 50.0f;
-constexpr int kBasePressTransitionFrameCount = int(kBasePressTransitionDurationSeconds * kBasePressTransitionFps);
+constexpr std::size_t kLeftToeJointIndex = 4;  // 第5个点
+constexpr std::size_t kRightToeJointIndex = 8; // 第9个点
 
-// Base actions (W/A/S/D/Q/E, etc.) release: current action frame -> idle
-constexpr float kBaseReleaseTransitionDurationSeconds = 0.2f;
-constexpr float kBaseReleaseTransitionFps = 50.0f;
-constexpr int kBaseReleaseTransitionFrameCount = int(kBaseReleaseTransitionDurationSeconds * kBaseReleaseTransitionFps);
+enum class TransitionFoot { LeftToe, RightToe };
 
-// Motion start: idle -> first motion frame
-constexpr float kMotionStartTransitionDurationSeconds = 0.4f;
-constexpr float kMotionStartTransitionFps = 50.0f;
-constexpr int kMotionStartTransitionFrameCount = int(kMotionStartTransitionDurationSeconds * kMotionStartTransitionFps);
+// 15点动作：每个基础动作按“进入时间/帧率 -> 循环时间/帧率 -> 退出时间/帧率 -> 锁定脚”排列；实际插值帧数由 seconds * fps 自动计算。
+constexpr float kForwardTransitionInSeconds15 = 0.20f;
+constexpr float kForwardTransitionInFps15 = 50.0f;
+constexpr float kForwardLoopTransitionSeconds15 = 0.040f;
+constexpr float kForwardLoopTransitionFps15 = 50.0f;
+constexpr float kForwardTransitionOutSeconds15 = 0.20f;
+constexpr float kForwardTransitionOutFps15 = 50.0f;
+constexpr TransitionFoot kForwardTransitionFoot15 = TransitionFoot::LeftToe;
 
-// Motion normal completion or interruption: current/final motion frame -> idle
-constexpr float kMotionEndTransitionDurationSeconds = 0.4f;
-constexpr float kMotionEndTransitionFps = 50.0f;
-constexpr int kMotionEndTransitionFrameCount = int(kMotionEndTransitionDurationSeconds * kMotionEndTransitionFps);
+constexpr float kBackwardTransitionInSeconds15 = 0.20f;
+constexpr float kBackwardTransitionInFps15 = 50.0f;
+constexpr float kBackwardLoopTransitionSeconds15 = 0.10f;
+constexpr float kBackwardLoopTransitionFps15 = 50.0f;
+constexpr float kBackwardTransitionOutSeconds15 = 0.20f;
+constexpr float kBackwardTransitionOutFps15 = 50.0f;
+constexpr TransitionFoot kBackwardTransitionFoot15 = TransitionFoot::LeftToe;
+
+constexpr float kLeftTransitionInSeconds15 = 0.20f;
+constexpr float kLeftTransitionInFps15 = 50.0f;
+constexpr float kLeftLoopTransitionSeconds15 = 0.020f;
+constexpr float kLeftLoopTransitionFps15 = 50.0f;
+constexpr float kLeftTransitionOutSeconds15 = 0.20f;
+constexpr float kLeftTransitionOutFps15 = 50.0f;
+constexpr TransitionFoot kLeftTransitionFoot15 = TransitionFoot::LeftToe;
+
+constexpr float kRightTransitionInSeconds15 = 0.20f;
+constexpr float kRightTransitionInFps15 = 50.0f;
+constexpr float kRightLoopTransitionSeconds15 = 0.020f;
+constexpr float kRightLoopTransitionFps15 = 50.0f;
+constexpr float kRightTransitionOutSeconds15 = 0.20f;
+constexpr float kRightTransitionOutFps15 = 50.0f;
+constexpr TransitionFoot kRightTransitionFoot15 = TransitionFoot::RightToe;
+
+constexpr float kLeftRotateTransitionInSeconds15 = 0.20f;
+constexpr float kLeftRotateTransitionInFps15 = 50.0f;
+constexpr float kLeftRotateLoopTransitionSeconds15 = 0.20f;
+constexpr float kLeftRotateLoopTransitionFps15 = 50.0f;
+constexpr float kLeftRotateTransitionOutSeconds15 = 0.20f;
+constexpr float kLeftRotateTransitionOutFps15 = 50.0f;
+constexpr TransitionFoot kLeftRotateTransitionFoot15 = TransitionFoot::LeftToe;
+
+constexpr float kRightRotateTransitionInSeconds15 = 0.20f;
+constexpr float kRightRotateTransitionInFps15 = 50.0f;
+constexpr float kRightRotateLoopTransitionSeconds15 = 0.20f;
+constexpr float kRightRotateLoopTransitionFps15 = 50.0f;
+constexpr float kRightRotateTransitionOutSeconds15 = 0.20f;
+constexpr float kRightRotateTransitionOutFps15 = 50.0f;
+constexpr TransitionFoot kRightRotateTransitionFoot15 = TransitionFoot::RightToe;
+
+constexpr float kMotionTransitionInSeconds15 = 0.40f;
+constexpr float kMotionTransitionInFps15 = 50.0f;
+constexpr float kMotionTransitionOutSeconds15 = 0.40f;
+constexpr float kMotionTransitionOutFps15 = 50.0f;
+constexpr TransitionFoot kMotionTransitionFoot15 = TransitionFoot::LeftToe;
+
+// 23点动作：与15点完全分开设置，参数顺序和格式一致；只配置“时间 + 帧率”，实际插值帧数由 seconds * fps 自动计算。
+// use_23_for_15=true 时同样使用这一组，因为实际插值源数据是23点。
+constexpr float kForwardTransitionInSeconds23 = 0.20f;
+constexpr float kForwardTransitionInFps23 = 50.0f;
+constexpr float kForwardLoopTransitionSeconds23 = 0.040f;
+constexpr float kForwardLoopTransitionFps23 = 50.0f;
+constexpr float kForwardTransitionOutSeconds23 = 0.20f;
+constexpr float kForwardTransitionOutFps23 = 50.0f;
+constexpr TransitionFoot kForwardTransitionFoot23 = TransitionFoot::LeftToe;
+
+constexpr float kBackwardTransitionInSeconds23 = 0.20f;
+constexpr float kBackwardTransitionInFps23 = 50.0f;
+constexpr float kBackwardLoopTransitionSeconds23 = 0.10f;
+constexpr float kBackwardLoopTransitionFps23 = 50.0f;
+constexpr float kBackwardTransitionOutSeconds23 = 0.20f;
+constexpr float kBackwardTransitionOutFps23 = 50.0f;
+constexpr TransitionFoot kBackwardTransitionFoot23 = TransitionFoot::LeftToe;
+
+constexpr float kLeftTransitionInSeconds23 = 0.20f;
+constexpr float kLeftTransitionInFps23 = 50.0f;
+constexpr float kLeftLoopTransitionSeconds23 = 0.020f;
+constexpr float kLeftLoopTransitionFps23 = 50.0f;
+constexpr float kLeftTransitionOutSeconds23 = 0.20f;
+constexpr float kLeftTransitionOutFps23 = 50.0f;
+constexpr TransitionFoot kLeftTransitionFoot23 = TransitionFoot::LeftToe;
+
+constexpr float kRightTransitionInSeconds23 = 0.20f;
+constexpr float kRightTransitionInFps23 = 50.0f;
+constexpr float kRightLoopTransitionSeconds23 = 0.020f;
+constexpr float kRightLoopTransitionFps23 = 50.0f;
+constexpr float kRightTransitionOutSeconds23 = 0.20f;
+constexpr float kRightTransitionOutFps23 = 50.0f;
+constexpr TransitionFoot kRightTransitionFoot23 = TransitionFoot::RightToe;
+
+constexpr float kLeftRotateTransitionInSeconds23 = 0.20f;
+constexpr float kLeftRotateTransitionInFps23 = 50.0f;
+constexpr float kLeftRotateLoopTransitionSeconds23 = 0.20f;
+constexpr float kLeftRotateLoopTransitionFps23 = 50.0f;
+constexpr float kLeftRotateTransitionOutSeconds23 = 0.20f;
+constexpr float kLeftRotateTransitionOutFps23 = 50.0f;
+constexpr TransitionFoot kLeftRotateTransitionFoot23 = TransitionFoot::LeftToe;
+
+constexpr float kRightRotateTransitionInSeconds23 = 0.20f;
+constexpr float kRightRotateTransitionInFps23 = 50.0f;
+constexpr float kRightRotateLoopTransitionSeconds23 = 0.20f;
+constexpr float kRightRotateLoopTransitionFps23 = 50.0f;
+constexpr float kRightRotateTransitionOutSeconds23 = 0.20f;
+constexpr float kRightRotateTransitionOutFps23 = 50.0f;
+constexpr TransitionFoot kRightRotateTransitionFoot23 = TransitionFoot::RightToe;
+
+constexpr float kMotionTransitionInSeconds23 = 0.40f;
+constexpr float kMotionTransitionInFps23 = 50.0f;
+constexpr float kMotionTransitionOutSeconds23 = 0.40f;
+constexpr float kMotionTransitionOutFps23 = 50.0f;
+constexpr TransitionFoot kMotionTransitionFoot23 = TransitionFoot::LeftToe;
+
+// true: motion 遵循完整切换/脚尖锁定/插值/root-yaw 逻辑；false: motion 直接发布原始 JSON 帧，不做这些切换处理。
+constexpr bool kMotionSwitchLogicEnabledByDefault = true;
+
+// Runtime/真机 yaw 同步总开关。
+// false: 完全保持原来的运控 yaw 逻辑，不访问 runtime/status，也不使用 LowState IMU yaw。
+// true : 周期读取 runtime/status；仅当 current_state.code 为 6/7 且 active_mocap_source == "internal" 时使用原逻辑，
+//        其它所有情况都从 LowState::imu_state().quaternion() 读取真机 yaw，并实时对发布帧做全局 yaw 对齐。
+constexpr bool kRuntimeRobotYawSyncEnabledByDefault = false;
+constexpr const char* kRuntimeStatusHost = "127.0.0.1";
+constexpr uint16_t kRuntimeStatusPort = 8090;
+constexpr const char* kRuntimeStatusPath = "/api/v1/runtime/status";
+constexpr const char* kRuntimeStatusAccessToken = "westlake";
+constexpr int kRuntimeStatusPollIntervalMs = 500;
+constexpr int kRuntimeStatusSocketTimeoutMs = 200;
+constexpr int kLowStateYawFreshnessMs = 500;
+constexpr int kLowStateYawWarningIntervalMs = 2000;
 
 using Vec3 = std::array<float, 3>;
 using Quat = std::array<float, 4>;  // w, x, y, z
@@ -75,10 +187,14 @@ enum class PublishMode { Legacy15, V2_15, V2_23 };
 
 const char* PublishModeName(PublishMode mode) {
     switch (mode) {
-        case PublishMode::Legacy15: return "msgV1_15";
-        case PublishMode::V2_15: return "msgV2_15";
-        case PublishMode::V2_23: return "msgV2_23";
-        default: return "msgV1_15";
+        case PublishMode::Legacy15:
+            return "msgV1_15";
+        case PublishMode::V2_15:
+            return "msgV2_15";
+        case PublishMode::V2_23:
+            return "msgV2_23";
+        default:
+            return "msgV1_15";
     }
 }
 
@@ -88,9 +204,18 @@ std::size_t PublishModePointCount(PublishMode mode) {
 
 bool ParsePublishMode(const std::string& value, PublishMode* mode) {
     if (!mode) return false;
-    if (value == "msgV1_15") { *mode = PublishMode::Legacy15; return true; }
-    if (value == "msgV2_15") { *mode = PublishMode::V2_15; return true; }
-    if (value == "msgV2_23") { *mode = PublishMode::V2_23; return true; }
+    if (value == "msgV1_15") {
+        *mode = PublishMode::Legacy15;
+        return true;
+    }
+    if (value == "msgV2_15") {
+        *mode = PublishMode::V2_15;
+        return true;
+    }
+    if (value == "msgV2_23") {
+        *mode = PublishMode::V2_23;
+        return true;
+    }
     return false;
 }
 
@@ -105,27 +230,210 @@ struct PoseFrame {
 enum class MotionCommand { None, Forward, Backward, Left, Right, LeftRotate, RightRotate, Motion };
 enum class ControlSource { None, TerminalKeyboard, ListenerGamepad, Web };
 
+struct TransitionSettings {
+    float in_seconds = 0.2f;
+    int in_frames = 10;
+    float in_fps = 50.0f;
+    float out_seconds = 0.2f;
+    int out_frames = 10;
+    float out_fps = 50.0f;
+    TransitionFoot foot = TransitionFoot::LeftToe;
+};
+
+int TransitionFrameCountFromFps(float seconds, float fps) {
+    if (seconds <= 1.0e-6f || fps <= 1.0e-6f) return 1;
+    return std::max(1, static_cast<int>(std::lround(seconds * fps)));
+}
+
+TransitionSettings TransitionSettingsFor(MotionCommand command, bool use_23_points) {
+    if (use_23_points) {
+        switch (command) {
+            case MotionCommand::Forward:
+                return {
+                    kForwardTransitionInSeconds23,
+                    TransitionFrameCountFromFps(kForwardTransitionInSeconds23, kForwardTransitionInFps23),
+                    kForwardTransitionInFps23,
+                    kForwardTransitionOutSeconds23,
+                    TransitionFrameCountFromFps(kForwardTransitionOutSeconds23, kForwardTransitionOutFps23),
+                    kForwardTransitionOutFps23,
+                    kForwardTransitionFoot23
+                };
+            case MotionCommand::Backward:
+                return {
+                    kBackwardTransitionInSeconds23,
+                    TransitionFrameCountFromFps(kBackwardTransitionInSeconds23, kBackwardTransitionInFps23),
+                    kBackwardTransitionInFps23,
+                    kBackwardTransitionOutSeconds23,
+                    TransitionFrameCountFromFps(kBackwardTransitionOutSeconds23, kBackwardTransitionOutFps23),
+                    kBackwardTransitionOutFps23,
+                    kBackwardTransitionFoot23
+                };
+            case MotionCommand::Left:
+                return {
+                    kLeftTransitionInSeconds23,
+                    TransitionFrameCountFromFps(kLeftTransitionInSeconds23, kLeftTransitionInFps23),
+                    kLeftTransitionInFps23,
+                    kLeftTransitionOutSeconds23,
+                    TransitionFrameCountFromFps(kLeftTransitionOutSeconds23, kLeftTransitionOutFps23),
+                    kLeftTransitionOutFps23,
+                    kLeftTransitionFoot23
+                };
+            case MotionCommand::Right:
+                return {
+                    kRightTransitionInSeconds23,
+                    TransitionFrameCountFromFps(kRightTransitionInSeconds23, kRightTransitionInFps23),
+                    kRightTransitionInFps23,
+                    kRightTransitionOutSeconds23,
+                    TransitionFrameCountFromFps(kRightTransitionOutSeconds23, kRightTransitionOutFps23),
+                    kRightTransitionOutFps23,
+                    kRightTransitionFoot23
+                };
+            case MotionCommand::LeftRotate:
+                return {
+                    kLeftRotateTransitionInSeconds23,
+                    TransitionFrameCountFromFps(kLeftRotateTransitionInSeconds23, kLeftRotateTransitionInFps23),
+                    kLeftRotateTransitionInFps23,
+                    kLeftRotateTransitionOutSeconds23,
+                    TransitionFrameCountFromFps(kLeftRotateTransitionOutSeconds23, kLeftRotateTransitionOutFps23),
+                    kLeftRotateTransitionOutFps23,
+                    kLeftRotateTransitionFoot23
+                };
+            case MotionCommand::RightRotate:
+                return {
+                    kRightRotateTransitionInSeconds23,
+                    TransitionFrameCountFromFps(kRightRotateTransitionInSeconds23, kRightRotateTransitionInFps23),
+                    kRightRotateTransitionInFps23,
+                    kRightRotateTransitionOutSeconds23,
+                    TransitionFrameCountFromFps(kRightRotateTransitionOutSeconds23, kRightRotateTransitionOutFps23),
+                    kRightRotateTransitionOutFps23,
+                    kRightRotateTransitionFoot23
+                };
+            case MotionCommand::Motion:
+                return {
+                    kMotionTransitionInSeconds23,
+                    TransitionFrameCountFromFps(kMotionTransitionInSeconds23, kMotionTransitionInFps23),
+                    kMotionTransitionInFps23,
+                    kMotionTransitionOutSeconds23,
+                    TransitionFrameCountFromFps(kMotionTransitionOutSeconds23, kMotionTransitionOutFps23),
+                    kMotionTransitionOutFps23,
+                    kMotionTransitionFoot23
+                };
+            case MotionCommand::None:
+            default:
+                return {};
+        }
+    }
+
+    switch (command) {
+        case MotionCommand::Forward:
+            return {kForwardTransitionInSeconds15, TransitionFrameCountFromFps(kForwardTransitionInSeconds15, kForwardTransitionInFps15), kForwardTransitionInFps15, kForwardTransitionOutSeconds15, TransitionFrameCountFromFps(kForwardTransitionOutSeconds15, kForwardTransitionOutFps15), kForwardTransitionOutFps15, kForwardTransitionFoot15};
+        case MotionCommand::Backward:
+            return {kBackwardTransitionInSeconds15, TransitionFrameCountFromFps(kBackwardTransitionInSeconds15, kBackwardTransitionInFps15), kBackwardTransitionInFps15, kBackwardTransitionOutSeconds15, TransitionFrameCountFromFps(kBackwardTransitionOutSeconds15, kBackwardTransitionOutFps15), kBackwardTransitionOutFps15, kBackwardTransitionFoot15};
+        case MotionCommand::Left:
+            return {kLeftTransitionInSeconds15, TransitionFrameCountFromFps(kLeftTransitionInSeconds15, kLeftTransitionInFps15), kLeftTransitionInFps15, kLeftTransitionOutSeconds15, TransitionFrameCountFromFps(kLeftTransitionOutSeconds15, kLeftTransitionOutFps15), kLeftTransitionOutFps15, kLeftTransitionFoot15};
+        case MotionCommand::Right:
+            return {kRightTransitionInSeconds15, TransitionFrameCountFromFps(kRightTransitionInSeconds15, kRightTransitionInFps15), kRightTransitionInFps15, kRightTransitionOutSeconds15, TransitionFrameCountFromFps(kRightTransitionOutSeconds15, kRightTransitionOutFps15), kRightTransitionOutFps15, kRightTransitionFoot15};
+        case MotionCommand::LeftRotate:
+            return {kLeftRotateTransitionInSeconds15, TransitionFrameCountFromFps(kLeftRotateTransitionInSeconds15, kLeftRotateTransitionInFps15), kLeftRotateTransitionInFps15, kLeftRotateTransitionOutSeconds15, TransitionFrameCountFromFps(kLeftRotateTransitionOutSeconds15, kLeftRotateTransitionOutFps15), kLeftRotateTransitionOutFps15, kLeftRotateTransitionFoot15};
+        case MotionCommand::RightRotate:
+            return {kRightRotateTransitionInSeconds15, TransitionFrameCountFromFps(kRightRotateTransitionInSeconds15, kRightRotateTransitionInFps15), kRightRotateTransitionInFps15, kRightRotateTransitionOutSeconds15, TransitionFrameCountFromFps(kRightRotateTransitionOutSeconds15, kRightRotateTransitionOutFps15), kRightRotateTransitionOutFps15, kRightRotateTransitionFoot15};
+        case MotionCommand::Motion:
+            return {kMotionTransitionInSeconds15, TransitionFrameCountFromFps(kMotionTransitionInSeconds15, kMotionTransitionInFps15), kMotionTransitionInFps15, kMotionTransitionOutSeconds15, TransitionFrameCountFromFps(kMotionTransitionOutSeconds15, kMotionTransitionOutFps15), kMotionTransitionOutFps15, kMotionTransitionFoot15};
+        case MotionCommand::None:
+        default:
+            return {};
+    }
+}
+
+struct LoopTransitionSettings {
+    float seconds = 0.2f;
+    int frames = 10;
+    float fps = 50.0f;
+};
+
+LoopTransitionSettings LoopTransitionSettingsFor(MotionCommand command, bool use_23_points) {
+    if (use_23_points) {
+        switch (command) {
+            case MotionCommand::Forward:
+                return {kForwardLoopTransitionSeconds23, TransitionFrameCountFromFps(kForwardLoopTransitionSeconds23, kForwardLoopTransitionFps23), kForwardLoopTransitionFps23};
+            case MotionCommand::Backward:
+                return {kBackwardLoopTransitionSeconds23, TransitionFrameCountFromFps(kBackwardLoopTransitionSeconds23, kBackwardLoopTransitionFps23), kBackwardLoopTransitionFps23};
+            case MotionCommand::Left:
+                return {kLeftLoopTransitionSeconds23, TransitionFrameCountFromFps(kLeftLoopTransitionSeconds23, kLeftLoopTransitionFps23), kLeftLoopTransitionFps23};
+            case MotionCommand::Right:
+                return {kRightLoopTransitionSeconds23, TransitionFrameCountFromFps(kRightLoopTransitionSeconds23, kRightLoopTransitionFps23), kRightLoopTransitionFps23};
+            case MotionCommand::LeftRotate:
+                return {kLeftRotateLoopTransitionSeconds23, TransitionFrameCountFromFps(kLeftRotateLoopTransitionSeconds23, kLeftRotateLoopTransitionFps23), kLeftRotateLoopTransitionFps23};
+            case MotionCommand::RightRotate:
+                return {kRightRotateLoopTransitionSeconds23, TransitionFrameCountFromFps(kRightRotateLoopTransitionSeconds23, kRightRotateLoopTransitionFps23), kRightRotateLoopTransitionFps23};
+            case MotionCommand::Motion:
+            case MotionCommand::None:
+            default:
+                return {};
+        }
+    }
+
+    switch (command) {
+        case MotionCommand::Forward:
+            return {kForwardLoopTransitionSeconds15, TransitionFrameCountFromFps(kForwardLoopTransitionSeconds15, kForwardLoopTransitionFps15), kForwardLoopTransitionFps15};
+        case MotionCommand::Backward:
+            return {kBackwardLoopTransitionSeconds15, TransitionFrameCountFromFps(kBackwardLoopTransitionSeconds15, kBackwardLoopTransitionFps15), kBackwardLoopTransitionFps15};
+        case MotionCommand::Left:
+            return {kLeftLoopTransitionSeconds15, TransitionFrameCountFromFps(kLeftLoopTransitionSeconds15, kLeftLoopTransitionFps15), kLeftLoopTransitionFps15};
+        case MotionCommand::Right:
+            return {kRightLoopTransitionSeconds15, TransitionFrameCountFromFps(kRightLoopTransitionSeconds15, kRightLoopTransitionFps15), kRightLoopTransitionFps15};
+        case MotionCommand::LeftRotate:
+            return {kLeftRotateLoopTransitionSeconds15, TransitionFrameCountFromFps(kLeftRotateLoopTransitionSeconds15, kLeftRotateLoopTransitionFps15), kLeftRotateLoopTransitionFps15};
+        case MotionCommand::RightRotate:
+            return {kRightRotateLoopTransitionSeconds15, TransitionFrameCountFromFps(kRightRotateLoopTransitionSeconds15, kRightRotateLoopTransitionFps15), kRightRotateLoopTransitionFps15};
+        case MotionCommand::Motion:
+        case MotionCommand::None:
+        default:
+            return {};
+    }
+}
+
+std::size_t TransitionFootJointIndex(TransitionFoot foot) {
+    return foot == TransitionFoot::RightToe ? kRightToeJointIndex : kLeftToeJointIndex;
+}
+
+float TransitionFps(float seconds, int frames) {
+    return seconds > 1.0e-6f && frames > 0 ? static_cast<float>(frames) / seconds : 50.0f;
+}
+
 const char* ControlSourceName(ControlSource source) {
     switch (source) {
-        case ControlSource::TerminalKeyboard: return "terminal-keyboard";
-        case ControlSource::ListenerGamepad: return "listener-gamepad";
-        case ControlSource::Web: return "web";
+        case ControlSource::TerminalKeyboard:
+            return "terminal-keyboard";
+        case ControlSource::ListenerGamepad:
+            return "listener-gamepad";
+        case ControlSource::Web:
+            return "web";
         case ControlSource::None:
-        default: return "none";
+        default:
+            return "none";
     }
 }
 
 const char* CommandName(MotionCommand command) {
     switch (command) {
-        case MotionCommand::Forward: return "forward";
-        case MotionCommand::Backward: return "back";
-        case MotionCommand::Left: return "left";
-        case MotionCommand::Right: return "right";
-        case MotionCommand::LeftRotate: return "left_rotat";
-        case MotionCommand::RightRotate: return "right_rotat";
-        case MotionCommand::Motion: return "motion";
+        case MotionCommand::Forward:
+            return "forward";
+        case MotionCommand::Backward:
+            return "back";
+        case MotionCommand::Left:
+            return "left";
+        case MotionCommand::Right:
+            return "right";
+        case MotionCommand::LeftRotate:
+            return "left_rotat";
+        case MotionCommand::RightRotate:
+            return "right_rotat";
+        case MotionCommand::Motion:
+            return "motion";
         case MotionCommand::None:
-        default: return "idle";
+        default:
+            return "idle";
     }
 }
 
@@ -140,6 +448,10 @@ bool ShouldUpdateMaintainedRootYaw(MotionCommand command) {
 bool IsBaseTranslationCommand(MotionCommand command) {
     return command == MotionCommand::Forward || command == MotionCommand::Backward ||
            command == MotionCommand::Left || command == MotionCommand::Right;
+}
+
+bool IsBaseActionCommand(MotionCommand command) {
+    return command != MotionCommand::None && command != MotionCommand::Motion;
 }
 
 struct MotionClip {
@@ -183,24 +495,34 @@ bool NaturalFilenameLess(const std::string& lhs, const std::string& rhs) {
             const std::size_t lhs_run_begin = lhs_index;
             const std::size_t rhs_run_begin = rhs_index;
 
-            while (lhs_index < lhs.size() && std::isdigit(static_cast<unsigned char>(lhs[lhs_index]))) { ++lhs_index; }
-            while (rhs_index < rhs.size() && std::isdigit(static_cast<unsigned char>(rhs[rhs_index]))) { ++rhs_index; }
+            while (lhs_index < lhs.size() && std::isdigit(static_cast<unsigned char>(lhs[lhs_index]))) {
+                ++lhs_index;
+            }
+            while (rhs_index < rhs.size() && std::isdigit(static_cast<unsigned char>(rhs[rhs_index]))) {
+                ++rhs_index;
+            }
 
             std::size_t lhs_significant = lhs_run_begin;
             std::size_t rhs_significant = rhs_run_begin;
-            while (lhs_significant < lhs_index && lhs[lhs_significant] == '0') { ++lhs_significant; }
-            while (rhs_significant < rhs_index && rhs[rhs_significant] == '0') { ++rhs_significant; }
+            while (lhs_significant < lhs_index && lhs[lhs_significant] == '0') {
+                ++lhs_significant;
+            }
+            while (rhs_significant < rhs_index && rhs[rhs_significant] == '0') {
+                ++rhs_significant;
+            }
 
             const std::size_t lhs_digits = lhs_index - lhs_significant;
             const std::size_t rhs_digits = rhs_index - rhs_significant;
             if (lhs_digits != rhs_digits) return lhs_digits < rhs_digits;
 
-            const int number_compare = lhs.compare( lhs_significant, lhs_digits, rhs, rhs_significant, rhs_digits);
+            const int number_compare = lhs.compare(lhs_significant, lhs_digits, rhs, rhs_significant, rhs_digits);
             if (number_compare != 0) return number_compare < 0;
 
             const std::size_t lhs_run_length = lhs_index - lhs_run_begin;
             const std::size_t rhs_run_length = rhs_index - rhs_run_begin;
-            if (lhs_run_length != rhs_run_length) { return lhs_run_length < rhs_run_length; }
+            if (lhs_run_length != rhs_run_length) {
+                return lhs_run_length < rhs_run_length;
+            }
             continue;
         }
 
@@ -216,7 +538,7 @@ bool NaturalFilenameLess(const std::string& lhs, const std::string& rhs) {
     return lhs < rhs;
 }
 
-std::vector<MotionClip> DiscoverMotionClipCandidates( const std::string& relative_directory, bool use_23_files) {
+std::vector<MotionClip> DiscoverMotionClipCandidates(const std::string& relative_directory, bool use_23_files) {
     std::vector<std::string> filenames;
     const std::string absolute_directory = getPath(relative_directory);
 
@@ -247,13 +569,16 @@ std::vector<MotionClip> DiscoverMotionClipCandidates( const std::string& relativ
     candidates.reserve(filenames.size());
     for (const std::string& filename : filenames) {
         const std::string clip_name = filename.substr(0, filename.size() - std::string(".json").size());
-        candidates.emplace_back( clip_name, JoinPath(relative_directory, filename));
+        candidates.emplace_back(clip_name, JoinPath(relative_directory, filename));
     }
     return candidates;
 }
 
 struct MotionFileSaxHandler : public BaseReaderHandler<UTF8<>, MotionFileSaxHandler> {
-    MotionFileSaxHandler(MotionClip* clip_, const std::string& pose_key_, std::size_t joint_count_) : clip(clip_), pose_key(pose_key_), joint_count(joint_count_) { frame_values.reserve(joint_count * kPoseValuesPerJoint); }
+    MotionFileSaxHandler(MotionClip* clip_, const std::string& pose_key_, std::size_t joint_count_)
+        : clip(clip_), pose_key(pose_key_), joint_count(joint_count_) {
+        frame_values.reserve(joint_count * kPoseValuesPerJoint);
+    }
 
     bool Key(const char* str, SizeType len, bool) {
         current_key.assign(str, len);
@@ -430,7 +755,7 @@ bool LoadOptionalMotionClip(MotionClip& clip, const std::string& pose_key, std::
     return true;
 }
 
-std::vector<MotionClip> LoadMotionClips( const std::string& relative_directory, const std::string& pose_key, std::size_t joint_count, bool use_23_files) {
+std::vector<MotionClip> LoadMotionClips(const std::string& relative_directory, const std::string& pose_key, std::size_t joint_count, bool use_23_files) {
     std::vector<MotionClip> candidates = DiscoverMotionClipCandidates(relative_directory, use_23_files);
     const std::size_t discovered_count = candidates.size();
 
@@ -583,7 +908,7 @@ struct RootPlacement {
     bool allow_clip_to_update_root_yaw = false;
 };
 
-RootPlacement BuildRootPlacement( const Vec3& saved_root_xyz, float maintained_root_robot_yaw, const PoseFrame& first_frame, const std::string& robot_name, bool allow_clip_to_update_root_yaw) {
+RootPlacement BuildRootPlacement(const Vec3& saved_root_xyz, float maintained_root_robot_yaw, const PoseFrame& first_frame, const std::string& robot_name, bool allow_clip_to_update_root_yaw) {
     RootPlacement placement;
     placement.target_root_xyz = saved_root_xyz;
     placement.clip_first_root_xyz = RootXyz(first_frame);
@@ -594,7 +919,7 @@ RootPlacement BuildRootPlacement( const Vec3& saved_root_xyz, float maintained_r
     return placement;
 }
 
-void ApplyRootPlacementToAllJoints( PoseFrame& message, const RootPlacement& placement, const std::string& robot_name) {
+void ApplyRootPlacementToAllJoints(PoseFrame& message, const RootPlacement& placement, const std::string& robot_name) {
     const Vec3 target_root_robot = MocapPositionToRobot(placement.target_root_xyz, robot_name);
     const Vec3 first_root_robot = MocapPositionToRobot(placement.clip_first_root_xyz, robot_name);
     const Quat global_yaw_delta_robot = RobotYawQuaternion(placement.global_robot_yaw_delta);
@@ -604,7 +929,7 @@ void ApplyRootPlacementToAllJoints( PoseFrame& message, const RootPlacement& pla
         const Vec3 original_position_mocap = { message.xyz[xyz], message.xyz[xyz + 1], message.xyz[xyz + 2] };
         const Vec3 original_position_robot = MocapPositionToRobot(original_position_mocap, robot_name);
         const Vec3 relative_to_first_root_robot = { original_position_robot[0] - first_root_robot[0], original_position_robot[1] - first_root_robot[1], original_position_robot[2] - first_root_robot[2] };
-        const Vec3 rotated_relative_robot = RotateRobotVectorByYaw( relative_to_first_root_robot, placement.global_robot_yaw_delta);
+        const Vec3 rotated_relative_robot = RotateRobotVectorByYaw(relative_to_first_root_robot, placement.global_robot_yaw_delta);
         const Vec3 output_position_robot = { target_root_robot[0] + rotated_relative_robot[0], target_root_robot[1] + rotated_relative_robot[1], target_root_robot[2] + rotated_relative_robot[2] };
         const Vec3 output_position_mocap = RobotPositionToMocap(output_position_robot, robot_name);
         message.xyz[xyz] = output_position_mocap[0];
@@ -621,14 +946,14 @@ void ApplyRootPlacementToAllJoints( PoseFrame& message, const RootPlacement& pla
             // animation is not allowed to alter it. Cancel the current frame's
             // root yaw exactly, while preserving that frame's roll and pitch.
             const float current_frame_root_yaw = YawFromRobotQuaternion(original_orientation_robot);
-            const float root_lock_delta = NormalizeAngle( placement.target_root_robot_yaw - current_frame_root_yaw);
+            const float root_lock_delta = NormalizeAngle(placement.target_root_robot_yaw - current_frame_root_yaw);
             orientation_yaw_delta_robot = RobotYawQuaternion(root_lock_delta);
         }
 
         // Every pose is placed in the already maintained world heading. Only
         // Q/E and motion are permitted to let the root yaw evolve and later
         // write a new maintained heading back to the state.
-        const Quat output_orientation_robot = MultiplyQuaternion( orientation_yaw_delta_robot, original_orientation_robot);
+        const Quat output_orientation_robot = MultiplyQuaternion(orientation_yaw_delta_robot, original_orientation_robot);
         const Quat output_orientation_mocap = RobotQuaternionToMocap(output_orientation_robot, robot_name);
         message.wxyz[wxyz] = output_orientation_mocap[0];
         message.wxyz[wxyz + 1] = output_orientation_mocap[1];
@@ -637,14 +962,268 @@ void ApplyRootPlacementToAllJoints( PoseFrame& message, const RootPlacement& pla
     }
 }
 
-const MotionClip* SelectClip( MotionCommand command, int active_motion_index, const MotionClip& forward, const MotionClip& backward, const MotionClip& left, const MotionClip& right, const MotionClip& left_rotate, const MotionClip& right_rotate, const std::vector<MotionClip>& motions) {
+Vec3 JointXyz(const PoseFrame& frame, std::size_t joint_index) {
+    if (joint_index >= frame.point_count) return RootXyz(frame);
+    const std::size_t offset = joint_index * 3;
+    return {frame.xyz[offset], frame.xyz[offset + 1], frame.xyz[offset + 2]};
+}
+
+RootPlacement BuildFootXYAnchoredPlacement(
+    const Vec3& anchor_foot_xyz,
+    std::size_t foot_joint_index,
+    const Vec3& target_root_xyz,
+    float target_root_robot_yaw,
+    const PoseFrame& first_frame,
+    const std::string& robot_name,
+    bool allow_clip_to_update_root_yaw) {
+    RootPlacement placement = BuildRootPlacement(target_root_xyz, target_root_robot_yaw, first_frame, robot_name, allow_clip_to_update_root_yaw);
+    const Vec3 first_root_robot = MocapPositionToRobot(RootXyz(first_frame), robot_name);
+    const Vec3 first_foot_robot = MocapPositionToRobot(JointXyz(first_frame, foot_joint_index), robot_name);
+    const Vec3 anchor_foot_robot = MocapPositionToRobot(anchor_foot_xyz, robot_name);
+    const Vec3 target_root_robot = MocapPositionToRobot(target_root_xyz, robot_name);
+    const Vec3 first_foot_relative_robot = {first_foot_robot[0] - first_root_robot[0], first_foot_robot[1] - first_root_robot[1], first_foot_robot[2] - first_root_robot[2]};
+    const Vec3 rotated_foot_relative_robot = RotateRobotVectorByYaw(first_foot_relative_robot, placement.global_robot_yaw_delta);
+    const Vec3 xy_anchored_root_robot = {anchor_foot_robot[0] - rotated_foot_relative_robot[0], anchor_foot_robot[1] - rotated_foot_relative_robot[1], target_root_robot[2]};
+    placement.target_root_xyz = RobotPositionToMocap(xy_anchored_root_robot, robot_name);
+    return placement;
+}
+
+void ApplyGlobalYawAroundJoint(PoseFrame& frame, std::size_t anchor_joint_index, float robot_yaw_delta, const std::string& robot_name) {
+    if (std::abs(robot_yaw_delta) < 1.0e-7f || anchor_joint_index >= frame.point_count) return;
+    const Vec3 anchor_mocap = JointXyz(frame, anchor_joint_index);
+    const Vec3 anchor_robot = MocapPositionToRobot(anchor_mocap, robot_name);
+    const Quat yaw_delta_robot = RobotYawQuaternion(robot_yaw_delta);
+    for (std::size_t joint = 0; joint < frame.point_count; ++joint) {
+        const std::size_t xyz = joint * 3;
+        const Vec3 p_robot = MocapPositionToRobot({frame.xyz[xyz], frame.xyz[xyz + 1], frame.xyz[xyz + 2]}, robot_name);
+        const Vec3 rel = {p_robot[0] - anchor_robot[0], p_robot[1] - anchor_robot[1], p_robot[2] - anchor_robot[2]};
+        const Vec3 rotated = RotateRobotVectorByYaw(rel, robot_yaw_delta);
+        const Vec3 output_mocap = RobotPositionToMocap({anchor_robot[0] + rotated[0], anchor_robot[1] + rotated[1], anchor_robot[2] + rotated[2]}, robot_name);
+        frame.xyz[xyz] = output_mocap[0];
+        frame.xyz[xyz + 1] = output_mocap[1];
+        frame.xyz[xyz + 2] = output_mocap[2];
+        const std::size_t wxyz = joint * 4;
+        const Quat q_robot = MocapQuaternionToRobot({frame.wxyz[wxyz], frame.wxyz[wxyz + 1], frame.wxyz[wxyz + 2], frame.wxyz[wxyz + 3]}, robot_name);
+        const Quat output_q = RobotQuaternionToMocap(MultiplyQuaternion(yaw_delta_robot, q_robot), robot_name);
+        frame.wxyz[wxyz] = output_q[0];
+        frame.wxyz[wxyz + 1] = output_q[1];
+        frame.wxyz[wxyz + 2] = output_q[2];
+        frame.wxyz[wxyz + 3] = output_q[3];
+    }
+}
+
+
+class RuntimeYawPolicyMonitor {
+public:
+    RuntimeYawPolicyMonitor() = default;
+    ~RuntimeYawPolicyMonitor() { Stop(); }
+
+    void Start() {
+        if (running_.exchange(true)) return;
+        // 在第一次成功获取状态之前，严格按“除此之外”处理：需要真机 yaw 同步。
+        use_original_yaw_logic_.store(false);
+        status_available_.store(false);
+        worker_ = std::thread([this]() { Run(); });
+        FRC_INFO("[RuntimeYaw] Status monitor started: http://" << kRuntimeStatusHost << ":" << kRuntimeStatusPort
+                 << kRuntimeStatusPath << "; poll=" << kRuntimeStatusPollIntervalMs << "ms.");
+    }
+
+    void Stop() {
+        if (!running_.exchange(false)) return;
+        if (worker_.joinable()) worker_.join();
+        FRC_INFO("[RuntimeYaw] Status monitor stopped.");
+    }
+
+    bool UseOriginalYawLogic() const { return use_original_yaw_logic_.load(); }
+    bool StatusAvailable() const { return status_available_.load(); }
+
+private:
+    static bool SendAll(int fd, const std::string& data) {
+        std::size_t sent = 0;
+        while (sent < data.size()) {
+            const ssize_t count = ::send(fd, data.data() + sent, data.size() - sent, MSG_NOSIGNAL);
+            if (count > 0) {
+                sent += static_cast<std::size_t>(count);
+                continue;
+            }
+            if (count < 0 && errno == EINTR) continue;
+            return false;
+        }
+        return true;
+    }
+
+    static bool HttpGet(std::string* body, std::string* error) {
+        if (!body) return false;
+        body->clear();
+        if (error) error->clear();
+
+        const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (fd < 0) {
+            if (error) *error = std::string("socket failed: ") + std::strerror(errno);
+            return false;
+        }
+
+        timeval timeout{};
+        timeout.tv_sec = kRuntimeStatusSocketTimeoutMs / 1000;
+        timeout.tv_usec = (kRuntimeStatusSocketTimeoutMs % 1000) * 1000;
+        ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+        ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_port = htons(kRuntimeStatusPort);
+        if (::inet_pton(AF_INET, kRuntimeStatusHost, &address.sin_addr) != 1) {
+            if (error) *error = "invalid runtime status host";
+            ::close(fd);
+            return false;
+        }
+        if (::connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0) {
+            if (error) *error = std::string("connect failed: ") + std::strerror(errno);
+            ::close(fd);
+            return false;
+        }
+
+        // 同时携带 query/header 三种常见 token 形式；服务端不认识的 header 会被安全忽略。
+        std::ostringstream request;
+        request << "GET " << kRuntimeStatusPath << "?access_token=" << kRuntimeStatusAccessToken << " HTTP/1.1\r\n"
+                << "Host: " << kRuntimeStatusHost << ':' << kRuntimeStatusPort << "\r\n"
+                << "Accept: application/json\r\n"
+                << "Authorization: Bearer " << kRuntimeStatusAccessToken << "\r\n"
+                << "X-Access-Token: " << kRuntimeStatusAccessToken << "\r\n"
+                << "access_token: " << kRuntimeStatusAccessToken << "\r\n"
+                << "Connection: close\r\n\r\n";
+        if (!SendAll(fd, request.str())) {
+            if (error) *error = std::string("send failed: ") + std::strerror(errno);
+            ::close(fd);
+            return false;
+        }
+
+        std::string response;
+        response.reserve(8192);
+        char buffer[4096];
+        while (response.size() < 1024 * 1024) {
+            const ssize_t count = ::recv(fd, buffer, sizeof(buffer), 0);
+            if (count > 0) {
+                response.append(buffer, static_cast<std::size_t>(count));
+                continue;
+            }
+            if (count == 0) break;
+            if (errno == EINTR) continue;
+            if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+            if (error) *error = std::string("recv failed: ") + std::strerror(errno);
+            ::close(fd);
+            return false;
+        }
+        ::close(fd);
+
+        const std::size_t line_end = response.find("\r\n");
+        const std::size_t header_end = response.find("\r\n\r\n");
+        if (line_end == std::string::npos || header_end == std::string::npos) {
+            if (error) *error = "invalid HTTP response";
+            return false;
+        }
+        const std::string status_line = response.substr(0, line_end);
+        if (status_line.find(" 200 ") == std::string::npos) {
+            if (error) *error = "HTTP status is not 200: " + status_line;
+            return false;
+        }
+        *body = response.substr(header_end + 4);
+        return !body->empty();
+    }
+
+    static bool ParsePolicy(const std::string& body, int* code, std::string* source, std::string* error) {
+        rapidjson::Document document;
+        document.Parse(body.c_str(), body.size());
+        if (document.HasParseError() || !document.IsObject()) {
+            if (error) *error = "runtime/status JSON parse failed";
+            return false;
+        }
+        if (!document.HasMember("success") || !document["success"].IsBool() || !document["success"].GetBool()) {
+            if (error) *error = "runtime/status success is not true";
+            return false;
+        }
+        if (!document.HasMember("runtime") || !document["runtime"].IsObject()) {
+            if (error) *error = "runtime object missing";
+            return false;
+        }
+        const auto& runtime = document["runtime"];
+        if (!runtime.HasMember("hardware_info") || !runtime["hardware_info"].IsObject() ||
+            !runtime["hardware_info"].HasMember("robot") || !runtime["hardware_info"]["robot"].IsObject() ||
+            !runtime["hardware_info"]["robot"].HasMember("current_state") || !runtime["hardware_info"]["robot"]["current_state"].IsObject() ||
+            !runtime["hardware_info"]["robot"]["current_state"].HasMember("code") ||
+            !runtime["hardware_info"]["robot"]["current_state"]["code"].IsInt()) {
+            if (error) *error = "runtime.hardware_info.robot.current_state.code missing";
+            return false;
+        }
+        if (!runtime.HasMember("runtime_info") || !runtime["runtime_info"].IsObject() ||
+            !runtime["runtime_info"].HasMember("active_mocap_source") ||
+            !runtime["runtime_info"]["active_mocap_source"].IsString()) {
+            if (error) *error = "runtime.runtime_info.active_mocap_source missing";
+            return false;
+        }
+        if (code) *code = runtime["hardware_info"]["robot"]["current_state"]["code"].GetInt();
+        if (source) *source = runtime["runtime_info"]["active_mocap_source"].GetString();
+        return true;
+    }
+
+    void Run() {
+        bool first_policy = true;
+        bool last_original = false;
+        auto last_error_log = std::chrono::steady_clock::time_point{};
+        while (running_.load()) {
+            std::string body;
+            std::string error;
+            int code = -1;
+            std::string source;
+            if (HttpGet(&body, &error) && ParsePolicy(body, &code, &source, &error)) {
+                status_available_.store(true);
+                const bool original = (code == 6 || code == 7) && source == "internal";
+                use_original_yaw_logic_.store(original);
+                if (first_policy || original != last_original) {
+                    FRC_HIGHLIGHT("[RuntimeYaw] runtime policy: code=" << code
+                                  << "; active_mocap_source=" << source
+                                  << "; yaw-mode=" << (original ? "original-control" : "lowstate-real-robot"));
+                    first_policy = false;
+                    last_original = original;
+                }
+            } else {
+                status_available_.store(false);
+                // 无法证明满足 6/7 + internal，因此按“其它情况”要求真机 yaw。
+                use_original_yaw_logic_.store(false);
+                const auto now = std::chrono::steady_clock::now();
+                if (last_error_log.time_since_epoch().count() == 0 || now - last_error_log >= std::chrono::seconds(2)) {
+                    last_error_log = now;
+                    FRC_WARN("[RuntimeYaw] Cannot read runtime/status; falling back to LowState real-robot yaw mode: " << error);
+                }
+            }
+
+            const auto sleep_until = std::chrono::steady_clock::now() + std::chrono::milliseconds(kRuntimeStatusPollIntervalMs);
+            while (running_.load() && std::chrono::steady_clock::now() < sleep_until) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+        }
+    }
+
+    std::atomic<bool> running_{false};
+    std::atomic<bool> use_original_yaw_logic_{false};
+    std::atomic<bool> status_available_{false};
+    std::thread worker_;
+};
+
+const MotionClip* SelectClip(MotionCommand command, int active_motion_index, const MotionClip& forward, const MotionClip& backward, const MotionClip& left, const MotionClip& right, const MotionClip& left_rotate, const MotionClip& right_rotate, const std::vector<MotionClip>& motions) {
     switch (command) {
-        case MotionCommand::Forward: return &forward;
-        case MotionCommand::Backward: return &backward;
-        case MotionCommand::Left: return &left;
-        case MotionCommand::Right: return &right;
-        case MotionCommand::LeftRotate: return &left_rotate;
-        case MotionCommand::RightRotate: return &right_rotate;
+        case MotionCommand::Forward:
+            return &forward;
+        case MotionCommand::Backward:
+            return &backward;
+        case MotionCommand::Left:
+            return &left;
+        case MotionCommand::Right:
+            return &right;
+        case MotionCommand::LeftRotate:
+            return &left_rotate;
+        case MotionCommand::RightRotate:
+            return &right_rotate;
         case MotionCommand::Motion: {
             if (active_motion_index < 0) return nullptr;
             const std::size_t index = static_cast<std::size_t>(active_motion_index);
@@ -654,7 +1233,8 @@ const MotionClip* SelectClip( MotionCommand command, int active_motion_index, co
             return &motions[index];
         }
         case MotionCommand::None:
-        default: return nullptr;
+        default:
+            return nullptr;
     }
 }
 
@@ -693,13 +1273,9 @@ public:
         bool load_ok = true;
         load_ok &= LoadMotionClip(idle_, pose_key_, source_joint_count_);
         load_ok &= LoadMotionClip(forward_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(forward_ready_, pose_key_, source_joint_count_);
         load_ok &= LoadMotionClip(backward_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(backward_ready_, pose_key_, source_joint_count_);
         load_ok &= LoadMotionClip(left_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(left_ready_, pose_key_, source_joint_count_);
         load_ok &= LoadMotionClip(right_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(right_ready_, pose_key_, source_joint_count_);
         load_ok &= LoadMotionClip(left_rotate_, pose_key_, source_joint_count_);
         load_ok &= LoadMotionClip(right_rotate_, pose_key_, source_joint_count_);
         if (!load_ok) {
@@ -712,7 +1288,9 @@ public:
         saved_root_xyz_ = RootXyz(idle_.frames.front());
         maintained_root_z_ = saved_root_xyz_[2];
         maintained_root_robot_yaw_ = RobotYawFromMocapQuaternion(RootWxyz(idle_.frames.front()), config_->robot_name);
-        base_main_start_root_z_ = maintained_root_z_;
+        const float idle_first_robot_yaw = RobotYawFromMocapQuaternion(RootWxyz(idle_.frames.front()), config_->robot_name);
+        left_idle_first_yaw_delta_ = NormalizeAngle(RobotYawFromMocapQuaternion(RootWxyz(left_.frames.front()), config_->robot_name) - idle_first_robot_yaw);
+        right_idle_first_yaw_delta_ = NormalizeAngle(RobotYawFromMocapQuaternion(RootWxyz(right_.frames.front()), config_->robot_name) - idle_first_robot_yaw);
         last_published_root_xyz_ = saved_root_xyz_;
         last_published_root_robot_yaw_ = maintained_root_robot_yaw_;
         active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
@@ -737,7 +1315,7 @@ public:
             if (motions_.empty()) FRC_WARN(message); else FRC_SUCCESS(message);
         }
         {
-            const std::string message = "[Controller] Controller started and is continuously publishing the first frame of " + idle_.relative_path + "; base press/release and motion start/end use four independent transition parameter groups.";
+            const std::string message = "[Controller] Controller started; ready clips are disabled; idle/action switching uses per-action toe-locked interpolation settings; motion switch logic=" + std::string(motion_switch_logic_enabled_ ? "on" : "off") + ".";
             FRC_SUCCESS(message);
         }
 
@@ -766,13 +1344,13 @@ public:
     }
 
     bool StartHoldCommand(MotionCommand command, ControlSource source) {
-        if (!initialized_ || source == ControlSource::None || command == MotionCommand::None || command == MotionCommand::Motion) return false;
+        if (!initialized_ || source == ControlSource::None || command == MotionCommand::None || command == MotionCommand::Motion || output_paused_ || resume_completion_active_) return false;
         if (IsCommandRequested(command, source)) return true;
         return RequestAction(command, -1, source);
     }
 
     void StopHoldCommand(MotionCommand command, ControlSource source) {
-        if (!initialized_ || source == ControlSource::None) return;
+        if (!initialized_ || source == ControlSource::None || output_paused_ || resume_completion_active_) return;
         if (pending_command_ == command && pending_source_ == source) {
             ClearPendingCommand();
             FRC_INFO("[Control] Canceled pending action before it started: source=" << ControlSourceName(source) << "; command=" << CommandName(command));
@@ -802,7 +1380,7 @@ public:
     }
 
     void StopActiveMotion(ControlSource source) {
-        if (!initialized_ || source == ControlSource::None) return;
+        if (!initialized_ || source == ControlSource::None || output_paused_ || resume_completion_active_) return;
         if (pending_command_ == MotionCommand::Motion && pending_source_ == source) ClearPendingCommand();
         if (active_command_ == MotionCommand::Motion) {
             BeginReturnToIdle(source);
@@ -813,7 +1391,7 @@ public:
     }
 
     void StopAll(ControlSource source = ControlSource::None) {
-        if (!initialized_) return;
+        if (!initialized_ || output_paused_ || resume_completion_active_) return;
         ClearPendingCommand();
         if (active_command_ == MotionCommand::None) {
             if (source != ControlSource::None) {
@@ -825,8 +1403,33 @@ public:
         BeginReturnToIdle(source);
     }
 
+    void TogglePausePublishing(ControlSource source = ControlSource::None) {
+        if (!initialized_) return;
+
+        if (!output_paused_) {
+            output_paused_ = true;
+            publish_scheduled_ = false;
+            finish_base_loop_after_resume_ = IsBaseActionCommand(active_command_) && transition_phase_ != TransitionPhase::ToIdle;
+            FRC_HIGHLIGHT("[Control] Output paused: source=" << (source == ControlSource::None ? "system" : ControlSourceName(source)) << "; command=" << CommandName(active_command_) << "; transition=" << TransitionPhaseName(transition_phase_) << "; frame=" << motion_frame_index_ << "; no mocap frames will be published until T is pressed again.");
+            NotifyStatus();
+            return;
+        }
+
+        output_paused_ = false;
+        resume_completion_active_ = active_command_ != MotionCommand::None || transition_phase_ != TransitionPhase::None;
+        const MotionClip* active_clip = CurrentPlaybackClip();
+        const float resume_fps = transition_phase_ != TransitionPhase::None ? transition_fps_ : (active_clip != nullptr ? active_clip->fps : idle_.fps);
+        FRC_HIGHLIGHT("[Control] Output resumed: source=" << (source == ControlSource::None ? "system" : ControlSourceName(source)) << "; command=" << CommandName(active_command_) << "; transition=" << TransitionPhaseName(transition_phase_) << "; frame=" << motion_frame_index_ << (finish_base_loop_after_resume_ ? "; base action will stop at the next loop boundary" : ""));
+        NotifyStatus();
+        ScheduleFromFps(resume_fps);
+    }
+
     void ReloadMotions(ControlSource source = ControlSource::None) {
         if (!initialized_) return;
+        if (output_paused_ || resume_completion_active_) {
+            FRC_WARN("[Control] Motion reload ignored while T pause/resume is active.");
+            return;
+        }
         StopAll(source);
         motions_ = LoadMotionClips(MotionDirectory(), pose_key_, source_joint_count_, Use23PointSourceFiles());
         std::ostringstream stream;
@@ -865,6 +1468,24 @@ public:
     bool Uses23SourceFor15() const { return use_23_for_15_; }
     std::string ActiveClipName() const { return ActiveClipNameString(); }
     bool IsCommandRequested(MotionCommand command, ControlSource source) const { return (active_command_ == command && active_control_source_ == source) || (pending_command_ == command && pending_source_ == source); }
+    void SetMotionSwitchLogicEnabled(bool enabled) {
+        motion_switch_logic_enabled_ = enabled;
+        FRC_INFO("[Control] Motion switch logic=" << (motion_switch_logic_enabled_ ? "on" : "off"));
+        NotifyStatus();
+    }
+    bool MotionSwitchLogicEnabled() const { return motion_switch_logic_enabled_; }
+    bool OutputPaused() const { return output_paused_; }
+    bool PauseResumeOwnsAction() const { return output_paused_ || resume_completion_active_; }
+
+    void SetRealRobotYawSyncState(bool enabled, bool yaw_valid, float robot_yaw) {
+        real_robot_yaw_sync_enabled_ = enabled;
+        real_robot_yaw_valid_ = enabled && yaw_valid;
+        if (real_robot_yaw_valid_) {
+            real_robot_yaw_ = NormalizeAngle(robot_yaw);
+            // maintained_root_robot_yaw_ 是整个运控逻辑使用的全局 yaw 状态；在真机同步模式下实时跟随 IMU。
+            maintained_root_robot_yaw_ = real_robot_yaw_;
+        }
+    }
 
     std::size_t ActiveClipFrameCount() const {
         const MotionClip* clip = CurrentPlaybackClip();
@@ -873,31 +1494,28 @@ public:
 
 private:
     using Clock = std::chrono::steady_clock;
-    enum class TransitionPhase { None, ToAction, ToIdle };
+    enum class TransitionPhase { None, ToAction, Loop, ToIdle };
+
+    static const char* TransitionPhaseName(TransitionPhase phase) {
+        switch (phase) {
+            case TransitionPhase::ToAction:
+                return "to-action";
+            case TransitionPhase::Loop:
+                return "loop";
+            case TransitionPhase::ToIdle:
+                return "to-idle";
+            case TransitionPhase::None:
+            default:
+            return "none";
+        }
+    }
 
     const MotionClip* ClipFor(MotionCommand command, int motion_index) const {
         return SelectClip(command, motion_index, forward_, backward_, left_, right_, left_rotate_, right_rotate_, motions_);
     }
 
-    const MotionClip* ReadyClipFor(MotionCommand command) const {
-        switch (command) {
-            case MotionCommand::Forward: return &forward_ready_;
-            case MotionCommand::Backward: return &backward_ready_;
-            case MotionCommand::Left: return &left_ready_;
-            case MotionCommand::Right: return &right_ready_;
-            default: return nullptr;
-        }
-    }
-
     const MotionClip* ActiveClip() const { return ClipFor(active_command_, active_motion_index_); }
-
-    const MotionClip* CurrentPlaybackClip() const {
-        if (playing_ready_) {
-            const MotionClip* ready = ReadyClipFor(active_command_);
-            if (ready != nullptr && !ready->frames.empty()) return ready;
-        }
-        return ActiveClip();
-    }
+    const MotionClip* CurrentPlaybackClip() const { return ActiveClip(); }
 
     std::string ActiveClipNameString() const {
         const MotionClip* clip = CurrentPlaybackClip();
@@ -919,188 +1537,223 @@ private:
     bool RequestAction(MotionCommand command, int motion_index, ControlSource source) {
         const MotionClip* requested_clip = ClipFor(command, motion_index);
         if (requested_clip == nullptr || requested_clip->frames.empty()) {
-            std::ostringstream stream;
-            stream << "[Control] Requested action is unavailable: source=" << ControlSourceName(source) << "; command=" << CommandName(command) << "; staying/returning to idle";
-            const std::string message = stream.str();
-            FRC_ERROR(message);
+            FRC_ERROR("[Control] Requested action is unavailable: source=" << ControlSourceName(source) << "; command=" << CommandName(command));
             return false;
         }
-
+        if (output_paused_ || resume_completion_active_) {
+            FRC_INFO("[Control] Ignoring action while T pause/resume owns the current action: source=" << ControlSourceName(source) << "; command=" << CommandName(command));
+            return false;
+        }
+        if (command == MotionCommand::Motion && !motion_switch_logic_enabled_) return StartRawMotion(motion_index, source);
         if (active_command_ == command && active_control_source_ == source && (command != MotionCommand::Motion || active_motion_index_ == motion_index)) return true;
-
         if (transition_phase_ == TransitionPhase::ToIdle) {
             SetPendingCommand(command, motion_index, source);
-            FRC_INFO("[Control] Queued action until the current transition to idle completes: source=" << ControlSourceName(source) << "; command=" << CommandName(command));
+            FRC_INFO("[Control] Queued action until transition-to-idle completes: source=" << ControlSourceName(source) << "; command=" << CommandName(command));
             NotifyStatus();
             return true;
         }
-
         if (active_command_ != MotionCommand::None) {
             SetPendingCommand(command, motion_index, source);
             BeginReturnToIdle(source);
             return true;
         }
-
         return BeginActionTransition(command, motion_index, source);
+    }
+
+    bool StartRawMotion(int motion_index, ControlSource source) {
+        const MotionClip* clip = ClipFor(MotionCommand::Motion, motion_index);
+        if (clip == nullptr || clip->frames.empty()) return false;
+        ClearPendingCommand();
+        transition_phase_ = TransitionPhase::None;
+        active_command_ = MotionCommand::Motion;
+        active_control_source_ = source;
+        active_motion_index_ = motion_index;
+        motion_frame_index_ = 0;
+        raw_motion_playback_ = true;
+        FRC_INFO("[Control] Starting raw motion without switch logic: source=" << ControlSourceName(source) << "; clip=" << clip->name << "; frames=" << clip->frames.size());
+        NotifyStatus();
+        ScheduleFromFps(clip->fps);
+        return true;
     }
 
     bool BeginActionTransition(MotionCommand command, int motion_index, ControlSource source) {
         const MotionClip* main_clip = ClipFor(command, motion_index);
         if (main_clip == nullptr || main_clip->frames.empty()) return false;
-
-        const MotionClip* entry_clip = main_clip;
-        if (IsBaseTranslationCommand(command)) {
-            const MotionClip* ready_clip = ReadyClipFor(command);
-            if (ready_clip == nullptr || ready_clip->frames.empty()) {
-                FRC_ERROR("[Control] Ready clip is unavailable for base command: command=" << CommandName(command));
-                return false;
-            }
-            entry_clip = ready_clip;
-        }
-
         saved_root_xyz_ = last_published_root_xyz_;
-        // Root Z is a maintained world-state value for every action.  Never let
-        // the previous clip's vertical offset become the next action's anchor.
         saved_root_xyz_[2] = maintained_root_z_;
         if (ShouldUpdateMaintainedRootYaw(last_published_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
-
         active_command_ = command;
         active_control_source_ = source;
         active_motion_index_ = command == MotionCommand::Motion ? motion_index : -1;
-        playing_ready_ = IsBaseTranslationCommand(command);
-        base_main_start_robot_yaw_ = maintained_root_robot_yaw_;
-        base_main_start_root_z_ = maintained_root_z_;
         motion_frame_index_ = 0;
-
-        // Ready clips and the four translation clips are allowed to express their
-        // own relative root yaw.  Unlike Q/E and one-shot motions, however, that
-        // yaw is temporary and is never committed to maintained_root_robot_yaw_.
-        const bool allow_entry_clip_yaw = playing_ready_ || ShouldUpdateMaintainedRootYaw(active_command_);
-        active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, entry_clip->frames.front(), config_->robot_name, allow_entry_clip_yaw);
-
+        raw_motion_playback_ = false;
+        action_entry_idle_robot_yaw_ = maintained_root_robot_yaw_;
+        const TransitionSettings settings = TransitionSettingsFor(command, Use23PointSourceFiles());
+        transition_anchor_joint_index_ = TransitionFootJointIndex(settings.foot);
+        transition_anchor_xyz_ = JointXyz(last_published_frame_, transition_anchor_joint_index_);
+        transition_special_yaw_delta_ = command == MotionCommand::Left ? left_idle_first_yaw_delta_ : (command == MotionCommand::Right ? right_idle_first_yaw_delta_ : 0.0f);
+        const bool allow_clip_yaw = ShouldUpdateMaintainedRootYaw(command) || IsBaseTranslationCommand(command);
+        active_placement_ = BuildFootXYAnchoredPlacement(
+            transition_anchor_xyz_,
+            transition_anchor_joint_index_,
+            saved_root_xyz_,
+            maintained_root_robot_yaw_ + transition_special_yaw_delta_,
+            main_clip->frames.front(),
+            config_->robot_name,
+            allow_clip_yaw);
+        const RootPlacement transition_base_placement = BuildFootXYAnchoredPlacement(
+            transition_anchor_xyz_,
+            transition_anchor_joint_index_,
+            saved_root_xyz_,
+            maintained_root_robot_yaw_,
+            main_clip->frames.front(),
+            config_->robot_name,
+            allow_clip_yaw);
         transition_from_ = last_published_frame_;
-        transition_to_ = entry_clip->frames.front();
-        ApplyRootPlacementToAllJoints(transition_to_, active_placement_, config_->robot_name);
+        transition_to_ = main_clip->frames.front();
+        ApplyRootPlacementToAllJoints(transition_to_, transition_base_placement, config_->robot_name);
         transition_phase_ = TransitionPhase::ToAction;
         transition_step_ = 0;
-        if (command == MotionCommand::Motion) {
-            transition_duration_seconds_ = kMotionStartTransitionDurationSeconds;
-            transition_fps_ = kMotionStartTransitionFps;
-            transition_frame_count_ = std::max(1, kMotionStartTransitionFrameCount);
-        } else {
-            transition_duration_seconds_ = kBasePressTransitionDurationSeconds;
-            transition_fps_ = kBasePressTransitionFps;
-            transition_frame_count_ = std::max(1, kBasePressTransitionFrameCount);
-        }
-
-        std::ostringstream stream;
-        stream << std::fixed << std::setprecision(2)
-               << "[Control] Starting action: source=" << ControlSourceName(active_control_source_)
-               << "; command=" << CommandName(active_command_)
-               << "; entry clip=" << entry_clip->name
-               << (playing_ready_ ? "; then loop=" + main_clip->name : std::string())
-               << "; FPS=" << entry_clip->fps
-               << "; Frames=" << entry_clip->frames.size()
-               << "; transition from idle to the first frame for " << transition_duration_seconds_
-               << " s; transition FPS=" << transition_fps_
-               << "; transition frames=" << transition_frame_count_;
-        FRC_INFO(stream.str());
-
+        transition_duration_seconds_ = settings.in_seconds;
+        transition_frame_count_ = std::max(1, settings.in_frames);
+        transition_fps_ = settings.in_fps > 1.0e-6f ? settings.in_fps : TransitionFps(transition_duration_seconds_, transition_frame_count_);
+        FRC_INFO("[Control] Starting action: source=" << ControlSourceName(source) << "; command=" << CommandName(command) << "; clip=" << main_clip->name << "; points=" << (Use23PointSourceFiles() ? 23 : 15) << "; toe-index=" << transition_anchor_joint_index_ << "; transition=" << transition_duration_seconds_ << "s/" << transition_frame_count_ << " frames; special-yaw=" << transition_special_yaw_delta_);
         NotifyStatus();
         ScheduleFromFps(transition_fps_);
         return true;
     }
 
     void BeginReturnToIdle(ControlSource source) {
+        finish_base_loop_after_resume_ = false;
         const MotionCommand previous_command = active_command_;
         const ControlSource previous_source = active_control_source_;
         const std::string previous_clip = ActiveClipNameString();
-
+        if (previous_command == MotionCommand::Motion && raw_motion_playback_) {
+            raw_motion_playback_ = false;
+            active_command_ = MotionCommand::None;
+            active_control_source_ = ControlSource::None;
+            active_motion_index_ = -1;
+            motion_frame_index_ = 0;
+            last_published_command_ = MotionCommand::None;
+            NotifyStatus();
+            ScheduleFromFps(idle_.fps);
+            return;
+        }
         saved_root_xyz_ = last_published_root_xyz_;
-        // X/Y are committed from the action, but Z is never committed by
-        // forward/back/left/right, rotations, or one-shot motions.
         saved_root_xyz_[2] = maintained_root_z_;
         if (ShouldUpdateMaintainedRootYaw(last_published_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
-
-        const RootPlacement idle_placement = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
+        const TransitionSettings settings = TransitionSettingsFor(previous_command, Use23PointSourceFiles());
+        transition_anchor_joint_index_ = TransitionFootJointIndex(settings.foot);
+        transition_anchor_xyz_ = JointXyz(last_published_frame_, transition_anchor_joint_index_);
+        const float idle_target_yaw = (previous_command == MotionCommand::Left || previous_command == MotionCommand::Right) ? action_entry_idle_robot_yaw_ : maintained_root_robot_yaw_;
+        const RootPlacement idle_placement = BuildFootXYAnchoredPlacement(
+            transition_anchor_xyz_,
+            transition_anchor_joint_index_,
+            saved_root_xyz_,
+            idle_target_yaw,
+            idle_.frames.front(),
+            config_->robot_name,
+            false);
         transition_from_ = last_published_frame_;
         transition_to_ = idle_.frames.front();
         ApplyRootPlacementToAllJoints(transition_to_, idle_placement, config_->robot_name);
+        transition_special_yaw_delta_ = 0.0f;
         transition_phase_ = TransitionPhase::ToIdle;
         transition_step_ = 0;
-        if (previous_command == MotionCommand::Motion) {
-            transition_duration_seconds_ = kMotionEndTransitionDurationSeconds;
-            transition_fps_ = kMotionEndTransitionFps;
-            transition_frame_count_ = std::max(1, kMotionEndTransitionFrameCount);
-        } else {
-            transition_duration_seconds_ = kBaseReleaseTransitionDurationSeconds;
-            transition_fps_ = kBaseReleaseTransitionFps;
-            transition_frame_count_ = std::max(1, kBaseReleaseTransitionFrameCount);
-        }
-
+        transition_duration_seconds_ = settings.out_seconds;
+        transition_frame_count_ = std::max(1, settings.out_frames);
+        transition_fps_ = settings.out_fps > 1.0e-6f ? settings.out_fps : TransitionFps(transition_duration_seconds_, transition_frame_count_);
         active_command_ = MotionCommand::None;
         active_control_source_ = ControlSource::None;
         active_motion_index_ = -1;
-        playing_ready_ = false;
         motion_frame_index_ = 0;
+        FRC_INFO("[Control] Stopping action: trigger=" << (source == ControlSource::None ? "system" : ControlSourceName(source)) << "; previous-source=" << ControlSourceName(previous_source) << "; previous=" << previous_clip << "; points=" << (Use23PointSourceFiles() ? 23 : 15) << "; toe-index=" << transition_anchor_joint_index_ << "; transition=" << transition_duration_seconds_ << "s/" << transition_frame_count_ << " frames; idle-yaw=" << idle_target_yaw);
+        NotifyStatus();
+        ScheduleFromFps(transition_fps_);
+    }
 
-        std::ostringstream stream;
-        stream << std::fixed << std::setprecision(3) << "[Control] Stopping/ending action: trigger source=" << (source == ControlSource::None ? "system" : ControlSourceName(source)) << "; previous source=" << ControlSourceName(previous_source) << "; previous action=" << previous_clip << "; transition from current frame back to idle for " << transition_duration_seconds_ << " s; transition FPS=" << transition_fps_ << "; transition frames=" << transition_frame_count_ << "; Root=(" << saved_root_xyz_[0] << ", " << saved_root_xyz_[1] << ", " << saved_root_xyz_[2] << "); MaintainedZ=" << maintained_root_z_ << "; Yaw=" << maintained_root_robot_yaw_;
-        const std::string message = stream.str();
-        FRC_INFO(message);
+    void BeginLoopTransition(const MotionClip& active_clip) {
+        if (!IsBaseActionCommand(active_command_) || active_clip.frames.empty()) {
+            ScheduleFromFps(active_clip.fps);
+            return;
+        }
 
+        const LoopTransitionSettings settings = LoopTransitionSettingsFor(active_command_, Use23PointSourceFiles());
+        transition_from_ = last_published_frame_;
+        transition_to_ = active_clip.frames.front();
+        ApplyRootPlacementToAllJoints(transition_to_, active_placement_, config_->robot_name);
+        transition_special_yaw_delta_ = 0.0f;
+        transition_phase_ = TransitionPhase::Loop;
+        transition_step_ = 0;
+        transition_duration_seconds_ = settings.seconds;
+        transition_frame_count_ = std::max(1, settings.frames);
+        transition_fps_ = settings.fps > 1.0e-6f ? settings.fps : TransitionFps(transition_duration_seconds_, transition_frame_count_);
+        FRC_INFO("[Control] Starting base-action loop interpolation: command=" << CommandName(active_command_)
+                 << "; clip=" << active_clip.name
+                 << "; points=" << (Use23PointSourceFiles() ? 23 : 15)
+                 << "; transition=" << transition_duration_seconds_ << "s/" << transition_frame_count_ << " frames");
         NotifyStatus();
         ScheduleFromFps(transition_fps_);
     }
 
     void PublishTransitionFrame() {
         if (transition_phase_ == TransitionPhase::None) return;
-
         ++transition_step_;
         const float alpha = std::min(1.0f, static_cast<float>(transition_step_) / static_cast<float>(transition_frame_count_));
-        const PoseFrame interpolated = InterpolateMocapFrame(transition_from_, transition_to_, alpha);
+        PoseFrame interpolated = InterpolateMocapFrame(transition_from_, transition_to_, alpha);
+        if (transition_phase_ == TransitionPhase::ToAction && std::abs(transition_special_yaw_delta_) > 1.0e-7f) ApplyGlobalYawAroundJoint(interpolated, transition_anchor_joint_index_, transition_special_yaw_delta_ * alpha, config_->robot_name);
         PublishPreparedFrame(interpolated, transition_fps_);
-        last_published_command_ = MotionCommand::None;
+        last_published_command_ = transition_phase_ == TransitionPhase::Loop ? active_command_ : MotionCommand::None;
         NotifyStatus();
-
         if (transition_step_ < transition_frame_count_) {
             ScheduleFromFps(transition_fps_);
             return;
         }
-
         const TransitionPhase completed_phase = transition_phase_;
         transition_phase_ = TransitionPhase::None;
         transition_step_ = 0;
-
+        transition_special_yaw_delta_ = 0.0f;
+        if (completed_phase == TransitionPhase::Loop) {
+            const MotionClip* active_clip = CurrentPlaybackClip();
+            if (active_clip == nullptr || active_clip->frames.empty()) {
+                BeginReturnToIdle(ControlSource::None);
+                return;
+            }
+            last_published_command_ = active_command_;
+            motion_frame_index_ = active_clip->frames.size() > 1 ? 1 : 0;
+            if (finish_base_loop_after_resume_ && IsBaseActionCommand(active_command_)) {
+                const ControlSource source = active_control_source_;
+                finish_base_loop_after_resume_ = false;
+                FRC_SUCCESS("[Control] Resumed base action completed loop interpolation: command=" << CommandName(active_command_) << "; returning to idle.");
+                BeginReturnToIdle(source);
+                return;
+            }
+            ScheduleFromFps(active_clip->fps);
+            return;
+        }
         if (completed_phase == TransitionPhase::ToAction) {
             const MotionClip* active_clip = CurrentPlaybackClip();
             if (active_clip == nullptr || active_clip->frames.empty()) {
                 BeginReturnToIdle(ControlSource::None);
                 return;
             }
-
             last_published_command_ = active_command_;
             if (active_clip->frames.size() > 1) {
                 motion_frame_index_ = 1;
                 ScheduleFromFps(active_clip->fps);
                 return;
             }
-
             motion_frame_index_ = 0;
             if (IsOneShotCommand(active_command_)) {
-                const std::string message = std::string("[Control] Motion has only one frame; entry transition is complete, starting transition back to idle: clip=") + active_clip->name;
-                FRC_SUCCESS(message);
                 BeginReturnToIdle(active_control_source_);
                 return;
             }
-
             ScheduleFromFps(active_clip->fps);
             return;
         }
-
         saved_root_xyz_ = last_published_root_xyz_;
         last_published_command_ = MotionCommand::None;
-
+        resume_completion_active_ = false;
         if (pending_command_ != MotionCommand::None) {
             const MotionCommand command = pending_command_;
             const int motion_index = pending_motion_index_;
@@ -1109,17 +1762,15 @@ private:
             BeginActionTransition(command, motion_index, source);
             return;
         }
-
         ScheduleFromFps(idle_.fps);
     }
 
     void PublishNextFrame() {
-        if (!initialized_ || !HasPublisher()) return;
+        if (!initialized_ || !HasPublisher() || output_paused_) return;
         if (transition_phase_ != TransitionPhase::None) {
             PublishTransitionFrame();
             return;
         }
-
         const MotionClip* active_clip = CurrentPlaybackClip();
         if (active_clip == nullptr) {
             const RootPlacement idle_placement = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
@@ -1129,85 +1780,45 @@ private:
             ScheduleFromFps(idle_.fps);
             return;
         }
-
         if (motion_frame_index_ >= active_clip->frames.size()) motion_frame_index_ = 0;
-        PublishFrame(active_clip->frames[motion_frame_index_], active_clip->fps, active_placement_);
+        if (active_command_ == MotionCommand::Motion && raw_motion_playback_) PublishPreparedFrame(active_clip->frames[motion_frame_index_], active_clip->fps); else PublishFrame(active_clip->frames[motion_frame_index_], active_clip->fps, active_placement_);
         last_published_command_ = active_command_;
-
         ++motion_frame_index_;
         if (motion_frame_index_ >= active_clip->frames.size()) {
             saved_root_xyz_ = last_published_root_xyz_;
             motion_frame_index_ = 0;
-
-            if (playing_ready_) {
-                // The ready clip runs exactly once.  Its final world yaw becomes
-                // the world yaw of frame 0 of the looping translation clip.
-                // maintained_root_robot_yaw_ intentionally remains the heading
-                // from before ready started, so releasing W/A/S/D returns to it.
-                base_main_start_robot_yaw_ = last_published_root_robot_yaw_;
-                // Preserve the ready clip's final Z only as a temporary baseline
-                // for the looping translation clip.  It is not committed to the
-                // maintained world Z and will be restored on release.
-                base_main_start_root_z_ = last_published_root_xyz_[2];
-                playing_ready_ = false;
-
-                const MotionClip* main_clip = ActiveClip();
-                if (main_clip == nullptr || main_clip->frames.empty()) {
-                    BeginReturnToIdle(active_control_source_);
-                    return;
-                }
-
-                saved_root_xyz_[2] = base_main_start_root_z_;
-                active_placement_ = BuildRootPlacement(
-                    saved_root_xyz_,
-                    base_main_start_robot_yaw_,
-                    main_clip->frames.front(),
-                    config_->robot_name,
-                    true);
-
-                FRC_INFO("[Control] Ready clip completed: command=" << CommandName(active_command_)
-                         << "; ready final yaw=" << base_main_start_robot_yaw_
-                         << "; starting loop clip=" << main_clip->name);
+            if (active_command_ == MotionCommand::Motion && raw_motion_playback_) {
+                FRC_SUCCESS("[Control] Raw motion playback completed: clip=" << active_clip->name);
+                raw_motion_playback_ = false;
+                resume_completion_active_ = false;
+                active_command_ = MotionCommand::None;
+                active_control_source_ = ControlSource::None;
+                active_motion_index_ = -1;
+                last_published_command_ = MotionCommand::None;
                 NotifyStatus();
-                ScheduleFromFps(main_clip->fps);
+                ScheduleFromFps(idle_.fps);
                 return;
             }
-
-            if (ShouldUpdateMaintainedRootYaw(active_command_)) {
-                maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
-            }
-
+            if (ShouldUpdateMaintainedRootYaw(active_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
             if (IsOneShotCommand(active_command_)) {
                 const ControlSource source = active_control_source_;
-                const std::string clip_name = active_clip->name;
-                std::ostringstream stream;
-                stream << "[Control] Motion playback completed: source=" << ControlSourceName(source) << "; clip=" << clip_name << "; transition from final frame back to idle for " << kMotionEndTransitionDurationSeconds << " s";
-                const std::string message = stream.str();
-                FRC_SUCCESS(message);
+                FRC_SUCCESS("[Control] Motion playback completed: source=" << ControlSourceName(source) << "; clip=" << active_clip->name);
                 BeginReturnToIdle(source);
                 return;
             }
-
-            if (IsBaseTranslationCommand(active_command_)) {
-                // Every loop is placed with the same yaw and Z anchors captured
-                // from the ready clip.  X/Y still accumulate normally, while root
-                // Z cannot drift from one locomotion loop to the next.
-                saved_root_xyz_[2] = base_main_start_root_z_;
-                active_placement_ = BuildRootPlacement(
-                    saved_root_xyz_,
-                    base_main_start_robot_yaw_,
-                    active_clip->frames.front(),
-                    config_->robot_name,
-                    true);
-            } else {
-                // Rotation loops also keep the pre-action world Z.  A clip may
-                // contain vertical motion inside the loop, but that delta is not
-                // accumulated into the next loop.
-                saved_root_xyz_[2] = maintained_root_z_;
-                active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, active_clip->frames.front(), config_->robot_name, ShouldUpdateMaintainedRootYaw(active_command_));
+            if (finish_base_loop_after_resume_ && IsBaseActionCommand(active_command_)) {
+                const ControlSource source = active_control_source_;
+                finish_base_loop_after_resume_ = false;
+                FRC_SUCCESS("[Control] Resumed base action reached its minimum loop boundary: command=" << CommandName(active_command_) << "; returning to idle.");
+                BeginReturnToIdle(source);
+                return;
             }
+            saved_root_xyz_[2] = maintained_root_z_;
+            const float loop_target_yaw = (active_command_ == MotionCommand::Left || active_command_ == MotionCommand::Right) ? action_entry_idle_robot_yaw_ + (active_command_ == MotionCommand::Left ? left_idle_first_yaw_delta_ : right_idle_first_yaw_delta_) : maintained_root_robot_yaw_;
+            active_placement_ = BuildRootPlacement(saved_root_xyz_, loop_target_yaw, active_clip->frames.front(), config_->robot_name, ShouldUpdateMaintainedRootYaw(active_command_) || IsBaseTranslationCommand(active_command_));
+            BeginLoopTransition(*active_clip);
+            return;
         }
-
         NotifyStatus();
         ScheduleFromFps(active_clip->fps);
     }
@@ -1229,31 +1840,30 @@ private:
         if (Use23PointSourceFiles()) {
             idle_.relative_path = directory + "idle23.json";
             forward_.relative_path = directory + "forward23.json";
-            forward_ready_.relative_path = directory + "forward_ready23.json";
             backward_.relative_path = directory + "back23.json";
-            backward_ready_.relative_path = directory + "back_ready23.json";
             left_.relative_path = directory + "left23.json";
-            left_ready_.relative_path = directory + "left_ready23.json";
             right_.relative_path = directory + "right23.json";
-            right_ready_.relative_path = directory + "right_ready23.json";
             left_rotate_.relative_path = directory + "left_rotat23.json";
             right_rotate_.relative_path = directory + "right_rotat23.json";
         } else {
             idle_.relative_path = directory + "idle.json";
             forward_.relative_path = directory + "forward.json";
-            forward_ready_.relative_path = directory + "forward_ready.json";
             backward_.relative_path = directory + "back.json";
-            backward_ready_.relative_path = directory + "back_ready.json";
             left_.relative_path = directory + "left.json";
-            left_ready_.relative_path = directory + "left_ready.json";
             right_.relative_path = directory + "right.json";
-            right_ready_.relative_path = directory + "right_ready.json";
             left_rotate_.relative_path = directory + "left_rotat.json";
             right_rotate_.relative_path = directory + "right_rotat.json";
         }
     }
 
     void PublishPreparedFrame(PoseFrame message, float fps) {
+        if (real_robot_yaw_sync_enabled_ && real_robot_yaw_valid_) {
+            const float frame_robot_yaw = RobotYawFromMocapQuaternion(RootWxyz(message), config_->robot_name);
+            const float correction = NormalizeAngle(real_robot_yaw_ - frame_robot_yaw);
+            // 绕 root 对整帧施加全局 yaw 修正：root 位置不变，所有关节的位置/朝向一起跟随真机航向。
+            ApplyGlobalYawAroundJoint(message, kRootJointIndex, correction, config_->robot_name);
+            maintained_root_robot_yaw_ = real_robot_yaw_;
+        }
         last_published_root_xyz_ = RootXyz(message);
         last_published_root_robot_yaw_ = RobotYawFromMocapQuaternion(RootWxyz(message), config_->robot_name);
         message.timestamp = ++timestamp_;
@@ -1329,13 +1939,17 @@ private:
     }
 
     void ScheduleNextFrame(int interval_ms) {
-        if (!initialized_) return;
+        if (!initialized_ || output_paused_) return;
         publish_scheduled_ = true;
         next_publish_time_ = Clock::now() + std::chrono::milliseconds(std::max(0, interval_ms));
     }
 
-    void NotifyStatus() { if (status_callback_) status_callback_(); }
-    void NotifyMotionsChanged() { if (motions_changed_callback_) motions_changed_callback_(); }
+    void NotifyStatus() {
+        if (status_callback_) status_callback_();
+    }
+    void NotifyMotionsChanged() {
+        if (motions_changed_callback_) motions_changed_callback_();
+    }
 
     std::shared_ptr<BaseRobotConfig> config_;
     std::string pose_key_;
@@ -1349,27 +1963,29 @@ private:
 
     MotionClip idle_{"idle", "resources/local_mocap_data/idle.json"};
     MotionClip forward_{"forward", "resources/local_mocap_data/forward.json"};
-    MotionClip forward_ready_{"forward_ready", "resources/local_mocap_data/forward_ready.json"};
     MotionClip backward_{"back", "resources/local_mocap_data/back.json"};
-    MotionClip backward_ready_{"back_ready", "resources/local_mocap_data/back_ready.json"};
     MotionClip left_{"left", "resources/local_mocap_data/left.json"};
-    MotionClip left_ready_{"left_ready", "resources/local_mocap_data/left_ready.json"};
     MotionClip right_{"right", "resources/local_mocap_data/right.json"};
-    MotionClip right_ready_{"right_ready", "resources/local_mocap_data/right_ready.json"};
     MotionClip left_rotate_{"left_rotat", "resources/local_mocap_data/left_rotat.json"};
     MotionClip right_rotate_{"right_rotat", "resources/local_mocap_data/right_rotat.json"};
     std::vector<MotionClip> motions_;
 
     bool initialized_ = false;
     bool publish_scheduled_ = false;
+    bool output_paused_ = false;
+    bool finish_base_loop_after_resume_ = false;
+    bool resume_completion_active_ = false;
     Clock::time_point next_publish_time_{};
     int timestamp_ = 0;
     MotionCommand active_command_ = MotionCommand::None;
     ControlSource active_control_source_ = ControlSource::None;
     MotionCommand last_published_command_ = MotionCommand::None;
     int active_motion_index_ = -1;
-    bool playing_ready_ = false;
-    float base_main_start_robot_yaw_ = 0.0f;
+    bool motion_switch_logic_enabled_ = kMotionSwitchLogicEnabledByDefault;
+    bool raw_motion_playback_ = false;
+    float left_idle_first_yaw_delta_ = 0.0f;
+    float right_idle_first_yaw_delta_ = 0.0f;
+    float action_entry_idle_robot_yaw_ = 0.0f;
     std::size_t motion_frame_index_ = 0;
 
     TransitionPhase transition_phase_ = TransitionPhase::None;
@@ -1379,6 +1995,9 @@ private:
     int transition_frame_count_ = 1;
     PoseFrame transition_from_{};
     PoseFrame transition_to_{};
+    std::size_t transition_anchor_joint_index_ = kLeftToeJointIndex;
+    Vec3 transition_anchor_xyz_{};
+    float transition_special_yaw_delta_ = 0.0f;
     MotionCommand pending_command_ = MotionCommand::None;
     int pending_motion_index_ = -1;
     ControlSource pending_source_ = ControlSource::None;
@@ -1386,7 +2005,9 @@ private:
     Vec3 saved_root_xyz_{};
     float maintained_root_z_ = 0.0f;
     float maintained_root_robot_yaw_ = 0.0f;
-    float base_main_start_root_z_ = 0.0f;
+    bool real_robot_yaw_sync_enabled_ = false;
+    bool real_robot_yaw_valid_ = false;
+    float real_robot_yaw_ = 0.0f;
     Vec3 last_published_root_xyz_{};
     float last_published_root_robot_yaw_ = 0.0f;
     PoseFrame last_published_frame_{};
@@ -1398,7 +2019,8 @@ private:
 
 class LinuxKeyboardControl {
 public:
-    LinuxKeyboardControl( MotionPublisherController* controller, std::function<void()> quit_callback) : controller_(controller), quit_callback_(std::move(quit_callback)) {}
+    LinuxKeyboardControl(MotionPublisherController* controller, std::function<void()> quit_callback)
+        : controller_(controller), quit_callback_(std::move(quit_callback)) {}
 
     ~LinuxKeyboardControl() { Stop(); }
 
@@ -1448,7 +2070,7 @@ public:
             FRC_SUCCESS(message);
         }
         {
-            const std::string message = "[TerminalKeyboard] Terminal key echo disabled; W/A/S/D move, Q/E rotate, 1-9 play motions, 0 or Space stops, arrow keys also move, and Esc exits.";
+            const std::string message = "[TerminalKeyboard] Terminal key echo disabled; W/A/S/D move, Q/E rotate, 1-9 play motions, 0 or Space returns to idle, T pauses/resumes the current action and output, arrow keys also move, and Esc exits.";
             FRC_HIGHLIGHT(message);
         }
         return true;
@@ -1476,7 +2098,7 @@ public:
         const bool was_started = started_;
 
         if (active_hold_ != MotionCommand::None && controller_ && controller_->ActiveControlSource() == ControlSource::TerminalKeyboard) {
-            controller_->StopHoldCommand( active_hold_, ControlSource::TerminalKeyboard);
+            controller_->StopHoldCommand(active_hold_, ControlSource::TerminalKeyboard);
         }
 
         active_hold_ = MotionCommand::None;
@@ -1535,7 +2157,7 @@ private:
             const ssize_t count = read(STDIN_FILENO, bytes, sizeof(bytes));
 
             if (count > 0) {
-                input_buffer_.append( bytes, static_cast<std::size_t>(count));
+                input_buffer_.append(bytes, static_cast<std::size_t>(count));
                 ProcessInputBuffer();
                 continue;
             }
@@ -1547,7 +2169,7 @@ private:
 
             if (count == 0) return;
 
-            DisableAfterReadFailure( std::string("stdin read failed: ") + std::strerror(errno));
+            DisableAfterReadFailure(std::string("stdin read failed: ") + std::strerror(errno));
             return;
         }
     }
@@ -1605,7 +2227,9 @@ private:
     }
 
     void ProcessCharacter(char value) {
-        const char key = static_cast<char>( std::tolower(static_cast<unsigned char>(value)));
+        const char key = static_cast<char>(std::tolower(static_cast<unsigned char>(value)));
+
+        if (controller_->PauseResumeOwnsAction() && key != 't') return;
 
         if (key == 'w') {
             StartOrRefreshHold(MotionCommand::Forward);
@@ -1634,7 +2258,15 @@ private:
 
         if (key >= '1' && key <= '9') {
             StopHeldCommand();
-            controller_->PlayMotion( static_cast<std::size_t>(key - '1'), ControlSource::TerminalKeyboard);
+            controller_->PlayMotion(static_cast<std::size_t>(key - '1'), ControlSource::TerminalKeyboard);
+            return;
+        }
+
+        if (key == 't') {
+            active_hold_ = MotionCommand::None;
+            last_key_time_ms_ = 0;
+            hold_pending_ = false;
+            controller_->TogglePausePublishing(ControlSource::TerminalKeyboard);
             return;
         }
 
@@ -1645,21 +2277,23 @@ private:
     }
 
     void StartOrRefreshHold(MotionCommand command) {
+        if (controller_->PauseResumeOwnsAction()) return;
+
         const std::int64_t now = NowMs();
         const bool repeated = active_hold_ == command && last_key_time_ms_ > 0 && now - last_key_time_ms_ <= kRepeatDetectionMs;
 
         if (active_hold_ != command) {
             if (active_hold_ != MotionCommand::None) {
-                controller_->StopHoldCommand( active_hold_, ControlSource::TerminalKeyboard);
+                controller_->StopHoldCommand(active_hold_, ControlSource::TerminalKeyboard);
             }
 
             active_hold_ = command;
-            controller_->StartHoldCommand( command, ControlSource::TerminalKeyboard);
+            controller_->StartHoldCommand(command, ControlSource::TerminalKeyboard);
         }
 
         last_key_time_ms_ = now;
         hold_pending_ = true;
-        hold_deadline_ = Clock::now() + std::chrono::milliseconds( repeated ? kRepeatHoldTimeoutMs : kInitialHoldTimeoutMs);
+        hold_deadline_ = Clock::now() + std::chrono::milliseconds(repeated ? kRepeatHoldTimeoutMs : kInitialHoldTimeoutMs);
     }
 
     void StopHeldCommand() {
@@ -1670,7 +2304,7 @@ private:
         last_key_time_ms_ = 0;
         hold_pending_ = false;
 
-        controller_->StopHoldCommand( previous, ControlSource::TerminalKeyboard);
+        controller_->StopHoldCommand(previous, ControlSource::TerminalKeyboard);
     }
 
     void RequestQuit() {
@@ -1768,11 +2402,11 @@ public:
         // Unregister first so no new gamepad samples are accepted by this
         // control object while it is being shut down.
         if (listener_) {
-            listener_->setGamepadCallback( std::function<void(const CommonGamepad&)>{});
+            listener_->setGamepadCallback(std::function<void(const CommonGamepad&)>{});
         }
 
         if (active_hold_ != MotionCommand::None && controller_) {
-            controller_->StopHoldCommand( active_hold_, ControlSource::ListenerGamepad);
+            controller_->StopHoldCommand(active_hold_, ControlSource::ListenerGamepad);
             active_hold_ = MotionCommand::None;
         }
 
@@ -1926,116 +2560,138 @@ public:
 
     RobotLowStateGamepadBridge(
         const std::shared_ptr<const BaseRobotConfig>& config,
-        const std::shared_ptr<Listener>& listener)
-        : config_(config), listener_(listener) {}
+        const std::shared_ptr<Listener>& listener,
+        bool capture_robot_yaw)
+        : config_(config), listener_(listener), capture_robot_yaw_(capture_robot_yaw) {}
 
     ~RobotLowStateGamepadBridge() { Stop(); }
 
     bool Start() {
         if (started_) return true;
-        if (!config_ || !listener_) {
-            FRC_ERROR("[Gamepad.LowState] Initialization failed: config/listener is null.");
+        if (!config_) {
+            FRC_ERROR("[LowState] Initialization failed: config is null.");
+            return false;
+        }
+        if (!listener_ && !capture_robot_yaw_) {
+            FRC_ERROR("[LowState] Initialization failed: neither gamepad forwarding nor robot-yaw capture is requested.");
             return false;
         }
         if (config_->lowstate_topic.empty()) {
-            FRC_ERROR("[Gamepad.LowState] cfg->lowstate_topic is empty.");
+            FRC_ERROR("[LowState] cfg->lowstate_topic is empty.");
             return false;
         }
 
-        if (config_->robot_name == "wlrobot_o1") {
-            return StartWlrobot();
-        }
+        if (config_->robot_name == "wlrobot_o1") return StartWlrobot();
         return StartUnitree();
     }
 
     void Stop() {
-        if (!started_ && !unitree_lowstate_subscriber_ && !wlrobot_lowstate_subscriber_) {
-            return;
-        }
-
-        // Only one of these exists for a given robot, but resetting both keeps
-        // shutdown idempotent and makes switching branches obvious.
+        if (!started_ && !unitree_lowstate_subscriber_ && !wlrobot_lowstate_subscriber_) return;
         unitree_lowstate_subscriber_.reset();
         wlrobot_lowstate_subscriber_.reset();
         started_ = false;
-        FRC_INFO("[Gamepad.LowState] Subscriber stopped.");
+        FRC_INFO("[LowState] Subscriber stopped.");
+    }
+
+    bool LatestRobotYaw(float* yaw, std::chrono::milliseconds maximum_age) const {
+        if (!yaw || !has_robot_yaw_.load()) return false;
+        const int64_t sample_ns = robot_yaw_sample_ns_.load();
+        if (sample_ns <= 0) return false;
+        const int64_t now_ns = SteadyNowNs();
+        const int64_t max_age_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(maximum_age).count();
+        if (now_ns - sample_ns > max_age_ns) return false;
+        *yaw = robot_yaw_.load();
+        return true;
     }
 
 private:
+    static int64_t SteadyNowNs() {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(
+                   std::chrono::steady_clock::now().time_since_epoch())
+            .count();
+    }
+
+    template <typename QuaternionArray>
+    void UpdateRobotYawFromQuaternion(const QuaternionArray& quaternion) {
+        if (!capture_robot_yaw_) return;
+        // Unitree/Wlrobot LowState IMU quaternion is consumed as [w, x, y, z].
+        const Quat q = {quaternion[0], quaternion[1], quaternion[2], quaternion[3]};
+        const double norm_squared = static_cast<double>(q[0]) * q[0] + static_cast<double>(q[1]) * q[1] +
+                                    static_cast<double>(q[2]) * q[2] + static_cast<double>(q[3]) * q[3];
+        if (norm_squared <= 1.0e-10) return;
+        robot_yaw_.store(YawFromRobotQuaternion(q));
+        robot_yaw_sample_ns_.store(SteadyNowNs());
+        has_robot_yaw_.store(true);
+    }
+
     bool StartUnitree() {
         try {
-            FRC_INFO("[Gamepad.LowState] robot=" << config_->robot_name << "; DDS=unitree; topic=" << config_->lowstate_topic);
-
-            unitree_lowstate_subscriber_ = std::make_unique<unitree::robot::ChannelSubscriber<UnitreeLowState>>( config_->lowstate_topic);
-            FRC_INFO("[Gamepad.LowState] Unitree subscriber object created; calling InitChannel...");
-
+            FRC_INFO("[LowState] robot=" << config_->robot_name << "; DDS=unitree; topic=" << config_->lowstate_topic);
+            unitree_lowstate_subscriber_ = std::make_unique<unitree::robot::ChannelSubscriber<UnitreeLowState>>(config_->lowstate_topic);
             unitree_lowstate_subscriber_->InitChannel(
                 [this](const void* message) {
                     this->UnitreeLowStateHgHandler(message);
-                    if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[RobotLowStateGamepadBridge.StartUnitree] Received first lowstate message.");
+                    if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[LowState] Received first Unitree LowState message.");
                 },
                 1);
         } catch (const std::exception& e) {
             unitree_lowstate_subscriber_.reset();
-            FRC_ERROR("[Gamepad.LowState] Failed to initialize Unitree subscriber: " << e.what());
+            FRC_ERROR("[LowState] Failed to initialize Unitree subscriber: " << e.what());
             return false;
         }
-
         started_ = true;
-        FRC_SUCCESS("[Gamepad.LowState] Unitree LowState subscribed: " << config_->lowstate_topic << "; wireless_remote will be forwarded to Listener.");
+        FRC_SUCCESS("[LowState] Unitree LowState subscribed: " << config_->lowstate_topic
+                    << "; gamepad-forward=" << (listener_ ? "on" : "off")
+                    << "; robot-yaw=" << (capture_robot_yaw_ ? "on" : "off"));
         return true;
     }
 
     bool StartWlrobot() {
         try {
-            FRC_INFO("[Gamepad.LowState] robot=" << config_->robot_name << "; DDS=wlrobot; topic=" << config_->lowstate_topic);
-
-            wlrobot_lowstate_subscriber_ = std::make_unique<unitree::robot::ChannelSubscriber<WlrobotLowState>>( config_->lowstate_topic);
-            FRC_INFO("[Gamepad.LowState] wlrobot subscriber object created; calling InitChannel...");
-
+            FRC_INFO("[LowState] robot=" << config_->robot_name << "; DDS=wlrobot; topic=" << config_->lowstate_topic);
+            wlrobot_lowstate_subscriber_ = std::make_unique<unitree::robot::ChannelSubscriber<WlrobotLowState>>(config_->lowstate_topic);
             wlrobot_lowstate_subscriber_->InitChannel(
                 [this](const void* message) {
                     this->WlrobotLowStateHgHandler(message);
-                    if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[RobotLowStateGamepadBridge.StartWlrobot] Received first lowstate message.");
+                    if (!is_receive_lowstate_.exchange(true)) FRC_HIGHLIGHT("[LowState] Received first Wlrobot LowState message.");
                 },
                 1);
         } catch (const std::exception& e) {
             wlrobot_lowstate_subscriber_.reset();
-            FRC_ERROR("[Gamepad.LowState] Failed to initialize wlrobot subscriber: " << e.what());
+            FRC_ERROR("[LowState] Failed to initialize wlrobot subscriber: " << e.what());
             return false;
         }
-
         started_ = true;
-        FRC_SUCCESS("[Gamepad.LowState] wlrobot LowState subscribed: "
-                    << config_->lowstate_topic
-                    << "; wireless_remote will be forwarded to Listener.");
+        FRC_SUCCESS("[LowState] wlrobot LowState subscribed: " << config_->lowstate_topic
+                    << "; gamepad-forward=" << (listener_ ? "on" : "off")
+                    << "; robot-yaw=" << (capture_robot_yaw_ ? "on" : "off"));
         return true;
     }
 
     void UnitreeLowStateHgHandler(const void* message) {
-        if (!message || !listener_) return;
-
+        if (!message) return;
         const UnitreeLowState& msg = *static_cast<const UnitreeLowState*>(message);
-        // Keep the same known-good forwarding form used by the existing robot
-        // code: LowState wireless_remote is a fixed 40-byte gamepad payload.
-        listener_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
+        if (listener_) listener_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
+        if (capture_robot_yaw_) UpdateRobotYawFromQuaternion(msg.imu_state().quaternion());
     }
 
     void WlrobotLowStateHgHandler(const void* message) {
-        if (!message || !listener_) return;
-
+        if (!message) return;
         const WlrobotLowState& msg = *static_cast<const WlrobotLowState*>(message);
-        // wlrobot_o1 uses agile::msg::dds_::LowState_, but the Listener-facing
-        // payload remains the same 40-byte wireless_remote buffer.
-        listener_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
+        if (listener_) listener_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
+        if (capture_robot_yaw_) UpdateRobotYawFromQuaternion(msg.imu_state().quaternion());
     }
 
     std::shared_ptr<const BaseRobotConfig> config_;
     std::shared_ptr<Listener> listener_;
+    bool capture_robot_yaw_ = false;
     std::unique_ptr<unitree::robot::ChannelSubscriber<UnitreeLowState>> unitree_lowstate_subscriber_;
     std::unique_ptr<unitree::robot::ChannelSubscriber<WlrobotLowState>> wlrobot_lowstate_subscriber_;
     bool started_ = false;
     std::atomic<bool> is_receive_lowstate_{false};
+    std::atomic<bool> has_robot_yaw_{false};
+    std::atomic<float> robot_yaw_{0.0f};
+    std::atomic<int64_t> robot_yaw_sample_ns_{0};
 };
 
 class MotionWebServer {
@@ -2175,7 +2831,7 @@ private:
         while (true) {
             sockaddr_in peer_address{};
             socklen_t peer_length = sizeof(peer_address);
-            const int client_fd = ::accept( listen_fd_, reinterpret_cast<sockaddr*>(&peer_address), &peer_length);
+            const int client_fd = ::accept(listen_fd_, reinterpret_cast<sockaddr*>(&peer_address), &peer_length);
             if (client_fd < 0) {
                 if (errno == EAGAIN || errno == EWOULDBLOCK) return;
                 if (errno == EINTR) continue;
@@ -2311,7 +2967,7 @@ private:
         std::size_t begin = 0;
         while (begin <= query.size()) {
             const std::size_t end = query.find('&', begin);
-            const std::string item = query.substr( begin, end == std::string::npos ? std::string::npos : end - begin);
+            const std::string item = query.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
             const std::size_t equal = item.find('=');
             const std::string name = UrlDecode(item.substr(0, equal));
             if (name == key) {
@@ -2348,15 +3004,23 @@ private:
 
     static const char* WebCommandName(MotionCommand command) {
         switch (command) {
-            case MotionCommand::Forward: return "forward";
-            case MotionCommand::Backward: return "backward";
-            case MotionCommand::Left: return "left";
-            case MotionCommand::Right: return "right";
-            case MotionCommand::LeftRotate: return "left_rotate";
-            case MotionCommand::RightRotate: return "right_rotate";
-            case MotionCommand::Motion: return "motion";
+            case MotionCommand::Forward:
+                return "forward";
+            case MotionCommand::Backward:
+                return "backward";
+            case MotionCommand::Left:
+                return "left";
+            case MotionCommand::Right:
+                return "right";
+            case MotionCommand::LeftRotate:
+                return "left_rotate";
+            case MotionCommand::RightRotate:
+                return "right_rotate";
+            case MotionCommand::Motion:
+                return "motion";
             case MotionCommand::None:
-            default: return "idle";
+            default:
+            return "idle";
         }
     }
 
@@ -2405,7 +3069,11 @@ private:
             first = false;
             out << "{\"index\":" << i << ",\"key\":" << (i + 1) << ",\"name\":\"" << JsonEscape(clip->name) << "\"" << ",\"path\":\"" << JsonEscape(clip->relative_path) << "\"" << ",\"fps\":" << clip->fps << ",\"frames\":" << clip->frames.size() << "}";
         }
-        out << "]" << ",\"remoteHold\":\"" << WebCommandName(remote_hold_command_) << "\"" << ",\"tokenRequired\":" << (token_.empty() ? "false" : "true") << "}";
+        out << "]";
+        out << ",\"remoteHold\":\"" << WebCommandName(remote_hold_command_) << "\"";
+        out << ",\"outputPaused\":" << (controller_->OutputPaused() ? "true" : "false");
+        out << ",\"pauseResumeOwnsAction\":" << (controller_->PauseResumeOwnsAction() ? "true" : "false");
+        out << ",\"tokenRequired\":" << (token_.empty() ? "false" : "true") << "}";
         return out.str();
     }
 
@@ -2529,6 +3197,12 @@ private:
             return;
         }
 
+        if (path == "/api/pause") {
+            controller_->TogglePausePublishing(ControlSource::Web);
+            SendJson(fd, 200, "OK", BuildStatusJson());
+            return;
+        }
+
         if (path == "/api/stop") {
             StopRemoteHold();
             controller_->StopAll(ControlSource::Web);
@@ -2572,7 +3246,7 @@ private:
         SendJson(fd, status, status == 400 ? "Bad Request" : "Conflict", "{\"ok\":false,\"message\":\"" + JsonEscape(message) + "\"}");
     }
 
-    static void SendJson( int fd, int status, const std::string& reason, const std::string& json) {
+    static void SendJson(int fd, int status, const std::string& reason, const std::string& json) {
         SendResponse(fd, status, reason, "application/json; charset=utf-8", json);
     }
 
@@ -2580,18 +3254,18 @@ private:
         SendResponse(fd, 200, "OK", "text/html; charset=utf-8", html);
     }
 
-    static void SendText( int fd, int status, const std::string& reason, const std::string& body) {
+    static void SendText(int fd, int status, const std::string& reason, const std::string& body) {
         SendResponse(fd, status, reason, "text/plain; charset=utf-8", body);
     }
 
-    static void SendResponse( int fd, int status, const std::string& reason, const std::string& content_type, const std::string& body) {
+    static void SendResponse(int fd, int status, const std::string& reason, const std::string& content_type, const std::string& body) {
         std::ostringstream header;
         header << "HTTP/1.1 " << status << ' ' << reason << "\r\n" << "Content-Type: " << content_type << "\r\n" << "Content-Length: " << body.size() << "\r\n" << "Cache-Control: no-store\r\n" << "X-Content-Type-Options: nosniff\r\n" << "X-Frame-Options: DENY\r\n" << "Content-Security-Policy: default-src 'self'; " "script-src 'unsafe-inline'; style-src 'unsafe-inline'; " "connect-src 'self'\r\n" << "Connection: close\r\n\r\n";
         const std::string response = header.str() + body;
 
         std::size_t sent = 0;
         while (sent < response.size()) {
-            const ssize_t count = ::send( fd, response.data() + sent, response.size() - sent, MSG_NOSIGNAL);
+            const ssize_t count = ::send(fd, response.data() + sent, response.size() - sent, MSG_NOSIGNAL);
             if (count > 0) {
                 sent += static_cast<std::size_t>(count);
                 continue;
@@ -2624,7 +3298,7 @@ private:
     .layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.section-title{margin:0;font-size:16px}
     .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:480px;margin:auto}
     button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:14px 8px;font-size:16px;font-weight:650;min-height:72px;cursor:pointer;user-select:none}
-    button:active,button.active{background:var(--accent);border-color:#60a5fa}.stop{background:#3f1720;border-color:#7f1d1d}.stop:active{background:var(--danger)}
+    button:active,button.active{background:var(--accent);border-color:#60a5fa}.stop{background:#3f1720;border-color:#7f1d1d}.stop:active{background:var(--danger)}.pause{background:#3a2b0f;border-color:#854d0e}.pause.active{background:#854d0e;border-color:#f59e0b}
     .motions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.motion{text-align:left;min-height:66px}.motion span{display:block;color:var(--muted);font-size:12px;margin-top:4px}.motion.active span{color:#dbeafe}
     .toolbar{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.field{flex:1;min-width:180px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}input{width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px;font-size:16px}.small-btn{min-height:42px;padding:8px 14px;font-size:14px}
     .viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.viewer-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.legend{font-size:12px;color:var(--muted)}
@@ -2659,6 +3333,7 @@ private:
     <div class="stat"><small>Root Z</small><strong id="rootZ">-</strong></div>
     <div class="stat"><small>Yaw</small><strong id="yaw">-</strong></div>
     <div class="stat"><small>Active Action</small><strong id="active">idle</strong></div>
+    <div class="stat"><small>Output State</small><strong id="outputState">Running</strong></div>
     <div class="stat"><small>Frames</small><strong id="frames">-</strong></div>
   </section>
 
@@ -2681,6 +3356,7 @@ private:
         <button id="stop" class="stop" type="button">■<br>Stop All</button>
         <button data-hold="right" type="button">→<br>Move Right D</button>
         <div></div><button data-hold="backward" type="button">↓<br>Backward S</button><div></div>
+        <div></div><button id="pauseResume" class="pause" type="button">⏸<br>Pause T</button><div></div>
       </div>
     </section>
 
@@ -2966,6 +3642,11 @@ private:
     $('robot').textContent=s.robot || '-'; $('topic').textContent=s.topic || '-';
     $('publishMode').textContent=s.publishMode || '-'; $('pointCount').textContent=String(s.pointCount || posePoints.length || 0);
     $('active').textContent=s.active || 'idle';
+    $('outputState').textContent=s.outputPaused ? 'Paused' : (s.pauseResumeOwnsAction ? 'Finishing resumed action' : 'Running');
+    const pauseButton=$('pauseResume');
+    pauseButton.classList.toggle('active',!!s.outputPaused);
+    pauseButton.innerHTML=s.outputPaused?'▶<br>Resume T':'⏸<br>Pause T';
+    pauseButton.setAttribute('aria-pressed',s.outputPaused?'true':'false');
     $('frames').textContent=`${Number(s.frameIndex)+1} / ${s.frameCount} · published ${s.publishedFrames}`;
     const r=s.root||{}; $('rootX').textContent=Number(r.x||0).toFixed(3); $('rootY').textContent=Number(r.y||0).toFixed(3);
     $('rootZ').textContent=Number(r.z||0).toFixed(3); $('yaw').textContent=(Number(r.yaw||0)*180/Math.PI).toFixed(2)+'°';
@@ -2990,6 +3671,15 @@ private:
     button.addEventListener('pointercancel',() => stopHeld(true));
     button.addEventListener('lostpointercapture',() => stopHeld(true));
   });
+  $('pauseResume').addEventListener('click',async()=>{
+    try{
+      const status=await api('/api/pause','POST');
+      applyStatus(status);
+      showMessage(status.outputPaused?'Output paused. No mocap data is being sent.':'Output resumed. The interrupted action will finish according to the T resume rules.','ok');
+    }catch(e){
+      showMessage(e.message,'error');
+    }
+  });
   $('stop').addEventListener('click',async()=>{ await stopHeld(false); try{await api('/api/stop','POST');await refresh();}catch(e){showMessage(e.message,'error');} });
   $('reload').addEventListener('click',async()=>{ try{await api('/api/reload','POST');await refresh();showMessage('Motion list rescanned.','ok');}catch(e){showMessage(e.message,'error');} });
   $('applyToken').addEventListener('click',()=>{ token=tokenInput.value.trim(); refresh(); });
@@ -2999,7 +3689,8 @@ private:
     if(e.repeat || e.target===tokenInput) return;
     const key=e.key.toLowerCase();
     if(keyMap[key]){e.preventDefault();const button=document.querySelector(`[data-hold="${keyMap[key]}"]`);startHeld(keyMap[key],button);return;}
-    if(/^[1-9]$/.test(key)){const buttons=[...document.querySelectorAll('.motion')];buttons[Number(key)-1]?.click();}
+    if(/^[1-9]$/.test(key)){const buttons=[...document.querySelectorAll('.motion')];buttons[Number(key)-1]?.click();return;}
+    if(key==='t'){e.preventDefault();$('pauseResume').click();return;}
     if(key==='0'){e.preventDefault();$('stop').click();}
   });
   document.addEventListener('keyup',e=>{const command=keyMap[e.key.toLowerCase()];if(command&&held===command){e.preventDefault();stopHeld(true);}});
@@ -3041,17 +3732,18 @@ int main(int argc, char** argv) {
     constexpr bool kDefaultWebControlEnabled = false;
 
     ProgramOptions opts;
-    cxxopts::Options options( "publisher_dds_controls_web", "Terminal + Listener common-gamepad + LAN web motion controller (Qt removed)");
+    cxxopts::Options options("publisher_dds_controls_web", "Terminal + Listener common-gamepad + LAN web motion controller (Qt removed)");
     tools::addCommonRobotOptions(options);
 
     options.add_options("Control switches") 
-        ("terminal-control", "Enable focused terminal stdin keyboard control", cxxopts::value<bool>() ->default_value( kDefaultTerminalControlEnabled ? "true" : "false") ->implicit_value("true")) 
-        ("gamepad-control", "Enable Listener common-gamepad callback control", cxxopts::value<bool>() ->default_value( kDefaultGamepadControlEnabled ? "true" : "false") ->implicit_value("true")) 
+        ("terminal-control", "Enable focused terminal stdin keyboard control", cxxopts::value<bool>()->default_value(kDefaultTerminalControlEnabled ? "true" : "false") ->implicit_value("true")) 
+        ("gamepad-control", "Enable Listener common-gamepad callback control", cxxopts::value<bool>()->default_value(kDefaultGamepadControlEnabled ? "true" : "false") ->implicit_value("true")) 
         ("keyboard-device", "Deprecated and ignored; terminal control reads the focused stdin terminal", cxxopts::value<std::string>()->default_value("")) 
-        ("topic", "DDS topic; empty means cfg->mocap_local_topic", cxxopts::value<std::string>() ->default_value(kDefaultTopic)) 
+        ("topic", "DDS topic; empty means cfg->mocap_local_topic", cxxopts::value<std::string>()->default_value(kDefaultTopic)) 
         ("mocap_msg_type", "Publish type: msgV1_15 (MocapUE_Msg/15 points), msgV2_15 (MocapUE_MsgV2/15 points), or msgV2_23 (MocapUE_MsgV2/23-point files)", cxxopts::value<std::string>()->default_value("msgV1_15"))
         ("use-23-for-15", "For msgV1_15/msgV2_15, load 23-point clips and publish selected joints 0,1,2,3,4,5,6,7,8,13,14,15,17,18,19 as 15 points", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
-        ("web-control", "Enable LAN web control", cxxopts::value<bool>() ->default_value( kDefaultWebControlEnabled ? "true" : "false") ->implicit_value("true")) 
+        ("runtime-robot-yaw-sync", "Enable runtime/status policy + LowState IMU real-robot yaw synchronization", cxxopts::value<bool>()->default_value(kRuntimeRobotYawSyncEnabledByDefault ? "true" : "false")->implicit_value("true"))
+        ("web-control", "Enable LAN web control", cxxopts::value<bool>()->default_value(kDefaultWebControlEnabled ? "true" : "false") ->implicit_value("true")) 
         ("web-bind", "Web server bind IPv4 address; overrides cfg->local_control.bind_address", cxxopts::value<std::string>()) 
         ("web-port", "Web server TCP port; overrides cfg->local_control.port", cxxopts::value<int>()) 
         ("web-token", "Web access token; empty disables authentication; overrides cfg->local_control.access_token", cxxopts::value<std::string>());
@@ -3061,7 +3753,7 @@ int main(int argc, char** argv) {
     if(!tools::getCommonOpts(opts, result)) return -1;
 
     if (!result.count("config")) {
-        FRC_INFO( "[MissingConfig] Use --config to specify the robot configuration file.\n" << options.help());
+        FRC_INFO("[MissingConfig] Use --config to specify the robot configuration file.\n" << options.help());
         return 0;
     }
 
@@ -3073,6 +3765,7 @@ int main(int argc, char** argv) {
     const std::string topic_argument = result["topic"].as<std::string>();
     const std::string mocap_msg_type = result["mocap_msg_type"].as<std::string>();
     const bool use_23_for_15 = result["use-23-for-15"].as<bool>();
+    const bool runtime_robot_yaw_sync = result["runtime-robot-yaw-sync"].as<bool>();
     PublishMode publish_mode = PublishMode::Legacy15;
     if (!ParsePublishMode(mocap_msg_type, &publish_mode)) {
         FRC_CRITICAL("[Main] --mocap_msg_type must be one of: msgV1_15, msgV2_15, msgV2_23; current value = " << mocap_msg_type);
@@ -3089,7 +3782,7 @@ int main(int argc, char** argv) {
     tools::adjustConfigByOpts(cfg, opts);
     
     if (!cfg) {
-        FRC_CRITICAL( "[ConfigLoadFailed] Failed to load configuration: " << config_name);
+        FRC_CRITICAL("[ConfigLoadFailed] Failed to load configuration: " << config_name);
         return -1;
     }
 
@@ -3112,28 +3805,36 @@ int main(int argc, char** argv) {
     const std::string pose_key = PoseKeyFromRobotName(cfg->robot_name);
 
     if (pose_key.empty()) {
-        FRC_CRITICAL( "[UnsupportedRobot] robot_name=" << cfg->robot_name << "; supported: unitree_g1, wlrobot_o1, " "engine_pm01, kepler_k2, sber_green");
+        FRC_CRITICAL("[UnsupportedRobot] robot_name=" << cfg->robot_name << "; supported: unitree_g1, wlrobot_o1, " "engine_pm01, kepler_k2, sber_green");
         return -1;
     }
 
     const std::string selected_topic = topic_argument.empty() ? cfg->mocap_local_topic : topic_argument;
 
     if (selected_topic.empty()) {
-        FRC_CRITICAL( "[TopicConfigError] DDS topic is empty; specify it with --topic or check mocap_local_topic in the configuration file.");
+        FRC_CRITICAL("[TopicConfigError] DDS topic is empty; specify it with --topic or check mocap_local_topic in the configuration file.");
         return -1;
     }
 
-    custom::ChannelFactory::Instance()->Init( cfg->local_mocap_domain_id);
+    custom::ChannelFactory::Instance()->Init(cfg->local_mocap_domain_id);
     FRC_INFO("[Main] Initializing Unitree ChannelFactory...");
 
     unitree::robot::ChannelFactory::Instance()->Init(cfg->domain_id);
     FRC_SUCCESS("[Main] Unitree ChannelFactory initialized.");
 
-    MotionPublisherController controller( cfg, pose_key, selected_topic, publish_mode, use_23_for_15);
+    MotionPublisherController controller(cfg, pose_key, selected_topic, publish_mode, use_23_for_15);
 
     if (!controller.Initialize()) {
-        FRC_CRITICAL( "[InitializationFailed] DDS publisher or required motion-file initialization failed; check the terminal output and resources/local_mocap_data/ directory.");
+        FRC_CRITICAL("[InitializationFailed] DDS publisher or required motion-file initialization failed; check the terminal output and resources/local_mocap_data/ directory.");
         return -1;
+    }
+
+    RuntimeYawPolicyMonitor runtime_yaw_policy;
+    if (runtime_robot_yaw_sync) {
+        runtime_yaw_policy.Start();
+        FRC_HIGHLIGHT("[RuntimeYaw] Runtime-aware real-robot yaw synchronization ENABLED.");
+    } else {
+        FRC_INFO("[RuntimeYaw] Runtime-aware real-robot yaw synchronization disabled; original yaw logic is unchanged.");
     }
 
     // ---------------------------------------------------------
@@ -3142,11 +3843,11 @@ int main(int argc, char** argv) {
     std::unique_ptr<MotionWebServer> web_server;
 
     if (web_control) {
-        web_server.reset( new MotionWebServer(&controller));
+        web_server.reset(new MotionWebServer(&controller));
         web_server->SetToken(local_control.access_token);
 
-        if (!web_server->Start( local_control.bind_address, static_cast<uint16_t>(local_control.port))) {
-            FRC_CRITICAL( "[WebServerStartFailed] Failed to listen on " << local_control.bind_address << ":" << local_control.port << "; verify that the IP belongs to this host and the port is not already in use.");
+        if (!web_server->Start(local_control.bind_address, static_cast<uint16_t>(local_control.port))) {
+            FRC_CRITICAL("[WebServerStartFailed] Failed to listen on " << local_control.bind_address << ":" << local_control.port << "; verify that the IP belongs to this host and the port is not already in use.");
             controller.Shutdown();
             return -1;
         }
@@ -3175,7 +3876,7 @@ int main(int argc, char** argv) {
             FRC_WARN(message);
         }
 
-        keyboard.reset( new LinuxKeyboardControl( &controller, request_quit));
+        keyboard.reset(new LinuxKeyboardControl(&controller, request_quit));
 
         if (!keyboard->Start()) {
             const std::string message = "[Main] Current stdin cannot be used for terminal keyboard control; terminal control has been disabled automatically while gamepad/Web continue running.";
@@ -3188,49 +3889,42 @@ int main(int argc, char** argv) {
     }
 
     // ---------------------------------------------------------
-    // Robot-specific LowState -> Listener -> CommonGamepad -> motion control
+    // Robot-specific LowState: optional gamepad forwarding + optional real-robot IMU yaw
     // ---------------------------------------------------------
     std::shared_ptr<Listener> listener_ = nullptr;
     std::unique_ptr<ListenerGamepadControl> gamepad;
     std::unique_ptr<RobotLowStateGamepadBridge> lowstate_gamepad_bridge;
 
     if (gamepad_control) {
-        FRC_INFO(
-            "[Main] Enabling gamepad control: robot-specific LowState -> "
-            "Listener::updateGamepadFromLowState -> setGamepadCallback; robot="
-            << cfg->robot_name << ".");
-
-        // Important: the same Listener instance is used by both sides:
-        // 1) ListenerGamepadControl registers setGamepadCallback on it.
-        // 2) RobotLowStateGamepadBridge selects DDS from cfg->robot_name and feeds wireless_remote into it.
-        // Therefore every received LowState sample can trigger that callback.
+        FRC_INFO("[Main] Enabling Listener gamepad control; robot=" << cfg->robot_name << ".");
         listener_ = std::make_shared<Listener>(cfg);
         gamepad = std::make_unique<ListenerGamepadControl>(&controller, listener_);
-
-        // Register callback before subscribing, so the first LowState sample is
-        // not lost between subscriber startup and callback registration.
         if (!gamepad->Start()) {
-            FRC_WARN(
-                "[Main] Listener gamepad callback could not be enabled; "
-                "terminal/Web continue running.");
+            FRC_WARN("[Main] Listener gamepad callback could not be enabled; terminal/Web continue running.");
             gamepad.reset();
             listener_.reset();
-        } else {
-            lowstate_gamepad_bridge =
-                std::make_unique<RobotLowStateGamepadBridge>(cfg, listener_);
+        }
+    } else {
+        FRC_INFO("[Main] Listener gamepad control disabled by command-line option.");
+    }
 
-            if (!lowstate_gamepad_bridge->Start()) {
-                FRC_WARN(
-                    "[Main] Robot LowState gamepad subscriber could not be enabled; "
-                    "disabling gamepad control while terminal/Web continue running.");
-                lowstate_gamepad_bridge.reset();
+    // LowState subscriber is required by either gamepad input OR runtime-aware true-yaw synchronization.
+    if (gamepad || runtime_robot_yaw_sync) {
+        lowstate_gamepad_bridge =
+            std::make_unique<RobotLowStateGamepadBridge>(cfg, listener_, runtime_robot_yaw_sync);
+        if (!lowstate_gamepad_bridge->Start()) {
+            FRC_WARN("[Main] Robot LowState subscriber could not be enabled.");
+            lowstate_gamepad_bridge.reset();
+            if (gamepad) {
+                FRC_WARN("[Main] Disabling gamepad control because LowState is unavailable; terminal/Web continue running.");
                 gamepad->Stop();
                 gamepad.reset();
                 listener_.reset();
             }
+            if (runtime_robot_yaw_sync) {
+                FRC_WARN("[RuntimeYaw] True-robot yaw mode may be required, but LowState subscription is unavailable.");
+            }
         }
-    } else {
-        FRC_INFO("[Main] Listener gamepad control disabled by command-line option.");
     }
 
     const bool terminal_active = keyboard != nullptr;
@@ -3246,7 +3940,7 @@ int main(int argc, char** argv) {
 
     {
         std::ostringstream stream;
-        stream << "[Main] Runtime options: Topic=" << selected_topic << "; Keyboard=" << (terminal_control ? "focused-stdin" : "disabled") << "; Gamepad=" << (gamepad_control ? "listener-callback" : "disabled") << "; Web=" << (web_control ? local_control.bind_address : "disabled") << ":" << (web_control ? std::to_string(local_control.port) : "-") << "; Token=" << (web_control ? (local_control.access_token.empty() ? "disabled" : "enabled") : "-");
+        stream << "[Main] Runtime options: Topic=" << selected_topic << "; Keyboard=" << (terminal_control ? "focused-stdin" : "disabled") << "; Gamepad=" << (gamepad_control ? "listener-callback" : "disabled") << "; Web=" << (web_control ? local_control.bind_address : "disabled") << ":" << (web_control ? std::to_string(local_control.port) : "-") << "; Token=" << (web_control ? (local_control.access_token.empty() ? "disabled" : "enabled") : "-") << "; RuntimeRobotYawSync=" << (runtime_robot_yaw_sync ? "enabled" : "disabled");
         const std::string message = stream.str();
         FRC_INFO(message);
     }
@@ -3256,14 +3950,54 @@ int main(int argc, char** argv) {
         FRC_WARN(message);
     }
 
-    // All three input sources and the publisher share the same non-blocking Poll loop.
+    // Poll control inputs before the publisher so a T pause detected in this loop can suppress the frame that would otherwise be sent in the same iteration.
+    auto last_lowstate_yaw_warning = std::chrono::steady_clock::time_point{};
+    bool last_real_robot_yaw_mode = false;
+    bool yaw_mode_initialized = false;
     while (g_running.load()) {
+        if (keyboard) {
+            keyboard->Poll();
+        }
+        if (gamepad) {
+            gamepad->Poll();
+        }
+        if (web_server) {
+            web_server->Poll();
+        }
+
+        if (runtime_robot_yaw_sync) {
+            const bool real_robot_yaw_mode = !runtime_yaw_policy.UseOriginalYawLogic();
+            if (!yaw_mode_initialized || real_robot_yaw_mode != last_real_robot_yaw_mode) {
+                yaw_mode_initialized = true;
+                last_real_robot_yaw_mode = real_robot_yaw_mode;
+                FRC_HIGHLIGHT("[RuntimeYaw] Effective yaw mode -> "
+                              << (real_robot_yaw_mode ? "LowState real-robot yaw" : "original motion-control yaw"));
+            }
+
+            if (!real_robot_yaw_mode) {
+                controller.SetRealRobotYawSyncState(false, false, 0.0f);
+            } else {
+                float robot_yaw = 0.0f;
+                const bool yaw_valid = lowstate_gamepad_bridge &&
+                                       lowstate_gamepad_bridge->LatestRobotYaw(
+                                           &robot_yaw, std::chrono::milliseconds(kLowStateYawFreshnessMs));
+                controller.SetRealRobotYawSyncState(true, yaw_valid, robot_yaw);
+                if (!yaw_valid) {
+                    const auto now = std::chrono::steady_clock::now();
+                    if (last_lowstate_yaw_warning.time_since_epoch().count() == 0 ||
+                        now - last_lowstate_yaw_warning >= std::chrono::milliseconds(kLowStateYawWarningIntervalMs)) {
+                        last_lowstate_yaw_warning = now;
+                        FRC_WARN("[RuntimeYaw] Real-robot yaw mode is active, but no fresh LowState IMU quaternion was received; yaw cannot be synchronized.");
+                    }
+                }
+            }
+        }
+
         controller.Poll();
-        if (keyboard) { keyboard->Poll(); }
-        if (gamepad) { gamepad->Poll(); }
-        if (web_server) { web_server->Poll(); }
-        std::this_thread::sleep_for( std::chrono::milliseconds(2));
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
+
+    runtime_yaw_policy.Stop();
 
     // Stop LowState delivery first, then unregister the Listener callback.
     if (lowstate_gamepad_bridge) lowstate_gamepad_bridge->Stop();
@@ -3273,7 +4007,7 @@ int main(int argc, char** argv) {
 
     controller.Shutdown();
 
-    FRC_INFO( "[Main] Exiting terminal/gamepad/web controller; " "total published frames = " << frame_idx);
+    FRC_INFO("[Main] Exiting terminal/gamepad/web controller; " "total published frames = " << frame_idx);
 
     return 0;
 }
