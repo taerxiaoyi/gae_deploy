@@ -96,7 +96,16 @@ bool update_cyclone_interface() {
     // interface2in 或 interface2out 中任意一个没有配置时，
     // 使用之前的逻辑自动寻找已连接且名称最短的有线网卡。
     while (iface2in.empty() || iface2out.empty()) {
-        std::string output = exec_cmd( "nmcli -t -f DEVICE,TYPE,STATE dev | grep ':ethernet:connected' | cut -d: -f1" );
+        std::string output = exec_cmd(
+            "for d in /sys/class/net/*; do "
+            "iface=$(basename \"$d\"); "
+            "[ -e \"$d/device\" ] || continue; "
+            "[ \"$(cat \"$d/type\" 2>/dev/null)\" = \"1\" ] || continue; "
+            "[ \"$(cat \"$d/carrier\" 2>/dev/null)\" = \"1\" ] || continue; "
+            "ip -o -4 addr show dev \"$iface\" scope global | grep -q . || continue; "
+            "echo \"$iface\"; "
+            "done"
+        );
         FRC_INFO("[switch_model.update_cyclone_interface] ethernet:connected output: " << output);
 
         std::istringstream iss(output);
@@ -336,6 +345,7 @@ void ProcessLogLine(std::string& line) {
             }
         }).detach();
     } else if (line.find("[60120001]") != std::string::npos) {
+        is_pub_log = false;
         line.erase(line.find("[60120001]"), 10);
         WR_GAE_FaultCode_Msg fault_code_msg_ = {};
         std::regex rgx(R"(is late by\s*([0-9.]+)\s*\[ms\])");
@@ -734,42 +744,22 @@ int main(int argc, char** argv) {
     ModelListUpdate();
 
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
-    fault_code_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>>(
-        cfg->fault_code_topic, 
-        &WR_GAE_FaultCode_Msg_desc
-    );
+    fault_code_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>>(cfg->fault_code_topic, &WR_GAE_FaultCode_Msg_desc);
     fault_code_pub->InitChannel();
     
-    inference_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_Inference_Msg>>(
-        cfg->inference_topic, 
-        &WR_GAE_Inference_Msg_desc
-    );
+    inference_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_Inference_Msg>>(cfg->inference_topic, &WR_GAE_Inference_Msg_desc);
     inference_pub->InitChannel();
     
-    web_cmds_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>>(
-        cfg->web_cmds_response_topic, 
-        &WR_GAE_WebCmds_Msg_desc
-    );
+    web_cmds_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>>(cfg->web_cmds_response_topic, &WR_GAE_WebCmds_Msg_desc);
     web_cmds_response_pub->InitChannel();
     
-    model_list_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelList_Msg>>(
-        cfg->model_list_response_topic, 
-        &WR_GAE_ModelList_Msg_desc
-    );
+    model_list_response_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_ModelList_Msg>>(cfg->model_list_response_topic, &WR_GAE_ModelList_Msg_desc);
     model_list_response_pub->InitChannel();
 
-    model_switch_sub = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(
-        cfg->model_switch_topic, 
-        &WR_GAE_ModelSwitch_Msg_desc,
-        ModelHandler
-    );
+    model_switch_sub = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelSwitch_Msg>>(cfg->model_switch_topic, &WR_GAE_ModelSwitch_Msg_desc, ModelHandler);
     model_switch_sub->InitChannel(); 
 
-    model_list_sub = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>>(
-        cfg->model_list_topic, 
-        &WR_GAE_ModelList_Msg_desc,
-        ModelListHandler
-    );
+    model_list_sub = std::make_unique<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>>(cfg->model_list_topic, &WR_GAE_ModelList_Msg_desc, ModelListHandler);
     model_list_sub->InitChannel(); 
 
     FRC_INFO("[switch_model.main] Program switch_model started.");
