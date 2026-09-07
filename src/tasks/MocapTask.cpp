@@ -240,8 +240,8 @@ void MocapTask::resolveSelfObservationV5(const CustomTypes::RobotData& raw_obs) 
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     const bool use_self_mocap = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap;
-    int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + 3 + 29 * 3);
-    if (mocap_cfg_->version_ == 5) self_obs_len = static_cast<int>(flags_.size() + 4 + 3 + 29 * 3);
+    int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
+    if (mocap_cfg_->version_ == 5) self_obs_len = static_cast<int>(flags_.size() + 4 + mocap_cfg_->robot_cfg_.body_size * 3);
 
     if (mocap_cfg_->version_ >= 1 && mocap_cfg_->version_ <= 3) {
         const auto msg15 = use_self_mocap
