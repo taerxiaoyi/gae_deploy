@@ -198,27 +198,50 @@ void MocapTask::resolveMocaUECMD() {
 
 void MocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     resolveMocaUECMD();
-    BaseTask::resolveSelfObservation(raw_obs);
+    if (mocap_cfg_->version_ >=1 && mocap_cfg_->version_ <=4) {
+        BaseTask::resolveSelfObservation(raw_obs);
 
-    // 1. compute heading
-    float heading        = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
-    float scaled_heading = heading * mocap_cfg_->self_obs_scale_heading_;
+        // 1. compute heading
+        float heading        = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
+        float scaled_heading = heading * mocap_cfg_->self_obs_scale_heading_;
+        int shift_len = flags_.size() + 1; // N flags + 1 heading
+        // 2. shift existing observation backwards by shift_len
+        for (int i = observation.size() - 1; i >= shift_len; --i) observation(i) = observation(i - shift_len);
+        // 3. insert flags
+        for (int i = 0; i < flags_.size(); ++i) observation(i) = flags_(i);
+        // 4. insert heading after flags
+        observation(flags_.size()) = scaled_heading;
+    } else if (mocap_cfg_->version_ == 5) {
+        resolveSelfObservationV5(raw_obs); // overwite base self observation logic
 
-    int shift_len = flags_.size() + 1; // N flags + 1 heading
+        // 1. compute shift len
+        int shift_len = flags_.size(); // N flags 
+        // 2. shift existing observation backwards by shift_len
+        for (int i = observation.size() - 1; i >= shift_len; --i) observation(i) = observation(i - shift_len);
+        // 3. insert flags
+        for (int i = 0; i < flags_.size(); ++i) observation(i) = flags_(i);
+    }
+}
 
-    // 2. shift existing observation backwards by shift_len
-    for (int i = observation.size() - 1; i >= shift_len; --i) observation(i) = observation(i - shift_len);
+void MocapTask::resolveSelfObservationV5(const CustomTypes::RobotData& raw_obs) {
+    Eigen::Vector4f root_rot            = raw_obs.root_rot;
+    Eigen::Vector3f root_ang_vel_b      = raw_obs.root_ang_vel;
+    Eigen::VectorXf joint_pos           = raw_obs.joint_pos;
+    Eigen::VectorXf joint_vel           = raw_obs.joint_vel;
+    Eigen::VectorXf last_action_scaled  = actionPrev;
 
-    // 3. insert flags
-    for (int i = 0; i < flags_.size(); ++i) observation(i) = flags_(i);
-
-    // 4. insert heading after flags
-    observation(flags_.size()) = scaled_heading;
+    observation.segment(0, 4)             = root_rot;
+    observation.segment(4, 3)             = root_ang_vel_b;
+    observation.segment(7, acDim)         = joint_pos(cfg_->env2actor);
+    observation.segment(7 + acDim, acDim) = joint_vel(cfg_->env2actor);
+    if (is_warm_up_) observation.segment(7 + 2 * acDim, acDim) = (raw_obs.joint_pos - task_cfg_->default_angles)(cfg_->env2actor);
+    else observation.segment(7 + 2 * acDim, acDim) = last_action_scaled;
 }
 
 void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     const bool use_self_mocap = is_warm_up_ && cfg_->enable_warmup_imitate_self_mocap;
-    const int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + mocap_cfg_->robot_cfg_.body_size * 3);
+    int self_obs_len = static_cast<int>(flags_.size() + 1 + 3 + 3 + 29 * 3);
+    if (mocap_cfg_->version_ == 5) self_obs_len = static_cast<int>(flags_.size() + 4 + 3 + 29 * 3);
 
     if (mocap_cfg_->version_ >= 1 && mocap_cfg_->version_ <= 3) {
         const auto msg15 = use_self_mocap
@@ -231,11 +254,11 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         } else {
             resolveTaskObservationV2_3(self_obs_len, msg15);
         }
-    } else if (mocap_cfg_->version_ == 4) {
+    } else if (mocap_cfg_->version_ == 4 || mocap_cfg_->version_ == 5) {
         const auto msg23 = use_self_mocap
             ? mocap_receiver_->subscribe23Points("self", raw_obs)
             : mocap_receiver_->subscribe23Points();
-        resolveTaskObservationV4(self_obs_len, msg23);
+        resolveTaskObservationV4_5(self_obs_len, msg23);
     } else {
         FRC_ERROR("[MocapTask.resolveTaskObservation] Unsupported MocapTask version: " << mocap_cfg_->version_);
         throw std::runtime_error("Unsupported MocapTask version: " + std::to_string(mocap_cfg_->version_));
@@ -342,7 +365,7 @@ void MocapTask::resolveTaskObservationV2_3(int self_obs_len, const MocapUE_Msg& 
     observation.tail(keypoints.size()) = keypoints;
 }
 
-void MocapTask::resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& msg) {
+void MocapTask::resolveTaskObservationV4_5(int self_obs_len, const MocapUE_MsgV2& msg) {
     constexpr int kKeypointNum = 23;
     constexpr int kKeypointDim = 7;
 
@@ -367,7 +390,7 @@ void MocapTask::resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& 
 
     if (observation.size() != actual_len) {
         throw std::runtime_error(
-            "[MocapTask.resolveTaskObservationV4] Observation dimension mismatch! "
+            "[MocapTask.resolveTaskObservationV4_5] Observation dimension mismatch! "
             "Expected=" + std::to_string(observation.size()) +
             ", Actual=" + std::to_string(actual_len) +
             " | self_obs=" + std::to_string(self_obs_len) +

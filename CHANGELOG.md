@@ -1,9 +1,10 @@
 # Change log
 
-## [1.2.0.8] - 2026-08-27
+## [1.2.0.8] - 2026-09-07
 
 ### Added
 - Add Sber Green Cyclonedds sdk
+- Add Mocap Task V5 prase logic
 
 ### Changed
 - Change Green robot backend logic using Green sdk

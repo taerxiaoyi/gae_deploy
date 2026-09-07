@@ -88,7 +88,7 @@ public:
             num_hidden_ = keypoints_T * keypoints +
                           self_obs_T * self_obs_dim +
                           task_obs_T * task_obs_dim;
-        } else if (version_ == 4) {
+        } else if (version_ == 4 || version_ == 5) {
             mocap_quat_init_     = false;
             if (mocap_ue_msg_verson_ != "v2") {
                 FRC_WARN("[MocapTaskCfg.load_from_json] Policy Version 4 requires 23 mocap points; override mocap_ue_msg_version from v1 to v2");
@@ -144,12 +144,13 @@ public:
               const std::string& precision);
     CustomTypes::Action getAction(const CustomTypes::RobotData &robotData) override;
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
-    void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;   
+    void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;  
     void resolveSelfObservation(const CustomTypes::RobotData& robotData) override;
+    void resolveSelfObservationV5(const CustomTypes::RobotData& robotData); 
     void resolveTaskObservation(const CustomTypes::RobotData& robotData) override;
     void resolveTaskObservationV1(int self_obs_len, const MocapUE_Msg& mocap_msg);
     void resolveTaskObservationV2_3(int self_obs_len, const MocapUE_Msg& mocap_msg);
-    void resolveTaskObservationV4(int self_obs_len, const MocapUE_MsgV2& mocap_msg);
+    void resolveTaskObservationV4_5(int self_obs_len, const MocapUE_MsgV2& mocap_msg);
     void reset(bool mocap_quat_init = true) override;
     void resolveMocaUECMD();
     void changeFlags() override;
