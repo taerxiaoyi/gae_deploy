@@ -85,6 +85,7 @@ std::unique_ptr<Controller> controller = nullptr;
 void close_all_threads(int signum) {
   FRC_INFO("[Main] Interrupted with SIGINT: " << signum << "\n");
   controller.reset();
+  AsyncLogger::instance().shutdown();
   std::exit(0);
 }
 

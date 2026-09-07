@@ -61,12 +61,14 @@ void BaseEnv::runControlLoop() {
 
         // == wait for action ==
         auto actionPtr = jointCMDBufferPtr_->GetData();
-        while (!actionPtr) {
+        while (!actionPtr && isRunning()) {
             FRC_INFO("[BaseEnv.runControlLoop] Waiting For actions!");
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
             actionPtr = jointCMDBufferPtr_->GetData();
         }
 
+        if (!isRunning()) break;
+        
         {
             std::lock_guard<std::mutex> lock(action_lock_);
             const auto& cmd = *actionPtr;

@@ -6,6 +6,9 @@
 - Add Sber Green Cyclonedds sdk
 - Add Mocap Task V5 prase logic
 
+### Fixed
+- Change print log and writing log to async mode
+
 ### Changed
 - Change Green robot backend logic using Green sdk
 
