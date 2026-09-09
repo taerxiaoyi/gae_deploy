@@ -41,10 +41,10 @@ void SberGreenBackend::LowStateHgHandler(const void *message) {
   BaseRobotBackend::updateLastMsgTime();
 
   // update mode machine
-  if (mode_machine_ != msg.state()) {
-    if (mode_machine_ == 0) FRC_HIGHLIGHT("[SberGreenBackend.LowStateHgHandler] Green state: "<< unsigned(msg.state()));
-    mode_machine_ = msg.state();
-  }
+  // if (mode_machine_ != msg.state()) {
+  //   if (mode_machine_ == 0) FRC_HIGHLIGHT("[SberGreenBackend.LowStateHgHandler] Green state: "<< unsigned(msg.state()));
+  //   mode_machine_ = msg.state();
+  // }
   
   // update gamepad
   // if (listenerPtr_) listenerPtr_->updateGamepadFromLowState(&msg.wireless_remote()[0], 40);
@@ -75,8 +75,6 @@ void SberGreenBackend::LowStateHgHandler(const void *message) {
 }
 
 void SberGreenBackend::sendAction(const CustomTypes::RobotBackendAction& action) {
-  low_cmd_.mode() = mode_machine_;
-
   for (size_t i = 0; i < jointDim_; ++i) {
     auto& motor_cmd = low_cmd_.cmd()[i];
 
@@ -87,11 +85,24 @@ void SberGreenBackend::sendAction(const CustomTypes::RobotBackendAction& action)
     motor_cmd.kd()       = action.kd[i];
   }
 
+  // slots past the robot's joint count still carray the gains rather than zero
+  for (size_t i = jointDim_; i < COMMAND_SLOTS; ++i) {
+    auto& motor_cmd = low_cmd_.cmd()[i];
+
+    motor_cmd.kp() = DEFAULT_KP;
+    motor_cmd.kd() = DEFAULT_KD;
+  }
+
   sendCmd(low_cmd_);
 }
 
 void SberGreenBackend::sendCmd(LowCmd_& cmd) {
-  cmd.mode() = mode_machine_;
+  const auto ns   = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+  auto& stamp     = cmd.header().stamp();
+  stamp.sec()     = static_cast<int32_t>(ns / 1000000000LL);
+  stamp.nanosec() = static_cast<uint32_t>(ns % 1000000000LL);
+
+  cmd.mode() = 0;
   lowcmd_publisher_->Write(cmd);
 }
 
