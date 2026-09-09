@@ -131,7 +131,6 @@ public:
          enable_head_gimbal_control, 
          enable_zero_torque_state, enable_move_to_default_pose, enable_auto_enter_policy, enable_keep_init_dof_pos,
          enable_shutdown_motion_service, enable_warmup_imitate_self_mocap;
-    bool enable_hands_state_publish, enable_hands_cmd_publish;
 
     // terminal related 
     ProgramOptions terminal_config;

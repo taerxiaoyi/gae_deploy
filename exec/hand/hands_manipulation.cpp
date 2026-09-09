@@ -98,7 +98,6 @@ public:
         
         hands_backend_ = HandsBackendRegistry::instance().create(cfg);
         hands_backend_->initHandsChannel();
-        if (cfg_->enable_hands_state_publish) hands_backend_->initHandsStatePublisher();
         hands_backend_->getRealHandsLimits(Lmin, Lmax, Rmin, Rmax);
         initHandPD();
     }
@@ -109,10 +108,6 @@ public:
         hands_.kp.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandPGain;
         hands_.kd.segment(0, left_hand_num_dof_) = leftHandDGain;
         hands_.kd.segment(left_hand_num_dof_, right_hand_num_dof_) = rightHandDGain;
-    }
-
-    void publishHandState() {
-        if (cfg_->enable_hands_state_publish) hands_backend_->publishHandsState();
     }
 
     void printHandState() {
@@ -275,8 +270,6 @@ int main(int argc, char** argv) {
                 lastState = state; 
             }
             bool first_mocap_connection = false;
-            manipulate.publishHandState();
-            
             switch (state) {
                 case INIT:
                     static int init_cnt = 0;

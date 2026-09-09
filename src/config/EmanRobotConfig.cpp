@@ -308,8 +308,6 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_mocap_cmd_control         = root_["enable_mocap_cmd_control"].as<bool>();
     enable_robot_ue5_control         = root_["enable_robot_ue5_control"].as<bool>();
     enable_head_gimbal_control       = root_["enable_head_gimbal_control"].as<bool>();
-    enable_hands_state_publish       = root_["enable_hands_state_publish"].as<bool>();
-    enable_hands_cmd_publish         = root_["enable_hands_cmd_publish"].as<bool>();
     enable_zero_torque_state         = root_["enable_zero_torque_state"].as<bool>();
     enable_move_to_default_pose      = root_["enable_move_to_default_pose"].as<bool>();
     enable_auto_enter_policy         = root_["enable_auto_enter_policy"].as<bool>();

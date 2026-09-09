@@ -3,7 +3,8 @@
 #include "types/CustomTypes.h"
 #include "utility/data_buffer.h"
 #include "sim2/base_hands_attribute.h"
-#include "tasks/utils/mocap/MocapUEHandData.h" 
+#include "tasks/utils/mocap/MocapUEHandData.h"
+#include "tasks/utils/mocap/CollectionHandsFrame.h"
 #include <custom/robot/channel/channel_publisher.hpp>
 namespace custom = alan::robot::channel;
 
@@ -55,11 +56,9 @@ public:
     virtual void sendHandCmd(const CustomTypes::RobotBackendHands& hands) = 0;
     virtual void stopHandsMotors() {};
     
-    void initHandsStatePublisher();
-    void publishHandsState();
-    
-    void initHandsCmdPublisher();
-    void publishHandsCmd(const CustomTypes::RobotBackendHands& hands);
+    void initCollectionHandsFramePublisher();
+    void publishCollectionHandsFrame(const CustomTypes::RobotBackendHands& hands);
+
 protected:
     void parseHandsCMD(const CustomTypes::RobotBackendHands& hands);
     
@@ -75,8 +74,11 @@ protected:
 private:
     MocapUEHandData_Msg hands_state_msg_{0};
     MocapUEHandData_Msg hands_cmd_msg_{0};
+    int64_t frame_id = 0;
+    CollectionHandsFrame_Msg collection_hands_frame_msg_{0};
     std::unique_ptr<custom::ChannelPublisher<MocapUEHandData_Msg>> hands_state_publisher_; 
     std::unique_ptr<custom::ChannelPublisher<MocapUEHandData_Msg>> hands_cmd_publisher_; 
+    std::unique_ptr<custom::ChannelPublisher<CollectionHandsFrame_Msg>> collection_hands_frame_publisher_; 
 
 protected:
     static constexpr float common_maxLimits_left[6]  = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };

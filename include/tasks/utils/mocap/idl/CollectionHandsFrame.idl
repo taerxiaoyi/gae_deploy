@@ -1,0 +1,11 @@
+#include "MocapUEHandData.idl"
+
+module CollectionHandsFrame {
+    struct Msg {
+        int64 frame_id;       // Collection frame sequence number
+        int64 timestamp;      // Collection timestamp (Unix time in nanoseconds)
+        
+        MocapUEHandData::Msg hands_state;  // Current hand state
+        MocapUEHandData::Msg hands_cmd;    // Current hand command for this control cycle
+    };
+};

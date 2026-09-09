@@ -17,7 +17,7 @@ void Sim2RealEnv::initWorld() {
   robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
   robot_backend_           = RobotBackendRegistry::instance().create(cfg_);
   robot_backend_->initChannel();
-  hands_backend_->initHandsCMDChannel();
+  hands_backend_->initHandsChannel();
 }
 
 void Sim2RealEnv::updateRobotState() {
@@ -308,23 +308,12 @@ void Sim2RealEnv::applyAction(const jointCMD& cmd) {
 
 void Sim2RealEnv::sendHandsAction(){
   hands_backend_->sendHandCmd(robot_backend_hands_);
-  if (cfg_->enable_hands_state_publish) hands_backend_->publishHandsState();
-  if (cfg_->enable_hands_cmd_publish) hands_backend_->publishHandsCmd(robot_backend_hands_);
 }
 
 void Sim2RealEnv::run() {
   // split hand contorl logic here
-  if (handsDim_ > 0) {
-    if (cfg_->enable_hands_state_publish) {
-      hands_backend_->initHandsStatePublisher();
-      hands_backend_->initHandStateChannel();
-    }
-
-    if (cfg_->enable_hands_cmd_publish) hands_backend_->initHandsCmdPublisher();
-
-    hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
-  }
-  if(cfg_->enable_head_gimbal_control) head_gimbal_thread_  = std::thread(&BaseEnv::headGimbalControlLoop, this);
+  if (handsDim_ > 0) hands_thread_ = std::thread(&BaseEnv::handsControlLoop, this);
+  if (cfg_->enable_head_gimbal_control) head_gimbal_thread_  = std::thread(&BaseEnv::headGimbalControlLoop, this);
 
   BaseEnv::runControlLoop();
   if (is_crouch == true) moveToCrouch();

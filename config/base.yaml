@@ -334,8 +334,6 @@ enable_sim2real_keyboard_control: false
 enable_mocap_cmd_control: false
 enable_robot_ue5_control: false
 enable_head_gimbal_control: false
-enable_hands_state_publish: true
-enable_hands_cmd_publish: true
 enable_shutdown_motion_service: true
 
 # sim2real preparation phrase

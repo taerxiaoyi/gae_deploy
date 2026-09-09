@@ -80,6 +80,14 @@ BaseHandsBackend::BaseHandsBackend(std::shared_ptr<const BaseRobotConfig> cfg)
       {revo2_grip_hands_left_normalize, revo2_grip_hands_right_normalize}
     }
   };
+
+  initHandState();
+}
+
+void BaseHandsBackend::initHandState(){
+  if (handsDim_ <= 0) return;
+  raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
+  raw_hands_state_buffer_.SetData(raw_hand_state_);
 }
 
 void BaseHandsBackend::initHandsGripAction(){
@@ -266,6 +274,8 @@ void BaseHandsBackend::getMocapGripHandsAction(CustomTypes::RobotBackendHands& h
 }
 
 void BaseHandsBackend::parseHandsCMD(const CustomTypes::RobotBackendHands& hands) {
+  if (cfg_->enable_collection_pub) publishCollectionHandsFrame(hands);
+  
   const int left_offset  = cfg_->hands_order_reversed ? right_hand_num_dof_ : 0;
   const int right_offset = cfg_->hands_order_reversed ? 0 : left_hand_num_dof_;
 
@@ -282,42 +292,38 @@ void BaseHandsBackend::parseHandsCMD(const CustomTypes::RobotBackendHands& hands
   right_hand_dGain_ = hands.kd.segment(right_offset, right_hand_num_dof_);
 }
 
-void BaseHandsBackend::initHandState(){
-  raw_hand_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
-  raw_hands_state_buffer_.SetData(raw_hand_state_);
-}
-
-void BaseHandsBackend::initHandsStatePublisher() {
-  custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
-  hands_state_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_state_topic, &MocapUEHandData_Msg_desc);
-  hands_state_publisher_->InitChannel();
-
-  hands_state_msg_.dof    = hand_cfg.hands_num;
-  hands_state_msg_.handid = hand_cfg.hand_id;
-  
-  initHandState();
-  DBG_INFO("[BaseHandsBackend.initHandsStatePublisher] init hands state publisher with hands type: " << hands_type_);
-}
-
-void BaseHandsBackend::publishHandsState() {
-  for (int i = 0; i < handsDim_; i ++) hands_state_msg_.joints[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
-  hands_state_publisher_->Write(hands_state_msg_);
-}
-
-void BaseHandsBackend::initHandsCmdPublisher() {
+void BaseHandsBackend::initCollectionHandsFramePublisher() {
   custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
   hands_cmd_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_cmd_topic, &MocapUEHandData_Msg_desc);
   hands_cmd_publisher_->InitChannel();
 
   hands_cmd_msg_.dof    = hand_cfg.hands_num;
   hands_cmd_msg_.handid = hand_cfg.hand_id;
-  
-  DBG_INFO("[BaseHandsBackend.initHandsCmdPublisher] init hands cmd publisher with hands type: " << hands_type_);
+
+  hands_state_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUEHandData_Msg>>(cfg_->hands_state_topic, &MocapUEHandData_Msg_desc);
+  hands_state_publisher_->InitChannel();
+
+  hands_state_msg_.dof    = hand_cfg.hands_num;
+  hands_state_msg_.handid = hand_cfg.hand_id;
+
+  collection_hands_frame_publisher_ = std::make_unique<custom::ChannelPublisher<CollectionHandsFrame_Msg>>(cfg_->collection_hands_frame_topic, &CollectionHandsFrame_Msg_desc);
+  collection_hands_frame_publisher_->InitChannel();
+
+  DBG_INFO("[BaseHandsBackend.initCollectionHandsFramePublisher] init hands cmd and state publisher with hands type: " << hands_type_);
 }
 
-void BaseHandsBackend::publishHandsCmd(const CustomTypes::RobotBackendHands& hands) {
+void BaseHandsBackend::publishCollectionHandsFrame(const CustomTypes::RobotBackendHands& hands) {
+  for (int i = 0; i < handsDim_; i ++) hands_state_msg_.joints[i] = raw_hands_state_buffer_.GetCopy().hand_pos[i];
+  hands_state_publisher_->Write(hands_state_msg_);
+
   for (int i = 0; i < handsDim_; i ++) hands_cmd_msg_.joints[i] = hands.joint_pos[i];
   hands_cmd_publisher_->Write(hands_cmd_msg_);
+  
+  collection_hands_frame_msg_.frame_id    = frame_id++;
+  collection_hands_frame_msg_.timestamp   = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+  collection_hands_frame_msg_.hands_cmd   = hands_cmd_msg_;
+  collection_hands_frame_msg_.hands_state = hands_state_msg_;
+  collection_hands_frame_publisher_->Write(collection_hands_frame_msg_);
 }
 
 bool BaseHandsBackend::getRawHandState(CustomTypes::RobotBackendRawHandState& out) {

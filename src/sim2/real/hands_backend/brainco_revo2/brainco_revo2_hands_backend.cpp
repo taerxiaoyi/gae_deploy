@@ -47,11 +47,13 @@ void BraincoRevo2HandsBackend::initHandsChannel() {
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
 
   initHandsCMDChannel();
-  initHandStateChannel();
+  if(cfg_->enable_collection_pub) {
+    initHandStateChannel();
+    BaseHandsBackend::initCollectionHandsFramePublisher();
+  }
 }
 
 void BraincoRevo2HandsBackend::initHandStateChannel() {
-  BaseHandsBackend::initHandState();
   leftHandstate_subscriber_  = std::make_unique<ChannelSubscriber<BrainCoHandState_>>(hand_cfg.left_state_topic);
   leftHandstate_subscriber_->InitChannel(
     [this](const void *message) {

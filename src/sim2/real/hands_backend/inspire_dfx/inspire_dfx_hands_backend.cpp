@@ -39,11 +39,13 @@ void InspireDfxHandsBackend::initHandsChannel(){
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
 
   initHandsCMDChannel();
-  initHandStateChannel();
+  if(cfg_->enable_collection_pub) {
+    initHandStateChannel();
+    BaseHandsBackend::initCollectionHandsFramePublisher();
+  }
 }
 
 void InspireDfxHandsBackend::initHandStateChannel(){
-  BaseHandsBackend::initHandState();
   handstate_subscriber_ = std::make_unique<ChannelSubscriber<MotorStates_>>(hand_cfg.left_state_topic);
   handstate_subscriber_->InitChannel(
     [this](const void *message) {
