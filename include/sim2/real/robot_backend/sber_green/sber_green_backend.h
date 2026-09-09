@@ -20,7 +20,7 @@ public:
     void publishLowstate(const CustomTypes::RobotBackendRawState& lowstate) override;
 
 private:
-    uint8_t mode_machine_;
+    uint8_t mode_machine_ = 0;
     LowCmd_ low_cmd_;
     LowState_ low_state_;
     std::unique_ptr<ChannelPublisher<LowCmd_>> lowcmd_publisher_;               // publisher

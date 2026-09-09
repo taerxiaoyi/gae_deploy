@@ -1,5 +1,10 @@
 # Change log
 
+## [1.2.0.9] - 2026-09-09
+
+### Added
+- Collection body msg
+
 ## [1.2.0.8] - 2026-09-07
 
 ### Added

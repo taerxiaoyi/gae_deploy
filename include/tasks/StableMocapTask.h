@@ -4,6 +4,7 @@
 #include "tasks/BaseTask.h"
 #include "tasks/TaskFactory.h"
 #include "tasks/utils/mocap/MocapMsgSubscriber.h"
+#include "tasks/utils/mocap/CollectionBodyFrame.h"
 using json = nlohmann::json;
 
 class StableMocapTaskCfg : public BaseTaskCfg {
@@ -103,7 +104,7 @@ public:
 
 private:
     void initMocapUsedMsgPublisher();
-    void publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg);
+    void publishCollectionBodyFrame(const MocapUE_Msg& mocapue_msg, const CustomTypes::RobotData& robotData);
 
 private:
     const StableMocapTaskCfg* stable_mocap_cfg_ = nullptr;
@@ -114,6 +115,8 @@ private:
     Eigen::VectorXi left_wrist_ids_, right_wrist_ids_;
 
     std::unique_ptr<custom::ChannelPublisher<MocapUE_Msg>> mocap_used_msg_publisher_; 
+    int64_t frame_id = 0;
+    std::unique_ptr<custom::ChannelPublisher<CollectionBodyFrame_Msg>> collection_body_frame_publisher_; 
 };
 
 // Register Task

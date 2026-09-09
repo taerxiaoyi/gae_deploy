@@ -318,6 +318,11 @@ robot_ue5_topic: RobotUETopic
 hands_state_topic: RobotHandState
 hands_cmd_topic: MocapHandsCmd
 
+# collection related
+enable_collection_pub: true
+collection_body_frame_topic: collection/body
+collection_hands_frame_topic: collection/hands
+
 robot_id: 0
 hands_type: box
 head_gimbal_type: xianfei

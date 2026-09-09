@@ -209,6 +209,11 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     hands_cmd_topic                 = withPrefix("hands_cmd_topic");
     mocap_ue5_head_gimbal_topic     = withPrefix("mocap_ue5_head_gimbal_topic");
 
+    // collection related
+    enable_collection_pub           = root_["enable_collection_pub"].as<bool>();
+    collection_body_frame_topic     = withPrefix("collection_body_frame_topic");
+    collection_hands_frame_topic    = withPrefix("collection_hands_frame_topic");
+
     // webctrl related
     mocap_ue5_web_topic             = withPrefix("mocap_ue5_web_topic");
     mocap_ue5_web_response_topic    = withPrefix("mocap_ue5_web_response_topic");

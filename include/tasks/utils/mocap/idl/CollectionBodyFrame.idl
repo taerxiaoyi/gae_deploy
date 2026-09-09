@@ -1,0 +1,25 @@
+#include "MocapUEMsgV2.idl"
+
+module CollectionBodyFrame {
+
+    struct ImuState {
+        float quat[4];          // Orientation quaternion
+        float gyro[3];          // Angular velocity
+        float accel[3];         // Linear acceleration
+    };
+
+    struct RobotState {
+        ImuState imu;           // IMU feedback
+        int32 dof;              // Number of valid joints
+        float joint_pos[60];    // Joint positions
+        float joint_vel[60];    // Joint velocities
+    };
+
+    struct Msg {
+        int64 frame_id;         // Collection frame sequence number
+        int64 timestamp;        // Collection timestamp (Unix time in nanoseconds)
+
+        MocapUE::MsgV2 mocap;   // Mocap input used in this control cycle
+        RobotState robot_state; // Actual robot statue
+    };
+};

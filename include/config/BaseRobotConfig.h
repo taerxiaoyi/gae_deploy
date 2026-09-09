@@ -91,6 +91,10 @@ public:
     std::string mocap_ue5_topic, mocap_local_topic, mocap_ue5_response_topic, mocap_ue5_cmd_topic, robot_ue5_topic, mujoco_keypoints_topic;
     std::string mocap_ue5_hands_topic, hands_state_topic, hands_cmd_topic;
     std::string mocap_ue5_head_gimbal_topic;
+
+    // collection
+    bool enable_collection_pub;
+    std::string collection_body_frame_topic, collection_hands_frame_topic;
     
     // webctrl related
     std::string mocap_ue5_web_topic, mocap_ue5_web_response_topic, web_cmds_topic, web_cmds_response_topic;

@@ -79,13 +79,72 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
 }
 
 void MocapTask::initMocapUsedMsgPublisher() {
+  if(!cfg_->enable_collection_pub) return;
   custom::ChannelFactory::Instance()->Init(cfg_->mocap_domain_id);
   mocap_used_msg_publisher_ = std::make_unique<custom::ChannelPublisher<MocapUE_Msg>>(cfg_->mocap_ue5_response_topic, &MocapUE_Msg_desc);
   mocap_used_msg_publisher_->InitChannel();
+
+  collection_body_frame_publisher_ = std::make_unique<custom::ChannelPublisher<CollectionBodyFrame_Msg>>(cfg_->collection_body_frame_topic, &CollectionBodyFrame_Msg_desc);
+  collection_body_frame_publisher_->InitChannel();
 }
 
-void MocapTask::publishMocapUsedMsg(const MocapUE_Msg& mocpaue_msg) {
-  mocap_used_msg_publisher_->Write(mocpaue_msg);
+
+void MocapTask::publishCollectionBodyFrame(const MocapUE_Msg& mocapue_msg, const CustomTypes::RobotData& raw_obs) {
+  if(!cfg_->enable_collection_pub) return;
+  mocap_used_msg_publisher_->Write(mocapue_msg);
+
+  CollectionBodyFrame_Msg msg {};
+  constexpr int joint_capacity = sizeof(msg.robot_state.joint_pos) / sizeof(msg.robot_state.joint_pos[0]);
+  if (acDim <= 0 || acDim > joint_capacity || raw_obs.joint_pos.size() < acDim || raw_obs.joint_vel.size() < acDim) {
+    return;
+  }
+
+  msg.robot_state.dof = acDim;
+  std::copy_n(raw_obs.root_rot.data(), 4, msg.robot_state.imu.quat);
+  std::copy_n(raw_obs.root_lin_acc.data(), 3, msg.robot_state.imu.accel);
+  std::copy_n(raw_obs.root_ang_vel.data(), 3, msg.robot_state.imu.gyro);
+
+  std::copy_n(raw_obs.joint_pos.data(), acDim, msg.robot_state.joint_pos);
+  std::copy_n(raw_obs.joint_vel.data(), acDim, msg.robot_state.joint_vel);
+
+  msg.frame_id  = frame_id++;
+  msg.timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+
+  msg.mocap.fps = mocapue_msg.fps;
+  msg.mocap.timestamp = mocapue_msg.timestamp;
+
+  constexpr char bone_version[] = "Cyborg15v1";
+  static_assert(sizeof(bone_version) <= sizeof(msg.mocap.bone_version), "Bone version exceeds buffer capacity");
+  std::copy_n(bone_version, sizeof(bone_version), msg.mocap.bone_version);
+  std::copy(std::begin(mocapue_msg.xyz), std::end(mocapue_msg.xyz), msg.mocap.xyz);
+  std::copy(std::begin(mocapue_msg.wxyz), std::end(mocapue_msg.wxyz), msg.mocap.wxyz);
+
+  collection_body_frame_publisher_->Write(msg);
+}
+
+void MocapTask::publishCollectionBodyFrame(const MocapUE_MsgV2& mocapue_msg, const CustomTypes::RobotData& raw_obs) {
+  if(!cfg_->enable_collection_pub) return;
+  // mocap_used_msg_publisher_->Write(mocapue_msg);
+
+  CollectionBodyFrame_Msg msg {};
+  constexpr int joint_capacity = sizeof(msg.robot_state.joint_pos) / sizeof(msg.robot_state.joint_pos[0]);
+  if (acDim <= 0 || acDim > joint_capacity || raw_obs.joint_pos.size() < acDim || raw_obs.joint_vel.size() < acDim) {
+    return;
+  }
+
+  msg.robot_state.dof = acDim;
+  std::copy_n(raw_obs.root_rot.data(), 4, msg.robot_state.imu.quat);
+  std::copy_n(raw_obs.root_lin_acc.data(), 3, msg.robot_state.imu.accel);
+  std::copy_n(raw_obs.root_ang_vel.data(), 3, msg.robot_state.imu.gyro);
+
+  std::copy_n(raw_obs.joint_pos.data(), acDim, msg.robot_state.joint_pos);
+  std::copy_n(raw_obs.joint_vel.data(), acDim, msg.robot_state.joint_vel);
+
+  msg.frame_id  = frame_id++;
+  msg.timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+  msg.mocap     = mocapue_msg;
+
+  collection_body_frame_publisher_->Write(msg);
 }
 
 void MocapTask::resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) {
@@ -247,7 +306,7 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         const auto msg15 = use_self_mocap
             ? mocap_receiver_->subscribe15Points("self", raw_obs)
             : mocap_receiver_->subscribe15Points();
-        publishMocapUsedMsg(msg15);
+        publishCollectionBodyFrame(msg15, raw_obs);
 
         if (mocap_cfg_->version_ == 1) {
             resolveTaskObservationV1(self_obs_len, msg15);
@@ -258,6 +317,8 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
         const auto msg23 = use_self_mocap
             ? mocap_receiver_->subscribe23Points("self", raw_obs)
             : mocap_receiver_->subscribe23Points();
+            
+        publishCollectionBodyFrame(msg23, raw_obs);
         resolveTaskObservationV4_5(self_obs_len, msg23);
     } else {
         FRC_ERROR("[MocapTask.resolveTaskObservation] Unsupported MocapTask version: " << mocap_cfg_->version_);
