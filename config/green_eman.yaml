@@ -4,18 +4,18 @@ robot_lowcmd_topic: "rt/low/cmd"
 robot_lowstate_topic: "rt/low/state"
 
 kps: [
-    200.0, 200.0, 100.0, 350.0, 70.0, 70.0,
-    200.0, 200.0, 100.0, 350.0, 70.0, 70.0,
-    70.0,
-    30.0, 30.0, 20.0, 20.0, 20.0, 5.0, 5.0,
-    30.0, 30.0, 20.0, 20.0, 20.0, 5.0, 5.0,
+    50.0, 50.0, 50.0, 50.0, 50.0, 50.0,
+    50.0, 50.0, 50.0, 50.0, 50.0, 50.0,
+    50.0,
+    50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0,
+    50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0,
 ]
 kds: [
-    5.0, 5.0, 5.0, 5.0, 4.0, 4.0,
-    5.0, 5.0, 5.0, 5.0, 4.0, 4.0,
-    4.0,
-    1.5, 1.5, 1.0, 1.0, 1.0, 0.08, 0.08,
-    1.5, 1.5, 1.0, 1.0, 1.0, 0.08, 0.08,
+    2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
+    2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
+    2.0,
+    2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
+    2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
 ]
 default_joint_pos: [
     -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
@@ -32,16 +32,16 @@ actor_joint_names: [
     'left_knee_pitch_joint', 'right_knee_pitch_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint',
     'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_elbow_pitch_joint', 'right_elbow_pitch_joint',
     'left_ankle_roll_joint', 'right_ankle_roll_joint', 'left_elbow_yaw_joint', 'right_elbow_yaw_joint',
-    'left_wrist_roll_joint', 'right_wrist_roll_joint',
     'left_wrist_pitch_joint', 'right_wrist_pitch_joint',
+    'left_wrist_roll_joint', 'right_wrist_roll_joint',
 ]
 
 env_joint_names: [
     'left_hip_pitch_joint', 'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_knee_pitch_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
     'right_hip_pitch_joint', 'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_knee_pitch_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
     'waist_yaw_joint',
-    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_pitch_joint', 'left_elbow_yaw_joint', 'left_wrist_roll_joint', 'left_wrist_pitch_joint',
-    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint', 'right_wrist_roll_joint', 'right_wrist_pitch_joint'
+    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_pitch_joint', 'left_elbow_yaw_joint', 'left_wrist_pitch_joint', 'left_wrist_roll_joint',
+    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint', 'right_wrist_pitch_joint', 'right_wrist_roll_joint'
 ]
 
 root_height: 0.9
@@ -57,7 +57,7 @@ num_actions: 27
 robot_name: sber_green
 log_name: green_eman
 xml_variants:
-    box: resources/robots/green_27dof_urdf/green_scene_27dof.xml
+    box: resources/robots/green_27dof_urdf/green_27dof.xml
 gamepad_type: common_gamepad
 task_registers:
     - task: MocapTask
