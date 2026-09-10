@@ -23,6 +23,7 @@ set(USE_LOCALMOCAP OFF)
 
 # test case related
 set(USE_HANDTEST OFF)
+set(USE_JOINTTEST OFF)
 set(USE_LOWSTATETEST OFF)
 set(USE_GIMBALTEST OFF)
 
@@ -49,6 +50,7 @@ register_build_option(OPENVINO USE_OPENVINO "Enable OPENVINO build mode")
 register_build_option(LOCALMOCAP USE_LOCALMOCAP "Enable LocalMocap build mode")
 register_build_option(HANDTEST USE_HANDTEST "Enable HANDTEST case mode")
 register_build_option(LOWSTATETEST USE_LOWSTATETEST "Enable LOWSTATETEST case build mode")
+register_build_option(JOINTTEST USE_JOINTTEST "Enable JOINTTEST case build mode")
 register_build_option(GIMBALTEST USE_GIMBALTEST "Enable GIMBALTEST case mode")
 if(WEBCTRL)
     set(USE_BODYPOSE ON)

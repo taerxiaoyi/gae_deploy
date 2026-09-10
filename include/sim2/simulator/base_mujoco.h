@@ -1,10 +1,18 @@
 // ===== include/sim2/simulator/base_mujoco.h =====
 #pragma once
 
+#include <string>
+#include <vector>
 #include <mutex>
 #include <GLFW/glfw3.h>
 #include <mujoco/mujoco.h>
 #include "utility/tools.h"
+
+struct JointLimit {
+  std::string name;
+  double lower; // rad
+  double upper; // rad
+};
 
 class BaseMujoco {
 public:
@@ -22,6 +30,11 @@ public:
   void stepSimulation(int num_substeps);
   virtual void computeAndApplyActuation(){};
   
+  void getJointsLimits();
+  const std::vector<JointLimit>& getJointLimits() const {
+    return joint_limits_;
+  }
+
 protected:
   mjModel* mj_model_ = nullptr;
   mjData* mj_data_ = nullptr;
@@ -31,4 +44,6 @@ protected:
   mjvScene scn_;
   mjrContext con_;
   bool headless_ = false;
+
+  std::vector<JointLimit> joint_limits_;
 };

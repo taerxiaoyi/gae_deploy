@@ -1,9 +1,11 @@
 # Change log
 
-## [1.2.0.9] - 2026-09-09
+## [1.2.0.9] - 2026-09-10
 
 ### Added
 - Collection body msg
+- Collection hands msg
+- Robot joint rotation test case
 
 ## [1.2.0.8] - 2026-09-07
 

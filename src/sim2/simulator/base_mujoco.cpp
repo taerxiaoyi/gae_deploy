@@ -147,6 +147,38 @@ void BaseMujoco::stepSimulation(int num_substeps){
   }
 }
 
+void BaseMujoco::getJointsLimits() {
+  joint_limits_.clear();
+  joint_limits_.reserve(mj_model_->nu);
+
+  for (int i = 0; i < mj_model_->nu; ++i) {
+    if (mj_model_->actuator_trntype[i] != mjTRN_JOINT) {
+      throw std::runtime_error("Actuator is not directly joint-driven, index: " + std::to_string(i));
+    }
+
+    const int joint_id = mj_model_->actuator_trnid[2 * i];
+    if (joint_id < 0 || joint_id >= mj_model_->njnt) {
+      throw std::runtime_error("Invalid joint id, actuator index: " + std::to_string(i));
+    }
+
+    const char* raw_name = mj_id2name(mj_model_, mjOBJ_JOINT, joint_id);
+    const std::string name = raw_name ? raw_name : "<unnamed>";
+
+    if (mj_model_->jnt_type[joint_id] != mjJNT_HINGE || !mj_model_->jnt_limited[joint_id]) {
+      throw std::runtime_error("Expected a limited hinge joint: " + name);
+    }
+
+    const double lower = mj_model_->jnt_range[2 * joint_id];
+    const double upper = mj_model_->jnt_range[2 * joint_id + 1];
+    if (!std::isfinite(lower) || !std::isfinite(upper) || lower >= upper) {
+      throw std::runtime_error("Invalid joint range: " + name);
+    }
+
+    joint_limits_.push_back({name, lower, upper});
+    FRC_INFO("cmd[" << i << "] = " << name << ", lower = " << lower << ", upper = " << upper << " rad");
+  }
+}
+
 bool BaseMujoco::isViewerRunning() const{
   return window_ != nullptr && !glfwWindowShouldClose(window_);
 }

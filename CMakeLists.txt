@@ -218,6 +218,10 @@ if (USE_LOWSTATETEST)
     add_policy_exec(lowstate_parser exec/robot/)
 endif()
 
+if (USE_JOINTTEST)
+    add_policy_exec(joint_manipulation exec/robot/)
+endif()
+
 if (USE_GIMBALTEST)
     add_policy_exec(gimbal_manipulation exec/gimbal/)
     add_policy_exec(publisher_MocapUEHeadGimbalMsg exec/test/gimbal/)

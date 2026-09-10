@@ -108,12 +108,7 @@ void WlrobotO1Backend::initHgChannels() {
   lowcmd_publisher_->InitChannel();
   
   // create subscriber
-  lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
-  lowstate_subscriber_->InitChannel(
-    [this](const void *message) {
-      this->LowStateHgHandler(message);
-    }, 1
-  );
+  initHgLowstateChannels();
 }
 
 void WlrobotO1Backend::LowStateHgHandler(const void *message) {

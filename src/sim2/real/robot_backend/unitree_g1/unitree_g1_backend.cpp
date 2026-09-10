@@ -44,12 +44,7 @@ void UnitreeG1Backend::initHgChannels(){
   lowcmd_publisher_->InitChannel();
   
   // create subscriber
-  lowstate_subscriber_ = std::make_unique<ChannelSubscriber<LowState_>>(cfg_->lowstate_topic);
-  lowstate_subscriber_->InitChannel(
-    [this](const void *message) {
-      this->LowStateHgHandler(message);
-    }, 1
-  );
+  initHgLowstateChannels();
 }
 
 void UnitreeG1Backend::LowStateHgHandler(const void *message) {
@@ -209,4 +204,3 @@ void UnitreeG1Backend::publishLowstate(const CustomTypes::RobotBackendRawState& 
   dds_low_state.crc() = unitree_tools::Crc32Core((uint32_t *)&dds_low_state,(sizeof(dds_low_state) >> 2) - 1);
   lowstate_publisher_->Write(dds_low_state);
 }
-
