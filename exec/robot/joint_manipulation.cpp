@@ -1,21 +1,102 @@
-#include <algorithm>
 #include <cmath>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <vector>
-
+#include <algorithm>
+#include <stdexcept>
+#include <mujoco/mujoco.h>
 #include "utility/cli.h"
 #include "utility/timer.h"
-#include "utility/tools.h"
 #include "utility/cxxopts.hpp"
 #include "sim2/base_env_attribute.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
-#include "sim2/simulator/base_mujoco.h"
+
+struct JointLimit {
+  std::string name;
+  double lower; // rad
+  double upper; // rad
+};
+
+class BaseMujoco {
+public:
+  BaseMujoco() {
+    tools::checkMujucoVersion();
+  }
+
+  void loadXMLFile(std::string xml_path) {
+    char error[1000] = "";
+    mj_model_ = mj_loadXML(xml_path.c_str(), nullptr, error, 1000);
+    if (!mj_model_) {
+      FRC_ERROR("[BaseMujoco.loadXMLFile] Failed to load XML: " << error);
+      std::exit(EXIT_FAILURE);
+    }
+    FRC_INFO("[BaseMujoco.loadXMLFile] Load xml file: " << xml_path.c_str());
+    mj_data_ = mj_makeData(mj_model_);
+
+    std::ostringstream qpos_oss;
+    for (int i = 0; i < mj_model_->nq; ++i) {
+      qpos_oss << mj_data_->qpos[i];
+      if (i != mj_model_->nq - 1) qpos_oss << ", ";
+    }
+
+    std::ostringstream oss;
+    oss << "[BaseMujoco.loadXMLFile] "
+      << "XML=" << xml_path
+      << " | nq=" << mj_model_->nq
+      << " nv=" << mj_model_->nv
+      << " njnt=" << mj_model_->njnt
+      << " nu=" << mj_model_->nu
+      << " | qpos=[" << qpos_oss.str() << "]";
+
+    DBG_INFO(oss.str());
+  }
+
+  void getJointsLimits() {
+    joint_limits_.clear();
+    joint_limits_.reserve(mj_model_->nu);
+
+    for (int i = 0; i < mj_model_->nu; ++i) {
+      if (mj_model_->actuator_trntype[i] != mjTRN_JOINT) {
+        throw std::runtime_error("Actuator is not directly joint-driven, index: " + std::to_string(i));
+      }
+
+      const int joint_id = mj_model_->actuator_trnid[2 * i];
+      if (joint_id < 0 || joint_id >= mj_model_->njnt) {
+        throw std::runtime_error("Invalid joint id, actuator index: " + std::to_string(i));
+      }
+
+      const char* raw_name = mj_id2name(mj_model_, mjOBJ_JOINT, joint_id);
+      const std::string name = raw_name ? raw_name : "<unnamed>";
+
+      if (mj_model_->jnt_type[joint_id] != mjJNT_HINGE || !mj_model_->jnt_limited[joint_id]) {
+        throw std::runtime_error("Expected a limited hinge joint: " + name);
+      }
+
+      const double lower = mj_model_->jnt_range[2 * joint_id];
+      const double upper = mj_model_->jnt_range[2 * joint_id + 1];
+      if (!std::isfinite(lower) || !std::isfinite(upper) || lower >= upper) {
+        throw std::runtime_error("Invalid joint range: " + name);
+      }
+
+      joint_limits_.push_back({name, lower, upper});
+      FRC_INFO("cmd[" << i << "] = " << name << ", lower = " << lower << ", upper = " << upper << " rad");
+    }
+  }
+  
+  const std::vector<JointLimit>& getJointLimits() const {
+    return joint_limits_;
+  }
+
+protected:
+  mjModel* mj_model_ = nullptr;
+  mjData* mj_data_ = nullptr;
+
+  std::vector<JointLimit> joint_limits_;
+};
 
 struct JointTestOptions {
   int joint_index = -1;       // -1: test all joints
-  float amplitude = 0.5f;    // rad
+  float amplitude = 0.5f;     // rad
   float soft_margin = 0.05f;  // rad
   float min_motion = 0.02f;   // rad
   float segment_time = 2.0f;  // s
@@ -25,13 +106,11 @@ struct JointTestOptions {
 class JointManipulation: public BaseMujoco, public BaseEnvAttribute
 {
 public:
-  JointManipulation(std::shared_ptr<BaseRobotConfig> cfg,
-                 JointTestOptions test_options)
+  JointManipulation(std::shared_ptr<BaseRobotConfig> cfg, JointTestOptions test_options)
                   : BaseMujoco(),
                     BaseEnvAttribute(cfg),
                     test_options_(test_options)
   {
-    headless_ = true;
     BaseEnvAttribute::initAttribute();
 
     if (jointDim_ <= 0) throw std::runtime_error("Invalid jointDim");
@@ -203,7 +282,6 @@ private:
   }
 
   JointTestOptions test_options_;
-  std::shared_ptr<Listener> listener_;
   std::unique_ptr<BaseRobotBackend> robot_backend_;
   CustomTypes::RobotBackendRawState robot_backend_raw_state_;
   CustomTypes::RobotBackendAction robot_backend_action_;
