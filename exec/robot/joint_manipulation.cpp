@@ -17,9 +17,9 @@ struct JointLimit {
   double upper; // rad
 };
 
-class BaseMujoco {
+class BaseMujocoLocal {
 public:
-  BaseMujoco() {
+  BaseMujocoLocal() {
     tools::checkMujucoVersion();
   }
 
@@ -27,10 +27,10 @@ public:
     char error[1000] = "";
     mj_model_ = mj_loadXML(xml_path.c_str(), nullptr, error, 1000);
     if (!mj_model_) {
-      FRC_ERROR("[BaseMujoco.loadXMLFile] Failed to load XML: " << error);
+      FRC_ERROR("[BaseMujocoLocal.loadXMLFile] Failed to load XML: " << error);
       std::exit(EXIT_FAILURE);
     }
-    FRC_INFO("[BaseMujoco.loadXMLFile] Load xml file: " << xml_path.c_str());
+    FRC_INFO("[BaseMujocoLocal.loadXMLFile] Load xml file: " << xml_path.c_str());
     mj_data_ = mj_makeData(mj_model_);
 
     std::ostringstream qpos_oss;
@@ -40,7 +40,7 @@ public:
     }
 
     std::ostringstream oss;
-    oss << "[BaseMujoco.loadXMLFile] "
+    oss << "[BaseMujocoLocal.loadXMLFile] "
       << "XML=" << xml_path
       << " | nq=" << mj_model_->nq
       << " nv=" << mj_model_->nv
@@ -103,11 +103,11 @@ struct JointTestOptions {
   float max_speed = 0.5f;     // rad/s
 };
 
-class JointManipulation: public BaseMujoco, public BaseEnvAttribute
+class JointManipulation: public BaseMujocoLocal, public BaseEnvAttribute
 {
 public:
   JointManipulation(std::shared_ptr<BaseRobotConfig> cfg, JointTestOptions test_options)
-                  : BaseMujoco(),
+                  : BaseMujocoLocal(),
                     BaseEnvAttribute(cfg),
                     test_options_(test_options)
   {
@@ -118,8 +118,8 @@ public:
       throw std::runtime_error("default_angles/jointPGain/jointDGain size does not match jointDim");
     }
 
-    BaseMujoco::loadXMLFile(cfg_->getXMLPath(hands_type_));
-    BaseMujoco::getJointsLimits();
+    BaseMujocoLocal::loadXMLFile(cfg_->getXMLPath(hands_type_));
+    BaseMujocoLocal::getJointsLimits();
     
     if (static_cast<int>(getJointLimits().size()) != jointDim_) {
       throw std::runtime_error("XML actuator count does not match jointDim: xml = "  + std::to_string(getJointLimits().size()) + ", jointDim = " + std::to_string(jointDim_));
@@ -147,7 +147,7 @@ public:
   void spin() {
     // update robot low state
     if (!robot_backend_->getRawState(robot_backend_raw_state_)) {
-      FRC_ERROR("Failed to get initial robot state");
+      FRC_ERROR("[JointManipulation.spin] Failed to get initial robot state");
       return;
     }
 
@@ -157,7 +157,7 @@ public:
     robot_backend_action_.kp = jointPGain;
     robot_backend_action_.kd = jointDGain;
     
-    // move to default pose 
+    // move robot to default pose 
     moveToTarget(cfg_->default_angles, 2.0f, "default pose");
 
     if (test_options_.joint_index >= 0) {
@@ -200,7 +200,6 @@ private:
     const Eigen::VectorXf delta = target - start;
     const float max_delta = delta.cwiseAbs().maxCoeff();
 
-    // 五次曲线最大速度为 1.875 * delta / duration。
     const float minimum_duration = 1.875f * max_delta / test_options_.max_speed;
     const float duration = std::max(nominal_duration, minimum_duration);
     const int num_step = std::max(1, static_cast<int>(std::ceil(duration / control_dt_)));
@@ -210,13 +209,12 @@ private:
     RateLimiter rate(1.0 / control_dt_, "joint manipulation");
 
     for (int step = 0; step < num_step; ++step) {
-      const float u = static_cast<float>(step + 1)
-                    / static_cast<float>(num_step);
+      const float u = static_cast<float>(step + 1) / static_cast<float>(num_step);
       const float s = smoothStep(u);
       const float ds_du = smoothStepDerivative(u);
 
       robot_backend_action_.joint_pos = start + delta * s;
-      robot_backend_action_.joint_vel = delta * (ds_du / duration);
+      robot_backend_action_.joint_vel.setZero();
       robot_backend_action_.kp = jointPGain;
       robot_backend_action_.kd = jointDGain;
       robot_backend_action_.torque.setZero();
@@ -249,7 +247,7 @@ private:
     const float positive_target = std::min(reference + test_options_.amplitude, safe_upper);
     const float negative_target = std::max(reference - test_options_.amplitude, safe_lower);
 
-    FRC_INFO("Testing cmd[" << index << "] = " << limit.name
+    FRC_INFO("[JointManipulation.testSingleJoint] Testing cmd[" << index << "] = " << limit.name
              << ", hard range = [" << limit.lower << ", "
              << limit.upper << "] rad"
              << ", soft range = [" << safe_lower << ", "
@@ -267,7 +265,7 @@ private:
       target = cfg_->default_angles;
       moveToTarget(target, 1.0f, limit.name + " return");
     } else {
-      FRC_INFO("Skip positive direction for " << limit.name);
+      FRC_INFO("[JointManipulation.testSingleJoint] Skip positive direction for " << limit.name);
     }
 
     if (reference - negative_target >= test_options_.min_motion) {
@@ -295,25 +293,25 @@ int main(int argc, char** argv) {
   JointTestOptions test_options;
 
   try {
-    cxxopts::Options options(exec_name, "Joint test program");
+    cxxopts::Options options(exec_name, "Joint rotation test program");
     tools::addCommonRobotOptions(options);
 
-    options.add_options()
-        ("test-joint", "Joint index, -1 means all joints", cxxopts::value<int>()->default_value("-1"))
-        ("test-amplitude", "Test amplitude in rad", cxxopts::value<float>()->default_value("0.15"))
-        ("soft-margin", "Margin from hard limits in rad", cxxopts::value<float>()->default_value("0.05"))
-        ("segment-time", "Nominal segment duration in seconds", cxxopts::value<float>()->default_value("2.0"))
-        ("max-speed", "Maximum target speed in rad/s", cxxopts::value<float>()->default_value("0.5"));
+    options.add_options("program")
+      ("test_joint", "Joint index, -1 means all joints", cxxopts::value<int>()->default_value("-1"))
+      ("test_amplitude", "Test amplitude in rad", cxxopts::value<float>()->default_value("0.15"))
+      ("soft_margin", "Margin from hard limits in rad", cxxopts::value<float>()->default_value("0.05"))
+      ("segment_time", "Nominal segment duration in seconds", cxxopts::value<float>()->default_value("2.0"))
+      ("max_speed", "Maximum target speed in rad/s", cxxopts::value<float>()->default_value("0.5"));
 
     auto result = options.parse(argc, argv);
     if (tools::handleCommonCliFlow(result, options)) return 0;
     if (!tools::getCommonOpts(opts, result)) return -1;
 
-    test_options.joint_index  = result["test-joint"].as<int>();
-    test_options.amplitude    = result["test-amplitude"].as<float>();
-    test_options.soft_margin  = result["soft-margin"].as<float>();
-    test_options.segment_time = result["segment-time"].as<float>();
-    test_options.max_speed    = result["max-speed"].as<float>();
+    test_options.joint_index  = result["test_joint"].as<int>();
+    test_options.amplitude    = result["test_amplitude"].as<float>();
+    test_options.soft_margin  = result["soft_margin"].as<float>();
+    test_options.segment_time = result["segment_time"].as<float>();
+    test_options.max_speed    = result["max_speed"].as<float>();
   } catch (const std::exception& e) {
     FRC_ERROR("[Main] [Argument Parsing Error] " << e.what());
     return 1;
