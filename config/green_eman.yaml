@@ -1,6 +1,6 @@
 include: config/base.yaml
 
-robot_lowcmd_topic: "rt/low/cmd"
+robot_lowcmd_topic: "rt/low/active_joints_cmd"
 robot_lowstate_topic: "rt/low/state"
 
 kps: [
