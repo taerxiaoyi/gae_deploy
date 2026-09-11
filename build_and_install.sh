@@ -8,6 +8,7 @@ function info() { echo -e "\033[1;36m[INFO]\033[0m $1"; }
 function ok()   { echo -e "\033[1;32m[OK]\033[0m $1"; }
 function err()  { echo -e "\033[1;31m[ERROR]\033[0m $1"; }
 
+JOINTTEST_MODE=OFF
 # === Step 1: remove old dir ===
 if [ -d "$BUILD_DIR" ]; then
     info "检测到旧的 build 目录，是否删除？(y/n)"
@@ -78,7 +79,13 @@ fi
 
 # === Step 2: 生成构建系统 ===
 info "正在生成 CMake 构建系统..."
-cmake -B "$BUILD_DIR" -S . -DENCRYPTION="${ENCRYPTION_MODE}" -DRELEASE="${RELEASE_MODE}" -DWEBCTRL="${WEBCTRL_MODE}" -DORINDEC="${ORINDEC_MODE}" -DLOCALMOCAP="${LOCALMOCAP_MODE}"
+cmake -B "$BUILD_DIR" -S . \
+        -DENCRYPTION="${ENCRYPTION_MODE}" \
+        -DRELEASE="${RELEASE_MODE}" \
+        -DWEBCTRL="${WEBCTRL_MODE}" \
+        -DORINDEC="${ORINDEC_MODE}" \
+        -DLOCALMOCAP="${LOCALMOCAP_MODE}" \
+        -DJOINTTEST="${JOINTTEST_MODE}"
 ok "CMake 配置完成。"
 
 # === Step 3: 编译项目 ===

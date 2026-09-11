@@ -31,6 +31,13 @@ if(USE_GLFW AND USE_MUJOCO)
     )
 endif()
 
+if (USE_JOINTTEST)
+    install(TARGETS 
+        joint_manipulation
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
+
 ##################### Copy necessary lib dependencies #####################
 if(USE_MUJOCO)
     install(DIRECTORY
