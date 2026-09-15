@@ -119,7 +119,9 @@ bool Sim2RealEnv::moveHandsToClosePos() {
 
     // keep sending zero torque commands
     if (cfg_->enable_zero_torque_state) robot_backend_->sendAction(robot_backend_action_);
-
+    BaseEnv::warmUpOnce();
+    publishMocapKeypoints();
+    
     int phase = i / phase_step;
 
     if (phase == 0) hands_backend_->getMocapOpenHandsAction(robot_backend_action_.hands);
