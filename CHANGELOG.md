@@ -6,6 +6,9 @@
 - Collection body msg
 - Collection hands msg
 - Robot joint rotation test case
+- Add Green required qos dds setting
+- Add simulation robot mujoco hands pipeline (inclue passive hand joints)
+- Add warmup and publish keypoints when hands init to safe pose
 
 ## [1.2.0.8] - 2026-09-07
 

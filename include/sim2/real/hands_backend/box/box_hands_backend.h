@@ -9,6 +9,9 @@ public:
     void sendHandCmd(const CustomTypes::RobotBackendHands& hands) override;
     void initHandsChannel() override;
     void initHandStateChannel() override;
+
+    // for simulate robot
+    void publishHandstate(const CustomTypes::RobotBackendRawHandState& raw_hand_state) override;
 };
 
 static bool registered_box_hands_backend = [](){

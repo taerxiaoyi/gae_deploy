@@ -9,7 +9,7 @@ InspireDfxHandsBackend::InspireDfxHandsBackend(std::shared_ptr<const BaseRobotCo
 
 void InspireDfxHandsBackend::initHandsCMDChannel(){
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
-  handscmd_publisher_ = std::make_unique<ChannelPublisher<MotorCmds_>>(hand_cfg.left_cmd_topic);
+  handscmd_publisher_ = std::make_unique<ChannelPublisher<HandCmd_>>(hand_cfg.left_cmd_topic);
   handscmd_publisher_->InitChannel();
 
   hands_cmd_.cmds().resize(hand_cfg.hands_num);
@@ -26,7 +26,7 @@ void InspireDfxHandsBackend::sendHandCmd(const CustomTypes::RobotBackendHands& h
 }
 
 void InspireDfxHandsBackend::HandStateHandler(const void *message) {
-  const MotorStates_& msg = *(const MotorStates_ *)message;
+  const HandState_& msg = *(const HandState_ *)message;
   int hands_num = handsDim_;
   for (int i = 0; i < hands_num; ++i) {
     int mapped_i = (i < hands_num / 2) ? (i + hands_num / 2) : (i - hands_num / 2); // swap left and right hand
@@ -46,7 +46,7 @@ void InspireDfxHandsBackend::initHandsChannel(){
 }
 
 void InspireDfxHandsBackend::initHandStateChannel(){
-  handstate_subscriber_ = std::make_unique<ChannelSubscriber<MotorStates_>>(hand_cfg.left_state_topic);
+  handstate_subscriber_ = std::make_unique<ChannelSubscriber<HandState_>>(hand_cfg.left_state_topic);
   handstate_subscriber_->InitChannel(
     [this](const void *message) {
       this->HandStateHandler(message);
@@ -58,5 +58,68 @@ void InspireDfxHandsBackend::stopHandsMotors(){
 
 }
 
+// for simulate hands
+void InspireDfxHandsBackend::initSimulateChannel(){
+  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
+  raw_left_hand_action_buffer_.SetData(CustomTypes::RobotBackendHands(left_hand_num_dof_));
+  raw_right_hand_action_buffer_.SetData(CustomTypes::RobotBackendHands(right_hand_num_dof_));
 
+  handstate_publisher_ = std::make_unique<ChannelPublisher<HandState_>>(hand_cfg.left_state_topic);
+  handstate_publisher_->InitChannel();
+
+  // create subscriber
+  handscmd_subscriber_ = std::make_unique<ChannelSubscriber<HandCmd_>>(hand_cfg.left_cmd_topic);
+  handscmd_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->handsCmdHandler(message);
+    }, 1
+  );
+}
+
+void InspireDfxHandsBackend::handsCmdHandler(const void *message) {
+  const HandCmd_& msg = *(const HandCmd_ *)message;
+
+  CustomTypes::RobotBackendHands raw_left_hand_action;
+  raw_left_hand_action = CustomTypes::RobotBackendHands(left_hand_num_dof_);
+  for (int i = 0; i < left_hand_num_dof_; ++i) {
+    raw_left_hand_action.joint_pos[i] = 1- msg.cmds()[right_hand_num_dof_ + i].q();
+    raw_left_hand_action.joint_vel[i] = 0;
+    raw_left_hand_action.kp[i]        = hand_cfg.kp_left[i];
+    raw_left_hand_action.kd[i]        = hand_cfg.kd_left[i];
+    raw_left_hand_action.torque[i]    = 0;
+  }
+  raw_left_hand_action.joint_pos[0] = 1- msg.cmds()[right_hand_num_dof_ + 5].q();
+  raw_left_hand_action.joint_pos[1] = 1- msg.cmds()[right_hand_num_dof_ + 4].q();
+  raw_left_hand_action.joint_pos[4] = 1- msg.cmds()[right_hand_num_dof_ + 1].q();
+  raw_left_hand_action.joint_pos[5] = 1- msg.cmds()[right_hand_num_dof_ + 0].q();
+  raw_left_hand_action_buffer_.SetData(raw_left_hand_action);
+
+  CustomTypes::RobotBackendHands raw_right_hand_action;
+  raw_right_hand_action = CustomTypes::RobotBackendHands(right_hand_num_dof_);
+  for (int i = 0; i < right_hand_num_dof_; ++i) {
+    raw_right_hand_action.joint_pos[i] = 1- msg.cmds()[i].q();
+    raw_right_hand_action.joint_vel[i] = 0;
+    raw_right_hand_action.kp[i]        = hand_cfg.kp_left[i];
+    raw_right_hand_action.kd[i]        = hand_cfg.kd_left[i];
+    raw_right_hand_action.torque[i]    = 0;
+  }
+
+  raw_right_hand_action.joint_pos[0] = 1- msg.cmds()[5].q();
+  raw_right_hand_action.joint_pos[1] = 1- msg.cmds()[4].q();
+  raw_right_hand_action.joint_pos[4] = 1- msg.cmds()[1].q();
+  raw_right_hand_action.joint_pos[5] = 1- msg.cmds()[0].q();
+  raw_right_hand_action_buffer_.SetData(raw_right_hand_action);
+}
+
+void InspireDfxHandsBackend::publishHandstate(const CustomTypes::RobotBackendRawHandState& raw_hand_state) {
+  HandState_ hand_state {};
+  hand_state.states().resize(hand_cfg.hands_num);
+  
+  int hands_num = handsDim_;
+  for (int i = 0; i < hands_num; ++i) {
+    int mapped_i = (i < hands_num / 2) ? (i + hands_num / 2) : (i - hands_num / 2); // swap left and right hand
+    hand_state.states()[i].q() = raw_hand_state.hand_pos[i];
+  }
+  handstate_publisher_->Write(hand_state);
+}
 

@@ -1,18 +1,18 @@
 include: config/base.yaml
 
 kps: [
-    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
-    40.179, 99.098, 40.179, 99.098, 28.501, 28.501, 
-    40.179, 28.501, 28.501,
-    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778,
-    14.250, 14.250, 14.250, 14.250, 14.250, 16.778, 16.778
+    94.6832, 94.6832, 94.6832, 161.3911, 20.3203, 20.3203,
+    94.6832, 94.6832, 94.6832, 161.3911, 20.3203, 20.3203,
+    94.6832, 20.3203, 20.3203,
+    10.1601, 10.1601, 10.1601, 10.1601, 10.1601, 7.2758, 7.2758,
+    10.1601, 10.1601, 10.1601, 10.1601, 10.1601, 7.2758, 7.2758,
 ]
 kds: [
-    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
-    2.557, 6.308, 2.557, 6.308, 1.814, 1.814, 
-    2.557, 1.814, 1.814,
-    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068,
-    0.907, 0.907, 0.907, 0.907, 0.907, 1.068, 1.068
+    6.0277, 6.0277, 6.0277, 10.2745, 1.2936, 1.2936,
+    6.0277, 6.0277, 6.0277, 10.2745, 1.2936, 1.2936,
+    6.0277, 1.2936, 1.2936,
+    0.6468, 0.6468, 0.6468, 0.6468, 0.6468, 0.4632, 0.4632,
+    0.6468, 0.6468, 0.6468, 0.6468, 0.6468, 0.4632, 0.4632,
 ]
 default_joint_pos: [
     -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 
@@ -27,9 +27,11 @@ num_actions: 29
 robot_name: wlrobot_o1
 log_name: o1_eman
 xml_variants:
-    box: resources/robots/o1_urdf/scene_29dof.xml
-    wuji: resources/robots/o1_hand/scene_o1_hand.xml
-    brainco_revo2: resources/robots/o1_hand/scene_o1_hand.xml
+    box: resources/robots/o1/scene_29dof.xml
+    dex3: resources/robots/o1/o1_29dof_with_unitree_dex3_hand/scene_o1_29dof_with_unitree_dex3_hand.xml
+    wuji: resources/robots/o1/o1_29dof_with_wuji_hand/scene_o1_29dof_with_wuji_hand.xml
+    inspire_dfx: resources/robots/o1/o1_29dof_with_inspire_dfx_hand/scene_o1_29dof_with_inspire_dfx_hand.xml
+    brainco_revo2: resources/robots/o1/o1_29dof_with_brainco_revo2_hand/scene_o1_29dof_with_brainco_revo2_hand.xml
 gamepad_type: logitech
 task_registers:
     - task: MocapTask
@@ -52,7 +54,7 @@ tasks:
             action: 0.25
 
     MocapTaskCfg:
-        base_dir_path: "resources/policies/o1/0814-o1-v3-10"
+        base_dir_path: "resources/policies/o1/0902-o1-v3-4"
         override_yaml_path: "teleopTask.yaml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
@@ -67,6 +69,6 @@ tasks:
 
 # publish
 is_published: true
-publish_name: 08-o1
+publish_name: 0902-o1-4
 publish_version: 1.0.0
 publish_description: More agile. Lower latency. Always in sync with you.

@@ -1,8 +1,8 @@
-#include <memory>
-#include <csignal>
+#include <cmath>
 #include <array>
 #include <chrono>
-#include <cmath>
+#include <memory>
+#include <csignal>
 #include "utility/cli.h"
 #include "utility/timer.h"
 #include "utility/logger.h"
@@ -13,6 +13,7 @@
 #include "sim2/base_env_attribute.h"
 #include "sim2/simulator/base_mujoco.h"
 #include "sim2/simulator/mujoco/mujoco_simulation_base.h"
+#include "sim2/real/hands_backend/hands_backend_registry.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
 #include "tasks/utils/mocap/Keypoints.h"
 #include "custom/robot/channel/channel_subscriber.hpp"
@@ -49,10 +50,17 @@ public:
     }
 
     void initPublisher() {
+        // body related
         robot_backend_raw_state_ = CustomTypes::RobotBackendRawState(jointDim_);
         robot_backend_action_    = CustomTypes::RobotBackendAction(jointDim_, handsDim_);
         robot_backend_           = RobotBackendRegistry::instance().create(cfg_);
         robot_backend_->initSimulateChannel();
+
+        // hands related
+        hands_backend_raw_state_ = CustomTypes::RobotBackendRawHandState(handsDim_);
+        hands_backend_action_    = CustomTypes::RobotBackendHands(handsDim_);
+        hands_backend_           = HandsBackendRegistry::instance().create(cfg_);
+        hands_backend_->initSimulateChannel();
     }
 
     void initKeypointsSubscriber() {
@@ -109,17 +117,41 @@ public:
 
     void computeAndApplyActuation(){
         if(!robot_backend_->getRawAction(robot_backend_action_)) return;
-        // FRC_INFO(robot_backend_action_.kd.transpose());
+        if(handsDim_ > 0) hands_backend_->getRawHandAction(hands_backend_action_);
 
-        pTarget     = robot_backend_action_.joint_pos;
-        vTarget     = robot_backend_action_.joint_vel;
-        jointPGain  = robot_backend_action_.kp;
-        jointDGain  = robot_backend_action_.kd;
+        jointPTarget = robot_backend_action_.joint_pos;
+        handsPTarget = hands_backend_action_.joint_pos;
+        Eigen::VectorXf body_extended = tools::concatJointAndHand(jointPTarget, handsPTarget, jointDim_, handsDim_);
+        pTarget = tools::resolveCompatibilityConcat(body_extended, joint_concat_index_);
+
+        jointVTarget = robot_backend_action_.joint_vel;
+        handsVTarget = hands_backend_action_.joint_vel;
+        Eigen::VectorXf hands_extended = tools::concatJointAndHand(jointVTarget, handsVTarget, jointDim_, handsDim_);
+        vTarget = tools::resolveCompatibilityConcat(hands_extended, joint_concat_index_);
+        
+        jointPGain = robot_backend_action_.kp;
+        jointDGain = robot_backend_action_.kd;
+        handsPGain = hands_backend_action_.kp;
+        handsDGain = hands_backend_action_.kd;
+
+        Eigen::VectorXf raw_kp(actuatorDim_);
+        raw_kp << jointPGain, handsPGain;
+        fullPGain = tools::resolveCompatibilityConcat(raw_kp, joint_concat_index_);
+        Eigen::VectorXf raw_kd(actuatorDim_);
+
+        raw_kd << jointDGain, handsDGain;
+        fullDGain = tools::resolveCompatibilityConcat(raw_kd, joint_concat_index_);
 
         std::lock_guard<std::mutex> actionLock(action_lock_);
-        Eigen::VectorXf joint_pos = Eigen::Map<Eigen::VectorXd>(mj_data_->qpos + 7, actuatorDim_).cast<float>();
-        Eigen::VectorXf joint_vel = Eigen::Map<Eigen::VectorXd>(mj_data_->qvel + 6, actuatorDim_).cast<float>();
-        tauCmd = tools::pd_control(pTarget, joint_pos, jointPGain, vTarget, joint_vel, jointDGain);
+        Eigen::VectorXf joint_pos(actuatorDim_);
+        Eigen::VectorXf joint_vel(actuatorDim_);
+        for (int i = 0; i < actuatorDim_; ++i) {
+            const int joint_id = mj_model_->actuator_trnid[2 * i];
+            joint_pos[i] = mj_data_->qpos[mj_model_->jnt_qposadr[joint_id]];
+            joint_vel[i] = mj_data_->qvel[mj_model_->jnt_dofadr[joint_id]];
+        }
+
+        tauCmd = tools::pd_control(pTarget, joint_pos, fullPGain, vTarget, joint_vel, fullDGain);
         if(robot_backend_->isPolicyAlive()) for (int i = 0; i < actuatorDim_; ++i) mj_data_->ctrl[i] = tauCmd[i];
     }
 
@@ -145,17 +177,23 @@ public:
                 mj_data_->qacc[4],
                 mj_data_->qacc[5]
             );
-        robot_backend_raw_state_.joint_pos =
-            Eigen::Map<const Eigen::VectorXd>(
-                mj_data_->qpos + 7,
-                jointDim_
-            ).cast<float>();
-        robot_backend_raw_state_.joint_vel =
-            Eigen::Map<const Eigen::VectorXd>(
-                mj_data_->qvel + 6,
-                jointDim_
-            ).cast<float>();
+     
+        Eigen::VectorXf joint_pos_full(actuatorDim_);
+        Eigen::VectorXf joint_vel_full(actuatorDim_);
 
+        for (int i = 0; i < actuatorDim_; ++i) {
+            const int joint_id = mj_model_->actuator_trnid[2 * i];
+            joint_pos_full[i] = mj_data_->qpos[mj_model_->jnt_qposadr[joint_id]];
+            joint_vel_full[i] = mj_data_->qvel[mj_model_->jnt_dofadr[joint_id]];
+        }
+
+        auto [joint_pos, hands_joint_pos] = tools::resolveCompatibilitySplit(joint_pos_full, joint_split_index_);
+        robot_backend_raw_state_.joint_pos = joint_pos;
+        hands_backend_raw_state_.hand_pos  = hands_joint_pos;
+
+        auto [joint_vel, hands_joint_vel] = tools::resolveCompatibilitySplit(joint_vel_full, joint_split_index_);
+        robot_backend_raw_state_.joint_vel = joint_vel;
+        
         static int64_t timestamp = 1;
         robot_backend_raw_state_.tick = timestamp;
 #ifdef USE_SDL_GAMEPAD
@@ -170,19 +208,22 @@ public:
         }
 #endif
         robot_backend_->publishLowstate(robot_backend_raw_state_);
+        hands_backend_->publishHandstate(hands_backend_raw_state_);
         ++timestamp;
     }
 
 private:
-    Eigen::VectorXf jointPos, jointVel;
-    
-    std::mutex state_lock_;
     std::mutex action_lock_;
     std::thread run_thread_;
         
     std::unique_ptr<BaseRobotBackend> robot_backend_;
     CustomTypes::RobotBackendRawState robot_backend_raw_state_;
     CustomTypes::RobotBackendAction   robot_backend_action_;
+
+    std::unique_ptr<BaseHandsBackend> hands_backend_;
+    CustomTypes::RobotBackendRawHandState hands_backend_raw_state_;
+    CustomTypes::RobotBackendHands hands_backend_action_;
+
     std::mutex keypoints_lock_;
     std::array<float, 90> keypoints_{};
     std::chrono::steady_clock::time_point last_keypoints_time_;

@@ -35,7 +35,8 @@ public:
     void getCommonHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void getRealHandsLimits(const float*& min_left, const float*& max_left, const float*& min_right, const float*& max_right) const;
     void processHandsAction(CustomTypes::RobotBackendHands& hands);
-    
+
+    void setHandSelection(const std::string& hand_selection);
     void getMocapOpenHandsAction(CustomTypes::RobotBackendHands& hands);
     void getMocapCloseFingersAction(CustomTypes::RobotBackendHands& hands);
     void getMocapCloseHandsAction(CustomTypes::RobotBackendHands& hands);
@@ -59,6 +60,11 @@ public:
     void initCollectionHandsFramePublisher();
     void publishCollectionHandsFrame(const CustomTypes::RobotBackendHands& hands);
 
+    // for simulate hands
+    virtual void initSimulateChannel() {};
+    virtual bool getRawHandAction(CustomTypes::RobotBackendHands& out);
+    virtual void publishHandstate(const CustomTypes::RobotBackendRawHandState& raw_hand_state) = 0;
+
 protected:
     void parseHandsCMD(const CustomTypes::RobotBackendHands& hands);
     
@@ -71,7 +77,11 @@ protected:
     DataBuffer<CustomTypes::RobotBackendRawHandState> raw_hands_state_buffer_;  // interface with hands related
     CustomTypes::RobotBackendRawHandState raw_hand_state_;
 
+    DataBuffer<CustomTypes::RobotBackendHands> raw_left_hand_action_buffer_;  // interface with simulate hands
+    DataBuffer<CustomTypes::RobotBackendHands> raw_right_hand_action_buffer_;  // interface with simulate hands
+
 private:
+    std::string hand_selection_ = "both";
     MocapUEHandData_Msg hands_state_msg_{0};
     MocapUEHandData_Msg hands_cmd_msg_{0};
     int64_t frame_id = 0;

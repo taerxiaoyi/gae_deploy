@@ -244,8 +244,14 @@ void BaseHandsBackend::applyHandsAction(CustomTypes::RobotBackendHands& hands, c
   auto right = pos.tail(right_hand_num_dof_);
 
   for (int i = 0; i < handsDim_ / 2; ++i) {
-    left[i]  = L[i];
-    right[i] = R[i];
+    if (hand_selection_ == "left") {
+      left[i]  = L[i];
+    } else if (hand_selection_ == "right") {
+      right[i] = R[i];
+    } else {
+      left[i]  = L[i];
+      right[i] = R[i];
+    }
   }
 }
 
@@ -255,6 +261,10 @@ void BaseHandsBackend::setMocapHandsAction(CustomTypes::RobotBackendHands& hands
 
   getHandsActionPrt(type, L, R);
   applyHandsAction(hands, L, R);
+}
+
+void BaseHandsBackend::setHandSelection(const std::string& hand_selection) {
+  hand_selection_ = hand_selection;
 }
 
 void BaseHandsBackend::getMocapOpenHandsAction(CustomTypes::RobotBackendHands& hands){
@@ -330,4 +340,28 @@ bool BaseHandsBackend::getRawHandState(CustomTypes::RobotBackendRawHandState& ou
   out = raw_hands_state_buffer_.GetCopy();
   return true;
 }
+
+bool BaseHandsBackend::getRawHandAction(CustomTypes::RobotBackendHands& out) {
+  auto left  = raw_left_hand_action_buffer_.GetCopy();
+  auto right = raw_right_hand_action_buffer_.GetCopy();
+
+  for (int i = 0; i < left_hand_num_dof_; ++i) {
+    out.joint_pos[i] = left.joint_pos[i];
+    out.joint_vel[i] = left.joint_vel[i];
+    out.kp[i]        = left.kp[i];
+    out.kd[i]        = left.kd[i];
+    out.torque[i]    = left.torque[i];
+  }
+
+  for (int i = 0; i < right_hand_num_dof_; ++i) {
+    out.joint_pos[left_hand_num_dof_ + i] = right.joint_pos[i];
+    out.joint_vel[left_hand_num_dof_ + i] = right.joint_vel[i];
+    out.kp[left_hand_num_dof_ + i]        = right.kp[i];
+    out.kd[left_hand_num_dof_ + i]        = right.kd[i];
+    out.torque[left_hand_num_dof_ + i]    = right.torque[i];
+  }
+
+  return true;
+}
+
 

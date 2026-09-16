@@ -19,22 +19,26 @@ void Sim2MujocoEnv::initWorld() {
   bool dimension_mismatch = false;
   std::ostringstream check_log;
 
-  if (gcDim_ != mj_model_->nq) {
-    dimension_mismatch = true;
-    check_log << "  gcDim_ != nq → " << gcDim_ << " vs " << mj_model_->nq << "\n";
-  }
-  if (gvDim_ != mj_model_->nv) {
-    dimension_mismatch = true;
-    check_log << "  gvDim_ != nv → " << gvDim_ << " vs " << mj_model_->nv << "\n";
-  }
   if (actuatorDim_ != mj_model_->nu) {
     dimension_mismatch = true;
-    check_log << "  actuatorDim_ != nu → " << actuatorDim_ << " vs " << mj_model_->nu << "\n"
-              << "  Expected actuatorDim = jointDim + handsDim = "
-              << jointDim_ << " + " << handsDim_ << " = " << (jointDim_ + handsDim_) << "\n"
-              << "  Please check the <actuator> block in XML.";
+    check_log << "  actuatorDim_ != nu → " << actuatorDim_ << " vs " << mj_model_->nu << "\n";
   }
-  
+
+  if (actuatorDim_ != jointDim_ + handsDim_) {
+    dimension_mismatch = true;
+    check_log << "  actuatorDim_ != jointDim_ + handsDim_ → " << actuatorDim_ << " vs " << (jointDim_ + handsDim_) << "\n";
+  }
+
+  if (gcDim_ != 7 + actuatorDim_) {
+    dimension_mismatch = true;
+    check_log << "  gcDim_ != 7 + actuatorDim_ → " << gcDim_ << " vs " << (7 + actuatorDim_) << "\n";
+  }
+
+  if (gvDim_ != 6 + actuatorDim_) {
+    dimension_mismatch = true;
+    check_log << "  gvDim_ != 6 + actuatorDim_ → " << gvDim_ << " vs " << (6 + actuatorDim_) << "\n";
+  }
+
   if (dimension_mismatch) {
     FRC_ERROR("[Sim2MujocoEnv.initWorld] Model dimension mismatch:\n" << check_log.str());
     throw std::runtime_error("[Sim2MujocoEnv.initWorld] Model dimension mismatch:\n" + check_log.str());
@@ -42,11 +46,23 @@ void Sim2MujocoEnv::initWorld() {
 }
 
 void Sim2MujocoEnv::updateRobotState() {
+  float timestamp;
   {
     std::lock_guard<std::mutex> stateLock(state_lock_);
-    gc_ = Eigen::Map<Eigen::VectorXd>(mj_data_->qpos, gcDim_).cast<float>();
-    gv_ = Eigen::Map<Eigen::VectorXd>(mj_data_->qvel, gvDim_).cast<float>();
-    joint_torques_ = Eigen::Map<Eigen::VectorXd>(mj_data_->ctrl, actuatorDim_).cast<float>();
+
+    // float base pose
+    for (int i = 0; i < 7; ++i) gc_[i] = mj_data_->qpos[i];
+    for (int i = 0; i < 6; ++i) gv_[i] = mj_data_->qvel[i];
+
+    // active actuator
+    for (int i = 0; i < actuatorDim_; ++i) {
+      const int joint_id = mj_model_->actuator_trnid[2 * i];
+      gc_[7 + i] = mj_data_->qpos[mj_model_->jnt_qposadr[joint_id]];
+      gv_[6 + i] = mj_data_->qvel[mj_model_->jnt_dofadr[joint_id]];
+    }
+
+    joint_torques_ = Eigen::Map<Eigen::Matrix<mjtNum, Eigen::Dynamic, 1>>(mj_data_->ctrl, actuatorDim_).cast<float>();
+    timestamp      = static_cast<float>(mj_data_->time);
   }
 
   if (robotStatusBufferPtr_) {
@@ -54,7 +70,7 @@ void Sim2MujocoEnv::updateRobotState() {
     memcpy(status.data.position, gc_.data(), gcDim_ * sizeof(float));
     memcpy(status.data.velocity, gv_.data(), gvDim_ * sizeof(float));
     memcpy(status.data.jointTorques, joint_torques_.data(), actuatorDim_ * sizeof(float));
-    status.data.timestamp = static_cast<float>(mj_data_->time);
+    status.data.timestamp = timestamp;
     robotStatusBufferPtr_->SetData(status);
   }
 }
@@ -82,7 +98,20 @@ void Sim2MujocoEnv::step() {
 
 void Sim2MujocoEnv::sendHandsAction(){
   std::lock_guard<std::mutex> lock(hands_mutex_);
-  for (int i = 0; i < handsDim_; ++i) handsPTarget[i] = robot_backend_hands_.joint_pos[i];
+  if(hands_type_ == "inspire_dfx") {
+    for (int i = 0; i < handsDim_; ++i) handsPTarget[i] = 1 - robot_backend_hands_.joint_pos[i];
+    handsPTarget[0] = 1 - robot_backend_hands_.joint_pos[5];
+    handsPTarget[1] = 1 - robot_backend_hands_.joint_pos[4];
+    handsPTarget[4] = 1 - robot_backend_hands_.joint_pos[1];
+    handsPTarget[5] = 1 - robot_backend_hands_.joint_pos[0];
+    
+    handsPTarget[6]  = 1 - robot_backend_hands_.joint_pos[11];
+    handsPTarget[7]  = 1 - robot_backend_hands_.joint_pos[10];
+    handsPTarget[10] = 1 - robot_backend_hands_.joint_pos[7];
+    handsPTarget[11] = 1 - robot_backend_hands_.joint_pos[6];
+  } else {
+    for (int i = 0; i < handsDim_; ++i) handsPTarget[i] = robot_backend_hands_.joint_pos[i];
+  }
 }
 
 void Sim2MujocoEnv::run() {
@@ -106,8 +135,13 @@ void Sim2MujocoEnv::integrate() {
 
 void Sim2MujocoEnv::computeAndApplyActuation(){
   std::lock_guard<std::mutex> actionLock(action_lock_);
-  Eigen::VectorXf joint_pos = Eigen::Map<Eigen::VectorXd>(mj_data_->qpos + 7, actuatorDim_).cast<float>();
-  Eigen::VectorXf joint_vel = Eigen::Map<Eigen::VectorXd>(mj_data_->qvel + 6, actuatorDim_).cast<float>();
+  Eigen::VectorXf joint_pos(actuatorDim_);
+  Eigen::VectorXf joint_vel(actuatorDim_);
+  for (int i = 0; i < actuatorDim_; ++i) {
+    const int joint_id = mj_model_->actuator_trnid[2 * i];
+    joint_pos[i] = mj_data_->qpos[mj_model_->jnt_qposadr[joint_id]];
+    joint_vel[i] = mj_data_->qvel[mj_model_->jnt_dofadr[joint_id]];
+  }
   tauCmd = tools::pd_control(pTarget, joint_pos, fullPGain, vTarget, joint_vel, fullDGain);
   for (int i = 0; i < actuatorDim_; ++i) mj_data_->ctrl[i] = tauCmd[i];
 }
@@ -125,25 +159,32 @@ bool Sim2MujocoEnv::moveToDefaultPos() {
     target_joint_pos = extended;
   }
 
-  // resolveCompatibilityConcat
   target_joint_pos = tools::resolveCompatibilityConcat(target_joint_pos, joint_concat_index_);
-  
-  {  
-    std::lock_guard<std::mutex> stateLock(state_lock_); 
-    mj_step1(mj_model_, mj_data_); // step1: 更新状态，获得最新 qpos/qvel/contact 等
-  }
-  {
-    // set qpos = [start_root_xyz(3) + start_root_rot(4) + target_joint_pos(n)]
-    for (int i = 0; i < 3; ++i) mj_data_->qpos[i] = double(start_root_xyz[i]);
-    for (int i = 0; i < 4; ++i) mj_data_->qpos[3 + i] = double(start_root_rot[i]);
-    for (int i = 0; i < actuatorDim_; ++i) mj_data_->qpos[7 + i] = double(target_joint_pos[i]);
 
-    std::fill(mj_data_->qvel, mj_data_->qvel + gvDim_, 0.0);
-    std::fill(mj_data_->ctrl, mj_data_->ctrl + actuatorDim_, 0.0);
+  if (target_joint_pos.size() != actuatorDim_) {
+    throw std::runtime_error("[Sim2MujocoEnv.moveToDefaultPos] Invalid target joint dimension");
   }
+
   {
-    std::lock_guard<std::mutex> stateLock(state_lock_);  
-    mj_step2(mj_model_, mj_data_);  // step2: 推进仿真
+    std::lock_guard<std::mutex> stateLock(state_lock_);
+
+    // all joints resume to xml reference pose
+    std::copy(mj_model_->qpos0, mj_model_->qpos0 + mj_model_->nq, mj_data_->qpos);
+
+    for (int i = 0; i < 3; ++i) mj_data_->qpos[i]     = start_root_xyz[i];
+    for (int i = 0; i < 4; ++i) mj_data_->qpos[3 + i] = start_root_rot[i];
+
+    // Set active actuator
+    for (int i = 0; i < actuatorDim_; ++i) {
+      const int joint_id = mj_model_->actuator_trnid[2 * i];
+      mj_data_->qpos[mj_model_->jnt_qposadr[joint_id]] = target_joint_pos[i];
+    }
+
+    std::fill(mj_data_->qvel, mj_data_->qvel + mj_model_->nv, 0.0);
+    std::fill(mj_data_->ctrl, mj_data_->ctrl + mj_model_->nu, 0.0);
+
+    // update kinametics
+    mj_forward(mj_model_, mj_data_);
   }
 
   updateRobotState();
@@ -160,3 +201,4 @@ void Sim2MujocoEnv::stop() {
   BaseEnv::stop();
   if (step_thread_.joinable()) step_thread_.join(); 
 }
+

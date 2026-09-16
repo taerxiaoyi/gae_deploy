@@ -16,6 +16,30 @@ void BaseMujoco::loadXMLFile(std::string xml_path){
   FRC_INFO("[BaseMujoco.loadXMLFile] Load xml file: " << xml_path.c_str());
   mj_data_ = mj_makeData(mj_model_);
 
+  std::vector<bool> actuated_joints(mj_model_->njnt, false);
+  for (int i = 0; i < mj_model_->nu; ++i) {
+    if (mj_model_->actuator_trntype[i] != mjTRN_JOINT) continue;
+
+    const int joint_id = mj_model_->actuator_trnid[2 * i];
+    if (joint_id >= 0 && joint_id < mj_model_->njnt) {
+      actuated_joints[joint_id] = true;
+    }
+  }
+
+  int active_joint_count = 0;
+  int passive_joint_count = 0;
+  int free_joint_count = 0;
+
+  for (int i = 0; i < mj_model_->njnt; ++i) {
+    if (mj_model_->jnt_type[i] == mjJNT_FREE) {
+      ++free_joint_count;
+    } else if (actuated_joints[i]) {
+      ++active_joint_count;
+    } else {
+      ++passive_joint_count;
+    }
+  }
+
   std::ostringstream qpos_oss;
   for (int i = 0; i < mj_model_->nq; ++i) {
     qpos_oss << mj_data_->qpos[i];
@@ -24,12 +48,15 @@ void BaseMujoco::loadXMLFile(std::string xml_path){
 
   std::ostringstream oss;
   oss << "[BaseMujoco.loadXMLFile] "
-    << "XML=" << xml_path
-    << " | nq=" << mj_model_->nq
-    << " nv=" << mj_model_->nv
-    << " njnt=" << mj_model_->njnt
-    << " nu=" << mj_model_->nu
-    << " | qpos=[" << qpos_oss.str() << "]";
+      << "XML=" << xml_path
+      << " | nq=" << mj_model_->nq
+      << " nv=" << mj_model_->nv
+      << " njnt=" << mj_model_->njnt
+      << " nu=" << mj_model_->nu
+      << " | Active joints=" << active_joint_count
+      << " Passive joints=" << passive_joint_count
+      << " Free joints=" << free_joint_count
+      << " | qpos=[" << qpos_oss.str() << "]";
 
   DBG_INFO(oss.str());
 }
@@ -202,3 +229,4 @@ BaseMujoco::~BaseMujoco(){
     glfwTerminate();
   }
 }
+

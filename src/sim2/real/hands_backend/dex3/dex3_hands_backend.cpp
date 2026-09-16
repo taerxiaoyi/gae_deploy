@@ -125,5 +125,81 @@ void Dex3HandsBackend::stopHandsMotors(){
   usleep(1000000); 
 }
 
+// for simulate hands
+void Dex3HandsBackend::initSimulateChannel(){
+  ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communications
+  raw_left_hand_action_buffer_.SetData(CustomTypes::RobotBackendHands(hand_cfg.left_hand_num_dof));
+  raw_right_hand_action_buffer_.SetData(CustomTypes::RobotBackendHands(hand_cfg.right_hand_num_dof));
 
+  leftHandstate_publisher_ = std::make_unique<ChannelPublisher<HandState_>>(hand_cfg.left_state_topic);
+  leftHandstate_publisher_->InitChannel();
 
+  rightHandstate_publisher_ = std::make_unique<ChannelPublisher<HandState_>>(hand_cfg.right_state_topic);
+  rightHandstate_publisher_->InitChannel();
+
+  // create subscriber
+  leftHandcmd_subscriber_ = std::make_unique<ChannelSubscriber<HandCmd_>>(hand_cfg.left_cmd_topic);
+  leftHandcmd_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->leftHandCmdHandler(message);
+    }, 1
+  );
+
+  rightHandcmd_subscriber_ = std::make_unique<ChannelSubscriber<HandCmd_>>(hand_cfg.right_cmd_topic);
+  rightHandcmd_subscriber_->InitChannel(
+    [this](const void *message) {
+      this->rightHandCmdHandler(message);
+    }, 1
+  );
+}
+
+void Dex3HandsBackend::leftHandCmdHandler(const void *message) {
+  const HandCmd_& msg = *(const HandCmd_ *)message;
+
+  CustomTypes::RobotBackendHands raw_action;
+  raw_action = CustomTypes::RobotBackendHands(hand_cfg.left_hand_num_dof);
+  for (int i = 0; i < hand_cfg.left_hand_num_dof; ++i) {
+    raw_action.joint_pos[i] = msg.motor_cmd()[i].q();
+    raw_action.joint_vel[i] = msg.motor_cmd()[i].dq();
+    raw_action.kp[i]        = msg.motor_cmd()[i].kp();
+    raw_action.kd[i]        = msg.motor_cmd()[i].kd();
+    raw_action.torque[i]    = msg.motor_cmd()[i].tau();
+  }
+
+  raw_left_hand_action_buffer_.SetData(raw_action);
+}
+
+void Dex3HandsBackend::rightHandCmdHandler(const void *message) {
+  const HandCmd_& msg = *(const HandCmd_ *)message;
+
+  CustomTypes::RobotBackendHands raw_action;
+  raw_action = CustomTypes::RobotBackendHands(hand_cfg.right_hand_num_dof);
+  for (int i = 0; i < hand_cfg.right_hand_num_dof; ++i) {
+    raw_action.joint_pos[i] = msg.motor_cmd()[i].q();
+    raw_action.joint_vel[i] = msg.motor_cmd()[i].dq();
+    raw_action.kp[i]        = msg.motor_cmd()[i].kp();
+    raw_action.kd[i]        = msg.motor_cmd()[i].kd();
+    raw_action.torque[i]    = msg.motor_cmd()[i].tau();
+  }
+
+  raw_right_hand_action_buffer_.SetData(raw_action);
+}
+
+void Dex3HandsBackend::publishHandstate(const CustomTypes::RobotBackendRawHandState& raw_hand_state) {
+  auto left_hand_pos  = raw_hand_state.hand_pos.segment(0, left_hand_num_dof_);
+  auto right_hand_pos = raw_hand_state.hand_pos.segment(left_hand_num_dof_, right_hand_num_dof_);
+
+  HandState_ left_hand_state {};
+  left_hand_state.motor_state().resize(left_hand_num_dof_);
+  for (int i = 0; i < left_hand_num_dof_; i++) {
+    left_hand_state.motor_state()[i].q() = left_hand_pos[i];
+  }
+  leftHandstate_publisher_->Write(left_hand_state);
+
+  HandState_ right_hand_state {};
+  right_hand_state.motor_state().resize(right_hand_num_dof_);
+  for (int i = 0; i < left_hand_num_dof_; i++) {
+    right_hand_state.motor_state()[i].q() = right_hand_pos[i];
+  }
+  rightHandstate_publisher_->Write(right_hand_state);
+}

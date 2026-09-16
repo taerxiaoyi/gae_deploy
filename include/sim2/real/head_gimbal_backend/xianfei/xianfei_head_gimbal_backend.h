@@ -1,6 +1,7 @@
 #pragma once
 
 #include "utility/real/wlrobot_tools.h"
+#include "utility/real/gimbal/xianfei_tools.h"
 #include "sim2/real/head_gimbal_backend/head_gimbal_backend_registry.h"
 
 class XianfeiHeadGimbalBackend : public BaseHeadGimbalBackend {

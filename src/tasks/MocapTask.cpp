@@ -88,7 +88,6 @@ void MocapTask::initMocapUsedMsgPublisher() {
   collection_body_frame_publisher_->InitChannel();
 }
 
-
 void MocapTask::publishCollectionBodyFrame(const MocapUE_Msg& mocapue_msg, const CustomTypes::RobotData& raw_obs) {
   if(!cfg_->enable_collection_pub) return;
   mocap_used_msg_publisher_->Write(mocapue_msg);

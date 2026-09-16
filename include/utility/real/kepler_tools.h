@@ -13,10 +13,6 @@
 #include <unitree/idl/hg/LowState_.hpp>
 #include <unitree/robot/b2/motion_switcher/motion_switcher_client.hpp>
 
-// hands
-#include <unitree/idl/hg/HandCmd_.hpp>
-#include <unitree/idl/hg/HandState_.hpp>
-
 using namespace unitree::robot;
 using namespace unitree_hg::msg::dds_;
 

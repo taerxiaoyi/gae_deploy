@@ -13,22 +13,8 @@
 #include <unitree/idl/hg/LowState_.hpp>
 #include <unitree/robot/b2/motion_switcher/motion_switcher_client.hpp>
 
-// hands
-#include <unitree/idl/hg/HandCmd_.hpp>
-#include <unitree/idl/hg/HandState_.hpp>
-
-// inspire hands
-#include <unitree/idl/go2/MotorCmds_.hpp>
-#include <unitree/idl/go2/MotorStates_.hpp>
-
-// brainco
-#include <wlrobot/idl/hg/BrainCoHandCmd_.hpp>
-#include <wlrobot/idl/hg/BrainCoHandState_.hpp>
-
 using namespace unitree::robot;
 using namespace unitree_hg::msg::dds_;
-using namespace unitree_go::msg::dds_;
-using namespace agile::msg::dds_;
 
 #define MOTOR_MAX 7
 #define SENSOR_MAX 9

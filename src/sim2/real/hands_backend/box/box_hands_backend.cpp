@@ -23,3 +23,7 @@ void BoxHandsBackend::initHandStateChannel() {
 
 }
 
+void BoxHandsBackend::publishHandstate(const CustomTypes::RobotBackendRawHandState& raw_hand_state)  {
+
+}
+

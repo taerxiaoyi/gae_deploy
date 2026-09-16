@@ -14,16 +14,6 @@
 #include <wlrobot/idl/hg/Robotstate_.hpp>
 #include <wlrobot/idl/hg/RobotstateSwitch_.hpp>
 
-// hands
-#include <wlrobot/idl/hg/HandCmd_.hpp>
-#include <wlrobot/idl/hg/HandState_.hpp>
-
-#include <wlrobot/idl/hg/BrainCoHandCmd_.hpp>
-#include <wlrobot/idl/hg/BrainCoHandState_.hpp>
-
-// head gimbal
-#include <wlrobot/idl/hg/GimbalControl_.hpp>
-
 using namespace wlrobot::robot;
 using namespace agile::msg::dds_;
 

@@ -28,10 +28,11 @@ robot_name: unitree_g1
 log_name: g1_stable_mocap
 enable_mocap_cmd_control: false
 xml_variants:
-    box: resources/robots/g1/scene_29dof.xml
-    dex3: resources/robots/g1/scene_29dof_dex3.xml
-    inspire_dfx: resources/robots/g1_inspire_hand/scene_29dof_inspire_hand.xml
-    brainco_revo2: resources/robots/g1_inspire_hand/scene_29dof_inspire_hand.xml
+    box: resources/robots/o1/scene_29dof.xml
+    dex3: resources/robots/o1/o1_29dof_with_unitree_dex3_hand/scene_o1_29dof_with_unitree_dex3_hand.xml
+    wuji: resources/robots/o1/o1_29dof_with_wuji_hand/scene_o1_29dof_with_wuji_hand.xml
+    inspire_dfx: resources/robots/o1/o1_29dof_with_inspire_dfx_hand/scene_o1_29dof_with_inspire_dfx_hand.xml
+    brainco_revo2: resources/robots/o1/o1_29dof_with_brainco_revo2_hand/scene_o1_29dof_with_brainco_revo2_hand.xml
 gamepad_type: unitree
 task_registers:
     - task: StableMocapTask

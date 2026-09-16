@@ -63,8 +63,6 @@ protected:
   mujoco_visualization_KeypointsMsg keypoints_msg_;
   std::unique_ptr<custom::ChannelPublisher<mujoco_visualization_KeypointsMsg>> keypoints_publisher_; 
 
-  CustomTypes::RobotBackendRawHandState raw_hand_state_;
-
   RobotConfig robot_cfg_;
 
   std::atomic <uint8_t> current_robot_state_{0};

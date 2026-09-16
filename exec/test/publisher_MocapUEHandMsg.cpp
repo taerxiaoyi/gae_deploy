@@ -19,9 +19,14 @@ int main(int argc, char** argv)
 
     cxxopts::Options options(exec_name, "publish simulated UE hand pose");
     tools::addCommonRobotOptions(options);
+    options.add_options("program")
+        ("hand_selection", "Select which hands to control", cxxopts::value<std::string>()->default_value("both"));
+
     auto result = options.parse(argc, argv);
     if(tools::handleCommonCliFlow(result, options)) return 0;
     if(!tools::getCommonOpts(opts, result)) return -1;
+    auto hand_selection = result["hand_selection"].as<std::string>();
+    if(!cli::validate_option("hand_selection",hand_selection, {"both", "left", "right"})) return -1;
 
     config = tools::loadConfig(opts.config_name);
     tools::adjustConfigByOpts(config, opts);
@@ -40,6 +45,7 @@ int main(int argc, char** argv)
 
     std::unique_ptr<BaseHandsBackend> hands_backend = HandsBackendRegistry::instance().create(config);
     CustomTypes::RobotBackendHands robot_backend_hands {hand_cfg.hands_num};
+    hands_backend->setHandSelection(hand_selection);
     
     MocapUEHandData_Msg msg = {0};
     msg.handid = hand_cfg.hand_id;
