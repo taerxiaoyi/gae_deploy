@@ -193,7 +193,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     // topic related
     personal_topic_suffix           = root_["personal_topic_suffix"].as<std::string>();
     auto withSuffix = [&](const std::string& key) -> std::string {
-        return personal_topic_suffix + root_[key].as<std::string>();
+        return add_topic_suffix(root_[key].as<std::string>(), personal_topic_suffix);
     };
     lowcmd_topic                    = withSuffix("lowcmd_topic");
     lowstate_topic                  = withSuffix("lowstate_topic");
