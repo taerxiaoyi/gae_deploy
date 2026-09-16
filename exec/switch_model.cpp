@@ -1,19 +1,5 @@
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <filesystem>
-#include <regex>
-#include <cstdio>
-#include <cstdlib>
-#include <unistd.h>
-#include <sys/types.h>
 #include <sys/wait.h>
-#include <thread>
-#include <chrono>
-#include <yaml-cpp/yaml.h>
 #include <pty.h>
-#include <termios.h>
-#include <sys/ioctl.h>
 
 #if USE_ORINDEC
 #include <orin_libdec.h>
@@ -22,7 +8,6 @@
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
 #include "client/body_pose.h"
-
 #include "client/log_GAE.h"
 #include "client/msg/FaultCodeMsg.h"
 #include "client/msg/InferenceMsg.h"
@@ -60,10 +45,42 @@ std::unique_ptr<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>> fault_code_pub;
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_WebCmds_Msg>> web_cmds_response_pub; 
 std::unique_ptr<custom::ChannelPublisher<WR_GAE_Inference_Msg>> inference_pub; 
 
-bool is_running = false;
+std::atomic<bool> is_running{false};
 pid_t model_pid = -1;
 int pty_master_fd = -1;
 int pty_slave_fd  = -1;
+
+// PTY 读取线程只负责读取和拆行；日志处理放到独立 worker 中。
+// 队列达到上限时删除最旧日志，避免日志处理速度跟不上时无限占用内存。
+constexpr std::size_t MAX_LOG_QUEUE_SIZE = 4096;
+
+struct LogQueueItem {
+    uint64_t generation;
+    std::string line;
+};
+
+std::mutex log_queue_mutex;
+std::condition_variable log_queue_cv;
+std::deque<LogQueueItem> log_queue;
+std::atomic<uint64_t> process_generation{0};
+std::atomic<uint64_t> dropped_log_count{0};
+
+void EnqueueLogLine(uint64_t generation, std::string&& line) {
+    {
+        std::lock_guard<std::mutex> lock(log_queue_mutex);
+        if (log_queue.size() >= MAX_LOG_QUEUE_SIZE) {
+            log_queue.pop_front();  // 队列满：删除最旧日志
+            dropped_log_count.fetch_add(1, std::memory_order_relaxed);
+        }
+        log_queue.push_back(LogQueueItem{generation, std::move(line)});
+    }
+    log_queue_cv.notify_one();
+}
+
+void ClearPendingLogLines() {
+    std::lock_guard<std::mutex> lock(log_queue_mutex);
+    log_queue.clear();
+}
 
 // Execute command and return output
 std::string exec_cmd(const std::string &cmd) {
@@ -172,7 +189,7 @@ bool update_cyclone_interface() {
         return false;
     }
     std::string cyclone_file = cyclone_path.string();
-
+      
     // ---------- 3. Open CycloneDDS XML ----------
     std::ifstream in(cyclone_file);
 
@@ -248,19 +265,38 @@ bool update_cyclone_interface() {
     return true;
 }
 
-void ProcessLogLine(std::string& line) {
+void ProcessLogLine(std::string& line, uint64_t generation) {
     bool is_pub_log = true;
     // ========== 1. 杀死程序指令解析 ==========
     if (line.find("[60100032]") != std::string::npos || line.find("[60100033]") != std::string::npos || line.find("[60100035]") != std::string::npos) {
-        kill(-model_pid, SIGKILL);
-        int status;
-        waitpid(model_pid, &status, 0);
+        // 异步处理后必须再次确认这条控制日志仍属于当前子进程，
+        // 否则旧日志可能误杀刚刚启动的新进程。
+        if (generation != process_generation.load(std::memory_order_relaxed)) {
+            return;
+        }
+
+        const pid_t pid_to_kill = model_pid;
+        if (pid_to_kill > 0) {
+            kill(-pid_to_kill, SIGKILL);
+            int status;
+            waitpid(pid_to_kill, &status, 0);
+        }
+
+        // waitpid 期间如果已经切换了进程，就不要再碰新的 PTY / 状态。
+        if (generation != process_generation.load(std::memory_order_relaxed)) {
+            return;
+        }
+
         if (pty_master_fd >= 0) {
             close(pty_master_fd);
             pty_master_fd = -1;
         }
-        is_running = false;
+        is_running.store(false);
         model_pid = -1;
+
+        // 当前进程已经结束，丢弃队列里属于该进程的剩余旧日志。
+        process_generation.fetch_add(1, std::memory_order_relaxed);
+        ClearPendingLogLines();
     }
 
     // ========== 2. 计算日志级别 ==========
@@ -372,13 +408,39 @@ void ProcessLogLine(std::string& line) {
     line.clear();
 }
 
+void LogProcessWorker() {
+    while (true) {
+        LogQueueItem item;
+        {
+            std::unique_lock<std::mutex> lock(log_queue_mutex);
+            log_queue_cv.wait(lock, [] { return !log_queue.empty(); });
+
+            item = std::move(log_queue.front());
+            log_queue.pop_front();
+        }
+
+        // 如果已经切换到新的子进程，旧进程残留日志直接丢弃，
+        // 防止旧日志中的控制码误操作新进程。
+        if (item.generation != process_generation.load(std::memory_order_relaxed)) {
+            continue;
+        }
+
+        ProcessLogLine(item.line, item.generation);
+    }
+}
+
 void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
-    if (is_running) {
-        DBG_INFO("[switch_model.StartProcess] is_running: " << is_running << ", model_pid: " << model_pid);
+    if (is_running.load()) {
+        DBG_INFO("[switch_model.StartProcess] is_running: " << is_running.load() << ", model_pid: " << model_pid);
         FRC_WARN("[switch_model.StartProcess] model is already running");
         log_GAE->publisher("model is already running", 2);
         return;
     }
+
+    // 先切换 generation，再创建新进程。这样正在处理的旧日志也不会误操作新进程。
+    const uint64_t generation = process_generation.fetch_add(1, std::memory_order_relaxed) + 1;
+    dropped_log_count.store(0, std::memory_order_relaxed);
+    ClearPendingLogLines();
 
     // ======== 从命令行参数读取 ========
     std::string mode        = g_result["mode"].as<std::string>();
@@ -550,34 +612,58 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     close(pty_slave_fd);
     pty_slave_fd = -1;
 
-    is_running = true;
+    is_running.store(true);
     FRC_INFO("[switch_model.StartProcess] model started as background daemon (PID = " << model_pid << ")");
     log_GAE->publisher("model started as background daemon (PID = " + std::to_string(model_pid) + ")", 1);
 
-    std::thread log_thread([]() {
+    // Reader thread：只做 read + 拆行 + 入有界队列，不执行 ProcessLogLine。
+    const int reader_fd = pty_master_fd;
+    std::thread log_reader_thread([reader_fd, generation]() {
         char buffer[512];
         std::string line;
-        while (is_running) {
-            ssize_t n = read(pty_master_fd, buffer, sizeof(buffer));
+
+        while (is_running.load() &&
+               generation == process_generation.load(std::memory_order_relaxed)) {
+            ssize_t n = read(reader_fd, buffer, sizeof(buffer));
             if (n <= 0) break;
-            for (ssize_t i = 0; i < n; i++) {
+
+            for (ssize_t i = 0; i < n; ++i) {
                 if (buffer[i] == '\n') {
-                    ProcessLogLine(line);
+                    EnqueueLogLine(generation, std::move(line));
+                    line.clear();
                 } else {
                     line.push_back(buffer[i]);
                 }
             }
         }
-        is_running = false;
-        FRC_INFO("[switch_model.StartProcess] Log thread exited, is_running reset to false");
+
+        // 子进程最后一行没有换行符时，也送去处理。
+        if (!line.empty() &&
+            generation == process_generation.load(std::memory_order_relaxed)) {
+            EnqueueLogLine(generation, std::move(line));
+        }
+
+        // 只有当前 reader 仍属于当前进程时才修改运行状态，
+        // 避免旧 reader 退出时把新启动的进程误标记为 stopped。
+        if (generation == process_generation.load(std::memory_order_relaxed)) {
+            is_running.store(false);
+        }
+
+        if (generation == process_generation.load(std::memory_order_relaxed)) {
+            const uint64_t dropped = dropped_log_count.load(std::memory_order_relaxed);
+            if (dropped > 0) {
+                FRC_WARN("[switch_model.StartProcess] log queue overflow, dropped oldest log lines: " << dropped);
+            }
+        }
+        FRC_INFO("[switch_model.StartProcess] Log reader thread exited");
     });
-    log_thread.detach();
+    log_reader_thread.detach();
 }
 
 void StopProcess() {
     FRC_INFO("[switch_model.StopProcess] Stopping model process");
-    if (!is_running || model_pid < 0) {
-        if (!is_running) FRC_WARN("[switch_model.StopProcess] predefine:model_not_running");
+    if (!is_running.load() || model_pid < 0) {
+        if (!is_running.load()) FRC_WARN("[switch_model.StopProcess] predefine:model_not_running");
         if (model_pid < 0) FRC_WARN("[switch_model.StopProcess] predefine:model_pid_invalid");
         return;
     }
@@ -592,8 +678,12 @@ void StopProcess() {
     FRC_INFO("[switch_model.StopProcess] model process stopped");
     log_GAE->publisher("model process stopped", 1);
 
-    is_running = false;
+    is_running.store(false);
     model_pid = -1;
+
+    // 使已经入队但尚未处理的旧日志失效，并立即释放队列空间。
+    process_generation.fetch_add(1, std::memory_order_relaxed);
+    ClearPendingLogLines();
 }
 
 void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
@@ -742,6 +832,8 @@ int main(int argc, char** argv) {
     body_pose->startPubBodyPose();
 
     ModelListUpdate();
+
+    std::thread(LogProcessWorker).detach(); // 独立日志处理线程：ProcessLogLine 再慢也不会阻塞 PTY read。
 
     custom::ChannelFactory::Instance()->Init(cfg->mocap_domain_id); 
     fault_code_pub = std::make_unique<custom::ChannelPublisher<WR_GAE_FaultCode_Msg>>(cfg->fault_code_topic, &WR_GAE_FaultCode_Msg_desc);
