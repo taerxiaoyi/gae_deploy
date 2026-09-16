@@ -57,6 +57,7 @@ tasks:
     DanceTaskCfg:
         base_dir_path: "resources/policies/o1/dance_01/exported"
         override_yaml_path: "policy.yaml"
+        openvino_path: "policy.xml"
         policy_path: "policy.pt"
         engine_path: "policy.engine"
         num_obs: 154

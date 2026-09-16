@@ -79,6 +79,7 @@ tasks:
     CmdTaskCfg:
         base_dir_path: "resources/policies/pm01/cmd/0414_pm01_cmd"
         override_yaml_path: "cmdTask.yaml"
+        openvino_path: "cmdTask.xml"
         policy_path: "cmdTask.pt"
         engine_path: "cmdTask.engine"
         num_obs: 78
@@ -95,6 +96,7 @@ tasks:
     MocapTaskCfg:
         base_dir_path: "resources/policies/pm01/teleop/0514_pm01_gae_zhc"
         override_yaml_path: "teleopTask.yaml"
+        openvino_path: "teleopTask.xml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file

@@ -59,6 +59,7 @@ tasks:
 
     CmdTaskCfg:
         base_dir_path: "resources/policies/g1/inital_cmd"
+        openvino_path: "cmdTask.xml"
         policy_path: "cmdTask.pt"
         engine_path: "cmdTask.engine"
         num_obs: 96

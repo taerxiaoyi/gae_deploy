@@ -56,6 +56,7 @@ tasks:
     MocapTaskCfg:
         base_dir_path: "resources/policies/o1/0902-o1-v3-5"
         override_yaml_path: "teleopTask.yaml"
+        openvino_path: "teleopTask.xml"
         policy_path: "teleopTask.pt"
         engine_path: "teleopTask.engine"
         num_obs: 0 # num_obs define by json file
