@@ -2,7 +2,7 @@ msg_type: "hg"
 imu_type: "pelvis"  
 target_robot_state: debug_mode
 
-personal_topic_prefix: ""
+personal_topic_suffix: "" # e.g _name
 # robot low state and cmd topic
 robot_lowcmd_topic: "rt/lowcmd"
 robot_lowstate_topic: "rt/lowstate"

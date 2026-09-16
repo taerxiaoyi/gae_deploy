@@ -10,6 +10,10 @@
 - Add simulation robot mujoco hands pipeline (inclue passive hand joints)
 - Add warmup and publish keypoints when hands init to safe pose
 
+### Changed
+- Change prefix to suffix in order to fit ros2 rules
+- For rt topics also add suffix
+
 ## [1.2.0.8] - 2026-09-07
 
 ### Added

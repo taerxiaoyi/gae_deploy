@@ -1,8 +1,13 @@
 // ========== src/config/EmanRobotConfig.cpp ==========
 #include "config/EmanRobotConfig.h"
 
-inline std::string get_optional_string(const YAML::Node& node, const std::string& key, const std::string& default_val = "") {
+static std::string get_optional_string(const YAML::Node& node, const std::string& key, const std::string& default_val = "") {
     return (node[key] && node[key].IsScalar()) ? node[key].as<std::string>() : default_val;
+}
+
+static std::string add_topic_suffix(std::string topic, const std::string& suffix) {
+    if (!topic.empty()) topic += suffix;
+    return topic;
 }
 
 HandConfig EmanRobotConfig::loadHandConfigFromNode(const YAML::Node& node, const std::string& name) {
@@ -20,10 +25,10 @@ HandConfig EmanRobotConfig::loadHandConfigFromNode(const YAML::Node& node, const
     config.kd_left    = Eigen::Map<const Eigen::VectorXf>(kdl.data(), kdl.size());
     config.kd_right   = Eigen::Map<const Eigen::VectorXf>(kdr.data(), kdr.size());
 
-    config.left_cmd_topic    = get_optional_string(node, "left_lowcmd_topic");
-    config.right_cmd_topic   = get_optional_string(node, "right_lowcmd_topic");
-    config.left_state_topic  = get_optional_string(node, "left_lowstate_topic");
-    config.right_state_topic = get_optional_string(node, "right_lowstate_topic");
+    config.left_cmd_topic    = add_topic_suffix(get_optional_string(node, "left_lowcmd_topic"), personal_topic_suffix);
+    config.right_cmd_topic   = add_topic_suffix(get_optional_string(node, "right_lowcmd_topic"), personal_topic_suffix);
+    config.left_state_topic  = add_topic_suffix(get_optional_string(node, "left_lowstate_topic"), personal_topic_suffix);
+    config.right_state_topic = add_topic_suffix(get_optional_string(node, "right_lowstate_topic"), personal_topic_suffix);
 
     // add hands logical
     config.hands_num          = config.kp_left.size() + config.kp_right.size();
@@ -89,8 +94,8 @@ RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node, con
     config.left_wrist_names         = node["left_wrist_names"].as<std::vector<std::string>>();
     config.right_wrist_names        = node["right_wrist_names"].as<std::vector<std::string>>();
     config.id                       = node["id"].as<int>();
-    config.robot_state_topic        = get_optional_string(node, "robot_state_topic");
-    config.robot_state_switch_topic = get_optional_string(node, "robot_state_switch_topic");
+    config.robot_state_topic        = add_topic_suffix(get_optional_string(node, "robot_state_topic"), personal_topic_suffix);
+    config.robot_state_switch_topic = add_topic_suffix(get_optional_string(node, "robot_state_switch_topic"), personal_topic_suffix);
 
     // ---------- int list -> Eigen ----------
     auto dst_vec     = node["dst_idx"].as<std::vector<int>>();
@@ -114,7 +119,7 @@ GimbalConfig EmanRobotConfig::loadGimbalConfigFromNode(const YAML::Node& node, c
 
     // ---------- string list ----------
     config.id                    = node["id"].as<int>();
-    config.head_gimbal_cmd_topic = get_optional_string(node, "head_gimbal_cmd_topic");
+    config.head_gimbal_cmd_topic = add_topic_suffix(get_optional_string(node, "head_gimbal_cmd_topic"), personal_topic_suffix);
 
     return config;  
 }
@@ -186,55 +191,55 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     mocap_ue5_msg_version           = root_["mocap_ue5_msg_version"].as<std::string>();
 
     // topic related
-    personal_topic_prefix           = root_["personal_topic_prefix"].as<std::string>();
-    auto withPrefix = [&](const std::string& key) -> std::string {
-        return personal_topic_prefix + root_[key].as<std::string>();
+    personal_topic_suffix           = root_["personal_topic_suffix"].as<std::string>();
+    auto withSuffix = [&](const std::string& key) -> std::string {
+        return personal_topic_suffix + root_[key].as<std::string>();
     };
-    lowcmd_topic                    = withPrefix("lowcmd_topic");
-    lowstate_topic                  = withPrefix("lowstate_topic");
-    robot_lowcmd_topic              = root_["robot_lowcmd_topic"].as<std::string>();
-    robot_lowstate_topic            = root_["robot_lowstate_topic"].as<std::string>();
-    mujoco_lowcmd_topic             = withPrefix("mujoco_lowcmd_topic");
-    mujoco_lowstate_topic           = withPrefix("mujoco_lowstate_topic");
-    bridge_lowcmd_topic             = withPrefix("bridge_lowcmd_topic");
-    bridge_lowstate_topic           = withPrefix("bridge_lowstate_topic");
-    mocap_ue5_topic                 = withPrefix("mocap_ue5_topic");
-    mocap_local_topic               = withPrefix("mocap_local_topic");
-    mocap_ue5_response_topic        = withPrefix("mocap_ue5_response_topic");
-    mocap_ue5_cmd_topic             = withPrefix("mocap_ue5_cmd_topic");
-    robot_ue5_topic                 = withPrefix("robot_ue5_topic");
-    mujoco_keypoints_topic          = withPrefix("mujoco_keypoints_topic");
-    mocap_ue5_hands_topic           = withPrefix("mocap_ue5_hands_topic");
-    hands_state_topic               = withPrefix("hands_state_topic");
-    hands_cmd_topic                 = withPrefix("hands_cmd_topic");
-    mocap_ue5_head_gimbal_topic     = withPrefix("mocap_ue5_head_gimbal_topic");
+    lowcmd_topic                    = withSuffix("lowcmd_topic");
+    lowstate_topic                  = withSuffix("lowstate_topic");
+    robot_lowcmd_topic              = withSuffix("robot_lowcmd_topic");
+    robot_lowstate_topic            = withSuffix("robot_lowstate_topic");
+    mujoco_lowcmd_topic             = withSuffix("mujoco_lowcmd_topic");
+    mujoco_lowstate_topic           = withSuffix("mujoco_lowstate_topic");
+    bridge_lowcmd_topic             = withSuffix("bridge_lowcmd_topic");
+    bridge_lowstate_topic           = withSuffix("bridge_lowstate_topic");
+    mocap_ue5_topic                 = withSuffix("mocap_ue5_topic");
+    mocap_local_topic               = withSuffix("mocap_local_topic");
+    mocap_ue5_response_topic        = withSuffix("mocap_ue5_response_topic");
+    mocap_ue5_cmd_topic             = withSuffix("mocap_ue5_cmd_topic");
+    robot_ue5_topic                 = withSuffix("robot_ue5_topic");
+    mujoco_keypoints_topic          = withSuffix("mujoco_keypoints_topic");
+    mocap_ue5_hands_topic           = withSuffix("mocap_ue5_hands_topic");
+    hands_state_topic               = withSuffix("hands_state_topic");
+    hands_cmd_topic                 = withSuffix("hands_cmd_topic");
+    mocap_ue5_head_gimbal_topic     = withSuffix("mocap_ue5_head_gimbal_topic");
 
     // collection related
     enable_collection_pub           = root_["enable_collection_pub"].as<bool>();
-    collection_body_frame_topic     = withPrefix("collection_body_frame_topic");
-    collection_hands_frame_topic    = withPrefix("collection_hands_frame_topic");
+    collection_body_frame_topic     = withSuffix("collection_body_frame_topic");
+    collection_hands_frame_topic    = withSuffix("collection_hands_frame_topic");
 
     // webctrl related
-    mocap_ue5_web_topic             = withPrefix("mocap_ue5_web_topic");
-    mocap_ue5_web_response_topic    = withPrefix("mocap_ue5_web_response_topic");
-    mocap_ue5_hands_web_topic       = withPrefix("mocap_ue5_hands_web_topic");
-    mocap_ue5_head_gimbal_web_topic = withPrefix("mocap_ue5_head_gimbal_web_topic");
-    hands_state_web_topic           = withPrefix("hands_state_web_topic");
-    hands_cmd_web_topic             = withPrefix("hands_cmd_web_topic");
-    web_cmds_topic                  = withPrefix("web_cmds_topic");
-    web_cmds_response_topic         = withPrefix("web_cmds_response_topic");
-    spec_cmds_topic                 = withPrefix("spec_cmds_topic");
-    spec_cmds_response_topic        = withPrefix("spec_cmds_response_topic");
-    model_switch_topic              = withPrefix("model_switch_topic");
-    model_switch_response_topic     = withPrefix("model_switch_response_topic");
-    model_list_topic                = withPrefix("model_list_topic");
-    model_list_response_topic       = withPrefix("model_list_response_topic");
-    fault_code_topic                = withPrefix("fault_code_topic");
-    inference_topic                 = withPrefix("inference_topic");
-    log_gae_topic                   = withPrefix("log_gae_topic");
-    model_heart_topic               = withPrefix("model_heart_topic");
-    robot_ue5_web_topic             = withPrefix("robot_ue5_web_topic");
-    body_pose_topic                 = withPrefix("body_pose_topic");
+    mocap_ue5_web_topic             = withSuffix("mocap_ue5_web_topic");
+    mocap_ue5_web_response_topic    = withSuffix("mocap_ue5_web_response_topic");
+    mocap_ue5_hands_web_topic       = withSuffix("mocap_ue5_hands_web_topic");
+    mocap_ue5_head_gimbal_web_topic = withSuffix("mocap_ue5_head_gimbal_web_topic");
+    hands_state_web_topic           = withSuffix("hands_state_web_topic");
+    hands_cmd_web_topic             = withSuffix("hands_cmd_web_topic");
+    web_cmds_topic                  = withSuffix("web_cmds_topic");
+    web_cmds_response_topic         = withSuffix("web_cmds_response_topic");
+    spec_cmds_topic                 = withSuffix("spec_cmds_topic");
+    spec_cmds_response_topic        = withSuffix("spec_cmds_response_topic");
+    model_switch_topic              = withSuffix("model_switch_topic");
+    model_switch_response_topic     = withSuffix("model_switch_response_topic");
+    model_list_topic                = withSuffix("model_list_topic");
+    model_list_response_topic       = withSuffix("model_list_response_topic");
+    fault_code_topic                = withSuffix("fault_code_topic");
+    inference_topic                 = withSuffix("inference_topic");
+    log_gae_topic                   = withSuffix("log_gae_topic");
+    model_heart_topic               = withSuffix("model_heart_topic");
+    robot_ue5_web_topic             = withSuffix("robot_ue5_web_topic");
+    body_pose_topic                 = withSuffix("body_pose_topic");
 
     actor_joint_names               = root_["actor_joint_names"].as<std::vector<std::string>>();
     env_joint_names                 = root_["env_joint_names"].as<std::vector<std::string>>();
@@ -315,5 +320,4 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     enable_shutdown_motion_service   = root_["enable_shutdown_motion_service"].as<bool>();
     enable_warmup_imitate_self_mocap = root_["enable_warmup_imitate_self_mocap"].as<bool>();
 }
-
 
