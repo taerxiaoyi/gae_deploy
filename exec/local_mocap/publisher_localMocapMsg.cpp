@@ -46,7 +46,6 @@ constexpr std::size_t kPoseValuesPerJoint = 7;
 constexpr std::size_t kRootJointIndex = 0;
 constexpr std::size_t kRootXyzIndex = kRootJointIndex * 3;
 constexpr std::size_t kRootWxyzIndex = kRootJointIndex * 4;
-constexpr std::size_t kMaxMotionKeys = 9;
 constexpr std::size_t kLeftToeJointIndex = 4;  // 第5个点
 constexpr std::size_t kRightToeJointIndex = 8; // 第9个点
 
@@ -760,14 +759,9 @@ std::vector<MotionClip> LoadMotionClips(const std::string& relative_directory, c
     const std::size_t discovered_count = candidates.size();
 
     std::vector<MotionClip> motions;
-    motions.reserve(std::min(discovered_count, kMaxMotionKeys));
+    motions.reserve(discovered_count);
 
-    std::size_t ignored_candidate_count = 0;
     for (MotionClip& candidate : candidates) {
-        if (motions.size() >= kMaxMotionKeys) {
-            ++ignored_candidate_count;
-            continue;
-        }
         if (!LoadOptionalMotionClip(candidate, pose_key, joint_count)) continue;
         motions.emplace_back(std::move(candidate));
     }
@@ -775,11 +769,7 @@ std::vector<MotionClip> LoadMotionClips(const std::string& relative_directory, c
     if (motions.empty()) {
         FRC_WARN("[Motion] Discovered " << discovered_count << " motion*.json file(s); no valid motion clip was loaded");
     } else {
-        FRC_SUCCESS("[Motion] Discovered " << discovered_count << " motion*.json file(s); mapped " << motions.size() << " valid clip(s) to number keys 1-" << motions.size());
-    }
-
-    if (ignored_candidate_count > 0) {
-        FRC_WARN("[Motion] " << ignored_candidate_count << " additional motion file(s) were not loaded because only keys 1-9 are available.");
+        FRC_SUCCESS("[Motion] Discovered " << discovered_count << " motion*.json file(s); loaded all " << motions.size() << " valid clip(s). Keyboard shortcuts remain limited to the first 9; Web can play every loaded motion.");
     }
     return motions;
 }
@@ -1244,14 +1234,17 @@ public:
     using StatusCallback = std::function<void()>;
     using MotionsChangedCallback = std::function<void()>;
 
-    MotionPublisherController(const std::shared_ptr<BaseRobotConfig>& config, std::string pose_key, std::string topic_name, PublishMode publish_mode, bool use_23_for_15)
+    MotionPublisherController(const std::shared_ptr<BaseRobotConfig>& config, std::string pose_key, std::string topic_name, PublishMode publish_mode, bool use_23_for_15, bool motion_only)
         : config_(config),
           pose_key_(std::move(pose_key)),
           topic_name_(std::move(topic_name)),
           publish_mode_(publish_mode),
           use_23_for_15_(use_23_for_15 && publish_mode != PublishMode::V2_23),
+          motion_only_(motion_only),
           output_joint_count_(PublishModePointCount(publish_mode)),
-          source_joint_count_(use_23_for_15_ ? kPoseJointCount23 : output_joint_count_) {}
+          source_joint_count_(use_23_for_15_ ? kPoseJointCount23 : output_joint_count_) {
+        if (motion_only_) motion_switch_logic_enabled_ = false;
+    }
 
     bool Initialize() {
         if (!config_) {
@@ -1270,34 +1263,46 @@ public:
             publisher_v2_->InitChannel();
         }
 
-        bool load_ok = true;
-        load_ok &= LoadMotionClip(idle_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(forward_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(backward_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(left_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(right_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(left_rotate_, pose_key_, source_joint_count_);
-        load_ok &= LoadMotionClip(right_rotate_, pose_key_, source_joint_count_);
-        if (!load_ok) {
-            const std::string message = "[Controller] Initialization failed: one or more required motion files failed to load.";
-            FRC_CRITICAL(message);
-            return false;
+        if (!motion_only_) {
+            bool load_ok = true;
+            load_ok &= LoadMotionClip(idle_, pose_key_, source_joint_count_);
+            load_ok &= LoadMotionClip(forward_, pose_key_, source_joint_count_);
+            load_ok &= LoadMotionClip(backward_, pose_key_, source_joint_count_);
+            load_ok &= LoadMotionClip(left_, pose_key_, source_joint_count_);
+            load_ok &= LoadMotionClip(right_, pose_key_, source_joint_count_);
+            load_ok &= LoadMotionClip(left_rotate_, pose_key_, source_joint_count_);
+            load_ok &= LoadMotionClip(right_rotate_, pose_key_, source_joint_count_);
+            if (!load_ok) {
+                const std::string message = "[Controller] Initialization failed: one or more required base/idle motion files failed to load.";
+                FRC_CRITICAL(message);
+                return false;
+            }
         }
 
         motions_ = LoadMotionClips(MotionDirectory(), pose_key_, source_joint_count_, Use23PointSourceFiles());
-        saved_root_xyz_ = RootXyz(idle_.frames.front());
+        if (motion_only_ && motions_.empty()) {
+            FRC_CRITICAL("[Controller] --motion-only is enabled, but no valid motion clip was loaded.");
+            return false;
+        }
+
+        const PoseFrame& initial_frame = motion_only_ ? motions_.front().frames.front() : idle_.frames.front();
+        const float initial_fps = motion_only_ ? motions_.front().fps : idle_.fps;
+        saved_root_xyz_ = RootXyz(initial_frame);
         maintained_root_z_ = saved_root_xyz_[2];
-        maintained_root_robot_yaw_ = RobotYawFromMocapQuaternion(RootWxyz(idle_.frames.front()), config_->robot_name);
-        const float idle_first_robot_yaw = RobotYawFromMocapQuaternion(RootWxyz(idle_.frames.front()), config_->robot_name);
-        left_idle_first_yaw_delta_ = NormalizeAngle(RobotYawFromMocapQuaternion(RootWxyz(left_.frames.front()), config_->robot_name) - idle_first_robot_yaw);
-        right_idle_first_yaw_delta_ = NormalizeAngle(RobotYawFromMocapQuaternion(RootWxyz(right_.frames.front()), config_->robot_name) - idle_first_robot_yaw);
+        maintained_root_robot_yaw_ = RobotYawFromMocapQuaternion(RootWxyz(initial_frame), config_->robot_name);
         last_published_root_xyz_ = saved_root_xyz_;
         last_published_root_robot_yaw_ = maintained_root_robot_yaw_;
-        active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
-        last_published_frame_ = idle_.frames.front();
-        ApplyRootPlacementToAllJoints(last_published_frame_, active_placement_, config_->robot_name);
+        last_published_frame_ = initial_frame;
         last_published_frame_.timestamp = timestamp_;
-        last_published_frame_.fps = idle_.fps;
+        last_published_frame_.fps = initial_fps;
+
+        if (!motion_only_) {
+            const float idle_first_robot_yaw = RobotYawFromMocapQuaternion(RootWxyz(idle_.frames.front()), config_->robot_name);
+            left_idle_first_yaw_delta_ = NormalizeAngle(RobotYawFromMocapQuaternion(RootWxyz(left_.frames.front()), config_->robot_name) - idle_first_robot_yaw);
+            right_idle_first_yaw_delta_ = NormalizeAngle(RobotYawFromMocapQuaternion(RootWxyz(right_.frames.front()), config_->robot_name) - idle_first_robot_yaw);
+            active_placement_ = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
+            ApplyRootPlacementToAllJoints(last_published_frame_, active_placement_, config_->robot_name);
+        }
 
         initialized_ = true;
         {
@@ -1310,18 +1315,18 @@ public:
         }
         {
             std::ostringstream stream;
-            stream << "[Controller] Loaded " << motions_.size() << " valid motion*.json file(s), mapped to number keys 1-" << motions_.size() << ".";
+            stream << "[Controller] Loaded " << motions_.size() << " valid motion*.json file(s); Web exposes all motions and terminal number keys address the first " << std::min<std::size_t>(motions_.size(), 9) << ".";
             const std::string message = stream.str();
             if (motions_.empty()) FRC_WARN(message); else FRC_SUCCESS(message);
         }
         {
-            const std::string message = "[Controller] Controller started; ready clips are disabled; idle/action switching uses per-action toe-locked interpolation settings; motion switch logic=" + std::string(motion_switch_logic_enabled_ ? "on" : "off") + ".";
+            const std::string message = std::string("[Controller] Controller started; mode=") + (motion_only_ ? "motion-only" : "full") + "; motion switch logic=" + (motion_switch_logic_enabled_ ? "on" : "off") + (motion_only_ ? "; base actions and idle are not loaded/published." : "; idle/action switching uses per-action toe-locked interpolation settings.");
             FRC_SUCCESS(message);
         }
 
         NotifyMotionsChanged();
         NotifyStatus();
-        ScheduleNextFrame(0);
+        if (!motion_only_) ScheduleNextFrame(0);
         return true;
     }
 
@@ -1344,6 +1349,7 @@ public:
     }
 
     bool StartHoldCommand(MotionCommand command, ControlSource source) {
+        if (motion_only_) return false;
         if (!initialized_ || source == ControlSource::None || command == MotionCommand::None || command == MotionCommand::Motion || output_paused_ || resume_completion_active_) return false;
         if (IsCommandRequested(command, source)) return true;
         return RequestAction(command, -1, source);
@@ -1367,16 +1373,16 @@ public:
         }
     }
 
-    void PlayMotion(std::size_t index, ControlSource source) {
-        if (!initialized_ || source == ControlSource::None) return;
+    bool PlayMotion(std::size_t index, ControlSource source) {
+        if (!initialized_ || source == ControlSource::None) return false;
         if (index >= motions_.size()) {
             std::ostringstream stream;
             stream << "[Control] Invalid motion request: source=" << ControlSourceName(source) << "; index=" << index << "; available count=" << motions_.size();
             const std::string message = stream.str();
             FRC_WARN(message);
-            return;
+            return false;
         }
-        RequestAction(MotionCommand::Motion, static_cast<int>(index), source);
+        return RequestAction(MotionCommand::Motion, static_cast<int>(index), source);
     }
 
     void StopActiveMotion(ControlSource source) {
@@ -1469,11 +1475,16 @@ public:
     std::string ActiveClipName() const { return ActiveClipNameString(); }
     bool IsCommandRequested(MotionCommand command, ControlSource source) const { return (active_command_ == command && active_control_source_ == source) || (pending_command_ == command && pending_source_ == source); }
     void SetMotionSwitchLogicEnabled(bool enabled) {
+        if (motion_only_ && enabled) {
+            FRC_WARN("[Control] Motion switch logic cannot be enabled in --motion-only mode because idle/base clips are not loaded.");
+            return;
+        }
         motion_switch_logic_enabled_ = enabled;
         FRC_INFO("[Control] Motion switch logic=" << (motion_switch_logic_enabled_ ? "on" : "off"));
         NotifyStatus();
     }
     bool MotionSwitchLogicEnabled() const { return motion_switch_logic_enabled_; }
+    bool MotionOnly() const { return motion_only_; }
     bool OutputPaused() const { return output_paused_; }
     bool PauseResumeOwnsAction() const { return output_paused_ || resume_completion_active_; }
 
@@ -1489,7 +1500,7 @@ public:
 
     std::size_t ActiveClipFrameCount() const {
         const MotionClip* clip = CurrentPlaybackClip();
-        return clip ? clip->frames.size() : 1U;
+        return clip ? clip->frames.size() : (motion_only_ ? 0U : 1U);
     }
 
 private:
@@ -1519,7 +1530,7 @@ private:
 
     std::string ActiveClipNameString() const {
         const MotionClip* clip = CurrentPlaybackClip();
-        return clip ? clip->name : std::string("idle");
+        return clip ? clip->name : std::string(motion_only_ ? "none" : "idle");
     }
 
     void ClearPendingCommand() {
@@ -1636,7 +1647,17 @@ private:
             motion_frame_index_ = 0;
             last_published_command_ = MotionCommand::None;
             NotifyStatus();
-            ScheduleFromFps(idle_.fps);
+            if (!motion_only_) ScheduleFromFps(idle_.fps);
+            return;
+        }
+        if (motion_only_) {
+            FRC_WARN("[Control] Return-to-idle requested in --motion-only mode; stopping output instead because idle is not loaded.");
+            active_command_ = MotionCommand::None;
+            active_control_source_ = ControlSource::None;
+            active_motion_index_ = -1;
+            transition_phase_ = TransitionPhase::None;
+            motion_frame_index_ = 0;
+            NotifyStatus();
             return;
         }
         saved_root_xyz_ = last_published_root_xyz_;
@@ -1762,7 +1783,7 @@ private:
             BeginActionTransition(command, motion_index, source);
             return;
         }
-        ScheduleFromFps(idle_.fps);
+        if (!motion_only_) ScheduleFromFps(idle_.fps);
     }
 
     void PublishNextFrame() {
@@ -1773,6 +1794,11 @@ private:
         }
         const MotionClip* active_clip = CurrentPlaybackClip();
         if (active_clip == nullptr) {
+            if (motion_only_) {
+                publish_scheduled_ = false;
+                NotifyStatus();
+                return;
+            }
             const RootPlacement idle_placement = BuildRootPlacement(saved_root_xyz_, maintained_root_robot_yaw_, idle_.frames.front(), config_->robot_name, false);
             PublishFrame(idle_.frames.front(), idle_.fps, idle_placement);
             last_published_command_ = MotionCommand::None;
@@ -1796,7 +1822,7 @@ private:
                 active_motion_index_ = -1;
                 last_published_command_ = MotionCommand::None;
                 NotifyStatus();
-                ScheduleFromFps(idle_.fps);
+                if (!motion_only_) ScheduleFromFps(idle_.fps);
                 return;
             }
             if (ShouldUpdateMaintainedRootYaw(active_command_)) maintained_root_robot_yaw_ = last_published_root_robot_yaw_;
@@ -1956,6 +1982,7 @@ private:
     std::string topic_name_;
     PublishMode publish_mode_ = PublishMode::Legacy15;
     bool use_23_for_15_ = false;
+    bool motion_only_ = false;
     std::size_t output_joint_count_ = kPoseJointCount15;
     std::size_t source_joint_count_ = kPoseJointCount15;
     std::unique_ptr<custom::ChannelPublisher<MocapUE_Msg>> publisher_v1_;
@@ -3043,7 +3070,20 @@ private:
     std::string BuildStatusJson() const {
         std::ostringstream out;
         out << std::setprecision(9);
-        out << "{\"ok\":true" << ",\"robot\":\"" << JsonEscape(controller_->RobotName()) << "\"" << ",\"topic\":\"" << JsonEscape(controller_->TopicName()) << "\"" << ",\"poseKey\":\"" << JsonEscape(controller_->PoseKey()) << "\"" << ",\"publishMode\":\"" << JsonEscape(controller_->PublishModeString()) << "\"" << ",\"pointCount\":" << controller_->PointCount() << ",\"active\":\"" << JsonEscape(controller_->ActiveClipName()) << "\"" << ",\"activeCommand\":\"" << WebCommandName(controller_->ActiveCommand()) << "\"" << ",\"activeControlSource\":\"" << ControlSourceName(controller_->ActiveControlSource()) << "\"" << ",\"activeMotionIndex\":" << controller_->ActiveMotionIndex() << ",\"frameIndex\":" << controller_->CurrentFrameIndex() << ",\"frameCount\":" << controller_->ActiveClipFrameCount() << ",\"publishedFrames\":" << controller_->TotalPublishedFrames() << ",\"timestamp\":" << controller_->Timestamp();
+        out << "{\"ok\":true" << ",\"robot\":\"" << JsonEscape(controller_->RobotName()) << "\"" 
+            << ",\"topic\":\"" << JsonEscape(controller_->TopicName()) << "\"" 
+            << ",\"poseKey\":\"" << JsonEscape(controller_->PoseKey()) << "\"" 
+            << ",\"publishMode\":\"" << JsonEscape(controller_->PublishModeString()) << "\"" 
+            << ",\"pointCount\":" << controller_->PointCount() 
+            << ",\"motionOnly\":" << (controller_->MotionOnly() ? "true" : "false") 
+            << ",\"active\":\"" << JsonEscape(controller_->ActiveClipName()) << "\"" 
+            << ",\"activeCommand\":\"" << WebCommandName(controller_->ActiveCommand()) << "\"" 
+            << ",\"activeControlSource\":\"" << ControlSourceName(controller_->ActiveControlSource()) << "\"" 
+            << ",\"activeMotionIndex\":" << controller_->ActiveMotionIndex() 
+            << ",\"frameIndex\":" << controller_->CurrentFrameIndex() 
+            << ",\"frameCount\":" << controller_->ActiveClipFrameCount() 
+            << ",\"publishedFrames\":" << controller_->TotalPublishedFrames() 
+            << ",\"timestamp\":" << controller_->Timestamp();
 
         const Vec3& position = controller_->PublishedRootXyz();
         out << ",\"root\":{\"x\":" << position[0] << ",\"y\":" << position[1] << ",\"z\":" << position[2] << ",\"yaw\":" << controller_->PublishedRootYaw() << "}";
@@ -3192,7 +3232,10 @@ private:
                 return;
             }
             StopRemoteHold();
-            controller_->PlayMotion(static_cast<std::size_t>(index), ControlSource::Web);
+            if (!controller_->PlayMotion(static_cast<std::size_t>(index), ControlSource::Web)) {
+                SendApiError(fd, 409, "Motion request was not accepted by the controller");
+                return;
+            }
             SendJson(fd, 200, "OK", BuildStatusJson());
             return;
         }
@@ -3297,7 +3340,7 @@ private:
     .stat{background:var(--card);border-radius:12px;padding:10px;min-width:0}.stat small{display:block;color:var(--muted);margin-bottom:4px}.stat strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.section-title{margin:0;font-size:16px}
     .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:480px;margin:auto}
-    button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:14px 8px;font-size:16px;font-weight:650;min-height:72px;cursor:pointer;user-select:none}
+    button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:14px 8px;font-size:16px;font-weight:650;min-height:72px;cursor:pointer;user-select:none}button:disabled{opacity:.42;cursor:not-allowed}
     button:active,button.active{background:var(--accent);border-color:#60a5fa}.stop{background:#3f1720;border-color:#7f1d1d}.stop:active{background:var(--danger)}.pause{background:#3a2b0f;border-color:#854d0e}.pause.active{background:#854d0e;border-color:#f59e0b}
     .motions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.motion{text-align:left;min-height:66px}.motion span{display:block;color:var(--muted);font-size:12px;margin-top:4px}.motion.active span{color:#dbeafe}
     .toolbar{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.field{flex:1;min-width:180px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}input{width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px;font-size:16px}.small-btn{min-height:42px;padding:8px 14px;font-size:14px}
@@ -3346,7 +3389,7 @@ private:
   </section>
 
   <div class="layout">
-    <section class="panel">
+    <section id="baseControlsPanel" class="panel">
       <h2 class="section-title" style="margin-bottom:12px">Translation and Rotation (Hold Button)</h2>
       <div class="pad">
         <button data-hold="left_rotate" type="button">↶<br>Turn Left Q</button>
@@ -3361,7 +3404,7 @@ private:
     </section>
 
     <section class="panel">
-      <h2 class="section-title" style="margin-bottom:12px">One-Shot Motions (Number Keys 1-9)</h2>
+      <h2 class="section-title" style="margin-bottom:12px">One-Shot Motions (Web: all loaded motions · Keyboard: first 9)</h2>
       <div id="motions" class="motions"><div class="sub">Loading motion list...</div></div>
     </section>
   </div>
@@ -3380,6 +3423,7 @@ private:
   let heartbeatTimer = null;
   let holdGeneration = 0;
   let polling = false;
+  let motionListSignature = null;
   let posePoints = [];
   let poseMode = 0;
   let viewYaw = -0.72;
@@ -3620,38 +3664,57 @@ private:
 
   function renderMotions(items, activeIndex){
     const box = $('motions');
-    box.replaceChildren();
-    if(!items || !items.length){ box.innerHTML='<div class="sub">No matching motion JSON files loaded</div>'; return; }
-    items.forEach(item => {
-      const button = document.createElement('button');
-      button.type='button'; button.className='motion';
-      if(item.index === activeIndex) button.classList.add('active');
-      button.textContent = `${item.key}  ${item.name}`;
-      const detail = document.createElement('span');
-      detail.textContent = `${item.frames} frames · ${Number(item.fps).toFixed(1)} FPS`;
-      button.appendChild(detail);
-      button.addEventListener('click', async () => {
-        await stopHeld(true);
-        try{ await api(`/api/motion?index=${item.index}`,'POST'); await refresh(); }
-        catch(error){ showMessage(error.message,'error'); }
-      });
-      box.appendChild(button);
+    const motions = Array.isArray(items) ? items : [];
+    const signature = motions.map(item => `${item.index}\u0000${item.name}\u0000${item.frames}\u0000${item.fps}`).join('\u0001');
+
+    // Do not rebuild the button DOM on every 100 ms status poll. Replacing a
+    // button between pointerdown and pointerup can cancel its click event,
+    // which looked like a brief flash without actually starting the motion.
+    if(signature !== motionListSignature){
+      motionListSignature = signature;
+      box.replaceChildren();
+      if(!motions.length){
+        box.innerHTML='<div class="sub">No matching motion JSON files loaded</div>';
+      }else{
+        motions.forEach(item => {
+          const button = document.createElement('button');
+          button.type='button';
+          button.className='motion';
+          button.dataset.motionIndex=String(item.index);
+          button.textContent = `${Number(item.index)+1}  ${item.name}`;
+          const detail = document.createElement('span');
+          detail.textContent = `${item.frames} frames · ${Number(item.fps).toFixed(1)} FPS`;
+          button.appendChild(detail);
+          button.addEventListener('click', async () => {
+            await stopHeld(true);
+            try{
+              const status = await api(`/api/motion?index=${item.index}`,'POST');
+              applyStatus(status);
+            }catch(error){ showMessage(error.message,'error'); }
+          });
+          box.appendChild(button);
+        });
+      }
+    }
+
+    box.querySelectorAll('.motion').forEach(button => {
+      button.classList.toggle('active', Number(button.dataset.motionIndex) === Number(activeIndex));
     });
   }
   function applyStatus(s){
     $('robot').textContent=s.robot || '-'; $('topic').textContent=s.topic || '-';
     $('publishMode').textContent=s.publishMode || '-'; $('pointCount').textContent=String(s.pointCount || posePoints.length || 0);
-    $('active').textContent=s.active || 'idle';
-    $('outputState').textContent=s.outputPaused ? 'Paused' : (s.pauseResumeOwnsAction ? 'Finishing resumed action' : 'Running');
+    $('active').textContent=s.active || (s.motionOnly ? 'none' : 'idle');
+    $('outputState').textContent=s.outputPaused ? 'Paused' : (s.pauseResumeOwnsAction ? 'Finishing resumed action' : (s.motionOnly && s.activeMotionIndex < 0 ? 'Ready · no output' : 'Running'));
     const pauseButton=$('pauseResume');
     pauseButton.classList.toggle('active',!!s.outputPaused);
     pauseButton.innerHTML=s.outputPaused?'▶<br>Resume T':'⏸<br>Pause T';
     pauseButton.setAttribute('aria-pressed',s.outputPaused?'true':'false');
-    $('frames').textContent=`${Number(s.frameIndex)+1} / ${s.frameCount} · published ${s.publishedFrames}`;
+    const frameCount=Number(s.frameCount)||0; $('frames').textContent=frameCount>0?`${Number(s.frameIndex)+1} / ${frameCount} · published ${s.publishedFrames}`:`- · published ${s.publishedFrames}`;
     const r=s.root||{}; $('rootX').textContent=Number(r.x||0).toFixed(3); $('rootY').textContent=Number(r.y||0).toFixed(3);
     $('rootZ').textContent=Number(r.z||0).toFixed(3); $('yaw').textContent=(Number(r.yaw||0)*180/Math.PI).toFixed(2)+'°';
     posePoints=Array.isArray(s.points)?s.points:[];$('pointCount').textContent=String(s.pointCount || posePoints.length || 0);drawPose();
-    document.querySelectorAll('[data-hold]').forEach(b => b.classList.toggle('active', b.dataset.hold===s.activeCommand));
+    document.querySelectorAll('[data-hold]').forEach(b => { b.disabled=!!s.motionOnly; b.classList.toggle('active', !s.motionOnly && b.dataset.hold===s.activeCommand); });
     renderMotions(s.motions,s.activeMotionIndex);
     setConnection('Connected',true);
   }
@@ -3743,6 +3806,7 @@ int main(int argc, char** argv) {
         ("mocap_msg_type", "Publish type: msgV1_15 (MocapUE_Msg/15 points), msgV2_15 (MocapUE_MsgV2/15 points), or msgV2_23 (MocapUE_MsgV2/23-point files)", cxxopts::value<std::string>()->default_value("msgV1_15"))
         ("use-23-for-15", "For msgV1_15/msgV2_15, load 23-point clips and publish selected joints 0,1,2,3,4,5,6,7,8,13,14,15,17,18,19 as 15 points", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("runtime-robot-yaw-sync", "Enable runtime/status policy + LowState IMU real-robot yaw synchronization", cxxopts::value<bool>()->default_value(kRuntimeRobotYawSyncEnabledByDefault ? "true" : "false")->implicit_value("true"))
+        ("motion-only", "Load only motion*.json clips; do not load/publish idle or base actions; forces raw motion playback without switch logic", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("web-control", "Enable LAN web control", cxxopts::value<bool>()->default_value(kDefaultWebControlEnabled ? "true" : "false") ->implicit_value("true")) 
         ("web-bind", "Web server bind IPv4 address; overrides cfg->local_control.bind_address", cxxopts::value<std::string>()) 
         ("web-port", "Web server TCP port; overrides cfg->local_control.port", cxxopts::value<int>()) 
@@ -3766,6 +3830,7 @@ int main(int argc, char** argv) {
     const std::string mocap_msg_type = result["mocap_msg_type"].as<std::string>();
     const bool use_23_for_15 = result["use-23-for-15"].as<bool>();
     const bool runtime_robot_yaw_sync = result["runtime-robot-yaw-sync"].as<bool>();
+    const bool motion_only = result["motion-only"].as<bool>();
     PublishMode publish_mode = PublishMode::Legacy15;
     if (!ParsePublishMode(mocap_msg_type, &publish_mode)) {
         FRC_CRITICAL("[Main] --mocap_msg_type must be one of: msgV1_15, msgV2_15, msgV2_23; current value = " << mocap_msg_type);
@@ -3805,7 +3870,7 @@ int main(int argc, char** argv) {
     const std::string pose_key = PoseKeyFromRobotName(cfg->robot_name);
 
     if (pose_key.empty()) {
-        FRC_CRITICAL("[UnsupportedRobot] robot_name=" << cfg->robot_name << "; supported: unitree_g1, wlrobot_o1, " "engine_pm01, kepler_k2, sber_green");
+        FRC_CRITICAL("[UnsupportedRobot] robot_name=" << cfg->robot_name << "; supported: unitree_g1, wlrobot_o1, engine_pm01, kepler_k2, sber_green");
         return -1;
     }
 
@@ -3822,7 +3887,7 @@ int main(int argc, char** argv) {
     unitree::robot::ChannelFactory::Instance()->Init(cfg->domain_id);
     FRC_SUCCESS("[Main] Unitree ChannelFactory initialized.");
 
-    MotionPublisherController controller(cfg, pose_key, selected_topic, publish_mode, use_23_for_15);
+    MotionPublisherController controller(cfg, pose_key, selected_topic, publish_mode, use_23_for_15, motion_only);
 
     if (!controller.Initialize()) {
         FRC_CRITICAL("[InitializationFailed] DDS publisher or required motion-file initialization failed; check the terminal output and resources/local_mocap_data/ directory.");
@@ -3933,20 +3998,25 @@ int main(int argc, char** argv) {
 
     {
         std::ostringstream stream;
-        stream << "[Main] Active control sources: terminal=" << (terminal_active ? "enabled" : "disabled") << "; gamepad=" << (gamepad_active ? "enabled" : "disabled") << "; web=" << (web_active ? "enabled" : "disabled");
+        stream << "[Main] Active control sources: terminal=" << (terminal_active ? "enabled" : "disabled") 
+            << "; gamepad=" << (gamepad_active ? "enabled" : "disabled") 
+            << "; web=" << (web_active ? "enabled" : "disabled");
         const std::string message = stream.str();
         FRC_HIGHLIGHT(message);
     }
 
     {
         std::ostringstream stream;
-        stream << "[Main] Runtime options: Topic=" << selected_topic << "; Keyboard=" << (terminal_control ? "focused-stdin" : "disabled") << "; Gamepad=" << (gamepad_control ? "listener-callback" : "disabled") << "; Web=" << (web_control ? local_control.bind_address : "disabled") << ":" << (web_control ? std::to_string(local_control.port) : "-") << "; Token=" << (web_control ? (local_control.access_token.empty() ? "disabled" : "enabled") : "-") << "; RuntimeRobotYawSync=" << (runtime_robot_yaw_sync ? "enabled" : "disabled");
+        stream << "[Main] Runtime options: Topic=" << selected_topic << "; Keyboard=" << (terminal_control ? "focused-stdin" : "disabled") 
+            << "; Gamepad=" << (gamepad_control ? "listener-callback" : "disabled") << "; Web=" << (web_control ? local_control.bind_address : "disabled") << ":" 
+            << (web_control ? std::to_string(local_control.port) : "-") << "; Token=" << (web_control ? (local_control.access_token.empty() ? "disabled" : "enabled") : "-") 
+            << "; MotionOnly=" << (motion_only ? "enabled" : "disabled") << "; RuntimeRobotYawSync=" << (runtime_robot_yaw_sync ? "enabled" : "disabled");
         const std::string message = stream.str();
         FRC_INFO(message);
     }
 
     if (!terminal_active && !gamepad_active && !web_active) {
-        const std::string message = "[Main] Terminal / Gamepad / Web are all unavailable or disabled; the program will only continue publishing idle.";
+        const std::string message = motion_only ? "[Main] Terminal / Gamepad / Web are all unavailable or disabled; --motion-only mode has no trigger source, so no mocap frames will be published." : "[Main] Terminal / Gamepad / Web are all unavailable or disabled; the program will only continue publishing idle.";
         FRC_WARN(message);
     }
 
@@ -3955,37 +4025,27 @@ int main(int argc, char** argv) {
     bool last_real_robot_yaw_mode = false;
     bool yaw_mode_initialized = false;
     while (g_running.load()) {
-        if (keyboard) {
-            keyboard->Poll();
-        }
-        if (gamepad) {
-            gamepad->Poll();
-        }
-        if (web_server) {
-            web_server->Poll();
-        }
+        if (keyboard) { keyboard->Poll(); }
+        if (gamepad) { gamepad->Poll(); }
+        if (web_server) { web_server->Poll(); }
 
         if (runtime_robot_yaw_sync) {
             const bool real_robot_yaw_mode = !runtime_yaw_policy.UseOriginalYawLogic();
             if (!yaw_mode_initialized || real_robot_yaw_mode != last_real_robot_yaw_mode) {
                 yaw_mode_initialized = true;
                 last_real_robot_yaw_mode = real_robot_yaw_mode;
-                FRC_HIGHLIGHT("[RuntimeYaw] Effective yaw mode -> "
-                              << (real_robot_yaw_mode ? "LowState real-robot yaw" : "original motion-control yaw"));
+                FRC_HIGHLIGHT("[RuntimeYaw] Effective yaw mode -> " << (real_robot_yaw_mode ? "LowState real-robot yaw" : "original motion-control yaw"));
             }
 
             if (!real_robot_yaw_mode) {
                 controller.SetRealRobotYawSyncState(false, false, 0.0f);
             } else {
                 float robot_yaw = 0.0f;
-                const bool yaw_valid = lowstate_gamepad_bridge &&
-                                       lowstate_gamepad_bridge->LatestRobotYaw(
-                                           &robot_yaw, std::chrono::milliseconds(kLowStateYawFreshnessMs));
+                const bool yaw_valid = lowstate_gamepad_bridge && lowstate_gamepad_bridge->LatestRobotYaw(&robot_yaw, std::chrono::milliseconds(kLowStateYawFreshnessMs));
                 controller.SetRealRobotYawSyncState(true, yaw_valid, robot_yaw);
                 if (!yaw_valid) {
                     const auto now = std::chrono::steady_clock::now();
-                    if (last_lowstate_yaw_warning.time_since_epoch().count() == 0 ||
-                        now - last_lowstate_yaw_warning >= std::chrono::milliseconds(kLowStateYawWarningIntervalMs)) {
+                    if (last_lowstate_yaw_warning.time_since_epoch().count() == 0 || now - last_lowstate_yaw_warning >= std::chrono::milliseconds(kLowStateYawWarningIntervalMs)) {
                         last_lowstate_yaw_warning = now;
                         FRC_WARN("[RuntimeYaw] Real-robot yaw mode is active, but no fresh LowState IMU quaternion was received; yaw cannot be synchronized.");
                     }
