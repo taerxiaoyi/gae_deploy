@@ -85,6 +85,13 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/o1)
     )
 endif()
 
+if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/green)
+    install(
+        DIRECTORY ${CMAKE_SOURCE_DIR}/resources/policies/green/
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/policies/green
+    )
+endif()
+
 if (USE_MUJOCO)
     if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/g1)
         install(
@@ -93,24 +100,17 @@ if (USE_MUJOCO)
         )
     endif()
 
-    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/g1_description)
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/o1)
         install(
-            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/g1_description/
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/g1_description
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/o1/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/o1
         )
     endif()
 
-    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/o1_hand)
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/green)
         install(
-            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/o1_hand/
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/o1_hand
-        )
-    endif()
-
-    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/o1_urdf)
-        install(
-            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/o1_urdf/
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/o1_urdf
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/green/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/green
         )
     endif()
 endif()
