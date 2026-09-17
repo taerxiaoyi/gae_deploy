@@ -1,0 +1,16 @@
+module interface_protocol
+{
+  module msg
+  {
+    module dds_
+    {
+      @final
+      struct MotionState_
+      {
+        string current_motion_task;
+        sequence<string> available_transition_motions;
+      };
+    };
+  };
+};
+

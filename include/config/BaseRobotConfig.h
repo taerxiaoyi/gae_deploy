@@ -37,6 +37,7 @@ struct RobotConfig {
     int body_size, id;
     std::string robot_state_topic        = "";
     std::string robot_state_switch_topic = "";
+    int robot_state_domain_id = 0;
 };
 
 struct GimbalConfig {

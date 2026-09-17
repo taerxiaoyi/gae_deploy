@@ -1,0 +1,15 @@
+module interface_protocol
+{
+  module msg
+  {
+    module dds_
+    {
+      @final
+      struct MotionStateRequest_
+      {
+        string target_motion_name;
+      };
+    };
+  };
+};
+

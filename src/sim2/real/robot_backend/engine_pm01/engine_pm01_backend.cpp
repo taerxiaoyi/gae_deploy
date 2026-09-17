@@ -11,9 +11,88 @@ void EnginePm01Backend::initChannel()
 {
   BaseRobotBackend::initChannel();
   ChannelFactory::Instance()->Init(cfg_->domain_id); //, net_interface_.c_str()); // initialize DDS communication
-  shutdownMotionService();
+  if (cfg_->enable_shutdown_motion_service) shutdownMotionService();
   BaseRobotBackend::checkMsgType();
   unitree_tools::init_cmd_hg(low_cmd_, mode_machine_, mode_pr_);
+}
+
+void EnginePm01Backend::shutdownMotionService()
+{ 
+  std::string motion_state_;
+  dds_entity_t participant = dds_create_participant(robot_cfg_.robot_state_domain_id, nullptr, nullptr);
+  if (participant < 0) {
+    FRC_ERROR("[EnginePm01Backend.shutdownMotionService] Failed to create DDS participant for domain 69");
+    return;
+  }
+
+  dds_entity_t motion_state_topic = dds_create_topic(
+      participant, &interface_protocol_msg_dds__MotionState__desc,
+      robot_cfg_.robot_state_topic.c_str(), nullptr, nullptr);
+  if (motion_state_topic < 0) {
+    FRC_ERROR("[EnginePm01Backend.shutdownMotionService] Failed to create motion_state topic");
+    dds_delete(participant);
+    return;
+  }
+  dds_entity_t motion_state_reader = dds_create_reader(participant, motion_state_topic, nullptr, nullptr);
+  if (motion_state_reader < 0) {
+    FRC_ERROR("[EnginePm01Backend.shutdownMotionService] Failed to create motion_state reader");
+    dds_delete(participant);
+    return;
+  }
+
+  dds_entity_t set_motion_state_topic = dds_create_topic(
+      participant, &interface_protocol_msg_dds__MotionStateRequest__desc,
+      robot_cfg_.robot_state_switch_topic.c_str(), nullptr, nullptr);
+  if (set_motion_state_topic < 0) {
+    FRC_ERROR("[EnginePm01Backend.shutdownMotionService] Failed to create set_motion_state topic");
+    dds_delete(participant);
+    return;
+  }
+  dds_entity_t set_motion_state_writer = dds_create_writer(participant, set_motion_state_topic, nullptr, nullptr);
+  if (set_motion_state_writer < 0) {
+    FRC_ERROR("[EnginePm01Backend.shutdownMotionService] Failed to create set_motion_state writer");
+    dds_delete(participant);
+    return;
+  }
+
+  auto last_send_time = std::chrono::steady_clock::now() - std::chrono::seconds(1);
+
+  while (motion_state_ != "joint_bridge") {
+    FRC_INFO("[EnginePm01Backend.shutdownMotionService] Waiting for motion state to switch to joint_bridge, current state: " << motion_state_);
+    void* samples[1] = {nullptr};
+    dds_sample_info_t infos[1]{};
+
+    int n = dds_take(motion_state_reader, samples, infos, 1, 1);
+
+    if (n > 0) {
+      if (infos[0].valid_data) {
+        const auto* msg = static_cast<const interface_protocol_msg_dds__MotionState_*>(samples[0]);
+        motion_state_ = msg->current_motion_task;
+        FRC_INFO("[EnginePm01Backend.shutdownMotionService] motion state: " << motion_state_);
+      }
+      dds_return_loan(motion_state_reader, samples, n);
+    }
+
+    auto now = std::chrono::steady_clock::now();
+    if (now - last_send_time >= std::chrono::seconds(1)) {
+      interface_protocol_msg_dds__MotionStateRequest_ request{};
+      if (motion_state_ != "passive" && motion_state_ != "joint_bridge") {
+        request.target_motion_name = const_cast<char*>("passive");
+      } else if(motion_state_ == "passive") {
+        request.target_motion_name = const_cast<char*>("joint_bridge");
+      } else break;
+
+      dds_return_t ret = dds_write(set_motion_state_writer, &request);
+      if (ret < 0) {
+        FRC_ERROR("[EnginePm01Backend.shutdownMotionService] Failed to send set_motion_state request, ret=" << ret);
+      }
+      last_send_time = now;
+    }
+    dds_sleepfor(DDS_MSECS(1000));
+  }
+
+  FRC_INFO("[EnginePm01Backend.shutdownMotionService] Motion task switched to joint_bridge");
+  dds_delete(participant);
 }
 
 void EnginePm01Backend::initHgChannels(){

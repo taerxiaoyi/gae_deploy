@@ -2,11 +2,14 @@
 
 #include "utility/real/kepler_tools.h"
 #include "sim2/real/robot_backend/robot_backend_registry.h"
+#include "utility/real/robots/engine/msg/MotionState.h"
+#include "utility/real/robots/engine/msg/SetMotionState.h"
 
 class EnginePm01Backend : public BaseRobotBackend {
 public:
     EnginePm01Backend(std::shared_ptr<const BaseRobotConfig> cfg);
     void initChannel() override;
+    void shutdownMotionService() override;
     void initHgChannels() override;
     void initHgLowstateChannels() override; // robot sync
     void LowStateHgHandler(const void *message);

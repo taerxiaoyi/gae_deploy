@@ -85,6 +85,13 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/o1)
     )
 endif()
 
+if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/pm01)
+    install(
+        DIRECTORY ${CMAKE_SOURCE_DIR}/resources/policies/pm01/
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/policies/pm01
+    )
+endif()
+
 if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/green)
     install(
         DIRECTORY ${CMAKE_SOURCE_DIR}/resources/policies/green/
@@ -104,6 +111,13 @@ if (USE_MUJOCO)
         install(
             DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/o1/
             DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/o1
+        )
+    endif()
+
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/pm01)
+        install(
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/pm01/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/pm01
         )
     endif()
 

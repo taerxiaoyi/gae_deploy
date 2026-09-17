@@ -240,7 +240,10 @@ robots:
         src_idx: [0, 2, 3,  6,  7,  9, 10, 11, 12, 13, 14]
         mocap15_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 15, 17, 18, 20, 22, 23]
         mocap23_idx: [0, 2, 4, 6, 6, 8, 10, 12, 12, 13, 13, 13, 14, 15, 17, 18, 19, 20, 22, 23, 13, 13, 13]
-
+        robot_state_domain_id: 69
+        robot_state_topic: "rt/motion/motion_state"
+        robot_state_switch_topic: "rt/motion/set_motion_state"
+        
     sber_green: 
         id: 5
         body_names: [

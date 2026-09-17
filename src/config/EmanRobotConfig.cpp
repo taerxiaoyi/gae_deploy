@@ -5,6 +5,10 @@ static std::string get_optional_string(const YAML::Node& node, const std::string
     return (node[key] && node[key].IsScalar()) ? node[key].as<std::string>() : default_val;
 }
 
+inline int get_optional_int(const YAML::Node& node, const std::string& key, const int& default_val = 0) {
+    return (node[key] && node[key].IsScalar()) ? node[key].as<int>() : default_val;
+}
+
 static std::string add_topic_suffix(std::string topic, const std::string& suffix) {
     if (!topic.empty()) topic += suffix;
     return topic;
@@ -96,6 +100,7 @@ RobotConfig EmanRobotConfig::loadRobotConfigFromNode(const YAML::Node& node, con
     config.id                       = node["id"].as<int>();
     config.robot_state_topic        = add_topic_suffix(get_optional_string(node, "robot_state_topic"), personal_topic_suffix);
     config.robot_state_switch_topic = add_topic_suffix(get_optional_string(node, "robot_state_switch_topic"), personal_topic_suffix);
+    config.robot_state_domain_id    = get_optional_int(node, "robot_state_domain_id");
 
     // ---------- int list -> Eigen ----------
     auto dst_vec     = node["dst_idx"].as<std::vector<int>>();

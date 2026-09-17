@@ -1,0 +1,115 @@
+include: config/base.yaml
+
+kps: [
+    178.8, 178.8, 26.4, 178.8, 52.9, 52.9,
+    178.8, 178.8, 26.4, 178.8, 52.9, 52.9,
+    26.4,
+    26.4, 26.4, 26.4, 26.4, 26.4, 
+    26.4, 26.4, 26.4, 26.4, 26.4
+]
+kds: [
+    11.3, 11.3, 1.6, 11.3, 3.3, 3.3,
+    11.3, 11.3, 1.6, 11.3, 3.3, 3.3,
+    1.6,
+    1.6, 1.6, 1.6, 1.6, 1.6,
+    1.6, 1.6, 1.6, 1.6, 1.6
+]
+default_joint_pos: [
+    -0.06, 0.0, 0.0, 0.12, -0.06, 0.0, 
+    -0.06, 0.0, 0.0, 0.12, -0.06, 0.0,
+    0.0,
+    0.0, 0.30, 0.0, -0.25, 0.0, 
+    0.0, -0.30, 0.0, -0.25, 0.0
+]
+
+actor_joint_names: [
+    'left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint',
+    'left_hip_roll_joint', 'right_hip_roll_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint',
+    'left_hip_yaw_joint', 'right_hip_yaw_joint', 'left_shoulder_roll_joint', 'right_shoulder_roll_joint',
+    'left_knee_pitch_joint', 'right_knee_pitch_joint', 'left_shoulder_yaw_joint', 'right_shoulder_yaw_joint',
+    'left_ankle_pitch_joint', 'right_ankle_pitch_joint', 'left_elbow_pitch_joint', 'right_elbow_pitch_joint',
+    'left_ankle_roll_joint', 'right_ankle_roll_joint', 'left_elbow_yaw_joint', 'right_elbow_yaw_joint'
+]
+
+env_joint_names: [
+    'left_hip_pitch_joint', 'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_knee_pitch_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
+    'right_hip_pitch_joint', 'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_knee_pitch_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
+    'waist_yaw_joint',
+    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint', 'left_elbow_pitch_joint', 'left_elbow_yaw_joint',
+    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_pitch_joint', 'right_elbow_yaw_joint'
+]
+
+root_height: 1.0
+body_parts_dof:
+    left_leg_dof: 6
+    right_leg_dof: 6
+    torso_dof: 1
+    left_arm_dof: 5
+    right_arm_dof: 5
+num_actions: 23
+
+# custom
+robot_name: engine_pm01
+log_name: pm01
+enable_sim2real_keyboard_control: true
+xml_variants:
+    box: resources/robots/pm01/pm01_23dof.xml
+gamepad_type: unitree
+task_registers:
+    # - task: CmdTask
+    #   key: '1'
+    - task: MocapTask
+      key: '3'
+enable_zero_torque_state: true
+
+tasks:
+    BaseTaskCfg:
+        action_clip: 10.0
+        action_scale: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 
+                       0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25,
+                       0.25, 0.25, 0.25, 0.25, 0.25]
+        self_obs_scale:
+            projected_gravity_b: 1.0
+            root_ang_vel_b: 0.25
+            joint_pos: 1.0
+            joint_vel: 0.05
+            action: 1
+
+    CmdTaskCfg:
+        base_dir_path: "resources/policies/pm01/cmd/0414_pm01_cmd"
+        override_yaml_path: "cmdTask.yaml"
+        policy_path: "cmdTask.pt"
+        engine_path: "cmdTask.engine"
+        num_obs: 78
+        num_actions: 23
+        num_output_additional: 0
+        num_hidden: 525
+        
+        # custom task cfg
+        cmd_init: [0.0, 0.0, 0.0]
+        max_cmd: [0.8, 0.5, 1.57]
+        min_cmd: [-0.8, -0.5, -1.57]
+        obs_scale_cmd: [2.0, 2.0, 0.25]
+
+    MocapTaskCfg:
+        base_dir_path: "resources/policies/pm01/teleop/0727_pm01_teleop07"
+        override_yaml_path: "teleopTask.yaml"
+        policy_path: "teleopTask.pt"
+        engine_path: "teleopTask.engine"
+        num_obs: 0 # num_obs define by json file
+        num_actions: 23
+        num_output_additional: 90
+        num_hidden: 0 # num_hidden define by json file
+
+        # custom task cfg
+        self_obs_scale_heading: 0.5
+        json_path: "teleopTask.json"
+
+# publish
+is_published: true
+publish_name: 07_pm01_27
+publish_version: 1.0.0
+publish_description: More agile. Lower latency. Always in sync with you.
+
