@@ -73,7 +73,14 @@ StableMocapTask::StableMocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
 
     // 5. initialize flags vector 
-    flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
+#ifdef USE_WEBCTRL
+    if(cfg_->enable_webctrl) {
+        flags_ = Eigen::VectorXf::Ones(stable_mocap_cfg_->num_flags);
+    } else 
+#endif    
+    {
+        flags_ = Eigen::VectorXf::Zero(stable_mocap_cfg_->num_flags);
+    }
 
     initMocapUsedMsgPublisher();
 }
@@ -185,7 +192,15 @@ void StableMocapTask::resolveSelfObservation(const CustomTypes::RobotData& raw_o
     BaseTask::resolveSelfObservation(raw_obs);
 
     // 1. compute heading
-    float heading        = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
+    float heading;
+#ifdef USE_WEBCTRL
+    if(cfg_->enable_webctrl) {
+        heading = tools::getHeadingFromQuat(raw_obs.root_rot, false);
+    } else 
+#endif    
+    {
+        heading = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
+    }
     float scaled_heading = heading * stable_mocap_cfg_->self_obs_scale_heading_;
 
     int shift_len = flags_.size() + 1; // N flags + 1 heading

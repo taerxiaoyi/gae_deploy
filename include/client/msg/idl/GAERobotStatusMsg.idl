@@ -1,0 +1,41 @@
+// GAERobotStatusMsg.idl
+// domain_id：1
+// topic: WR/GAERobotStatus
+
+module WR_GAE {
+    module GAERobotStatus {
+        enum State {
+            DAMP,           // 阻尼
+            IDLE,           // 待机
+            WAIT_MOCAP,     // 等待mocap
+            WAIT_HAND,      // 等待手信号
+            RECEIVE_MOCAP,  // 收到mocap
+            RECEIVE_HAND,   // 收到手信号
+            DEBUG,          // 调试
+            MODEL_READY,    // 模型准备
+            ZERO_TORQUE,    // 零力矩
+            READY_POSE,     // 完成READY_POSE
+            MODEL_RUN,      // 模型开始运行
+            ESTOP,          // 急停
+            STOP,           // 正常停止
+            CROUNCH,        // 蹲下
+            MODEL_ERROR     // 模型报错
+        };
+
+        struct Model {
+                int32       id;             //模型ID
+                string      name;           // 模型名字
+                string      version;        // 版本
+                string      description;    //描述说明
+                string      bone_version;  // 红点类型
+          };
+
+        @final
+        struct Msg {
+            Model model_info;
+            State state;
+            int32 hand_type;
+        };
+    };
+};
+

@@ -77,7 +77,7 @@ public:
     YAML::Node getBodyPartsDofNode() const;
 
     int num_actions, control_decimation, print_interval;
-    float simulation_dt, policy_dt, root_height, hands_control_hz, head_gimbal_control_hz, body_pose_pub_hz, model_heart_pub_hz;
+    float simulation_dt, policy_dt, root_height, hands_control_hz, head_gimbal_control_hz, body_pose_pub_hz, model_heart_pub_hz, GAE_status_pub_hz;
     Eigen::VectorXf kP, kD, default_angles, crouch_angles;
     std::string robot_name, hands_type, head_gimbal_type;
 
@@ -105,6 +105,7 @@ public:
     std::string model_list_topic, model_list_response_topic;
     std::string fault_code_topic, inference_topic, log_gae_topic;
     std::string model_heart_topic;
+    std::string GAE_status_topic;
     std::string body_pose_topic;
     std::string robot_ue5_web_topic;
 

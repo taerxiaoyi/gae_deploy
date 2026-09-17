@@ -224,10 +224,6 @@ bool Sim2RealEnv::defaultPosState() {
   
 #ifdef USE_WEBCTRL
   model_heart_ = std::make_unique<ModelHeart>(cfg_);
-  std::thread([this]() {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    state_machine_->changeTaskFlags();
-  }).detach();
 #endif
 
   return true;

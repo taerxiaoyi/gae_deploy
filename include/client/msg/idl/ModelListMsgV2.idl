@@ -1,0 +1,20 @@
+//ModelListMsg.idl
+// domain_id：1
+//topic: WR/GetRobotModels        //发送请求（to model）
+//topic: WR/RobotModelsResponse   //响应(from mode)
+module WR_GAE {
+    module ModelList {
+        @final
+        struct Model {
+                int32       id;             //模型ID
+                string      name;           // 模型名字
+                string      version;        // 版本
+                string      description;    //描述说明
+                string      bone_version;  // 红点类型
+          };
+        @final
+        struct Msg{
+           sequence<Model> model;           // 模型列表
+        };
+    };
+};

@@ -211,6 +211,8 @@ int main(int argc, char** argv) {
     
     controller = std::make_unique<Controller>(config);
 
+    FRC_INFO("[Main] predefine:model_ready");
+
     // Enter the zero torque state, press the start key to continue executing
     if(!controller->zero_torque_state()){
       close_all_threads(200);

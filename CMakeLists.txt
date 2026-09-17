@@ -87,6 +87,12 @@ if (NOT USE_WEBCTRL)
     list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/client/.*")
 endif()
 
+if (USE_CLOSEDLOOP)
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/ModelListMsg[.]c$")
+else()
+    list(FILTER ALL_SRC_FILES EXCLUDE REGEX ".*/ModelListMsgV2[.]c$")
+endif()
+
 ##################### Set final SRC_FILES #####################
 set(SRC_FILES ${ALL_SRC_FILES})
 
@@ -192,6 +198,12 @@ endif()
 
 if(USE_BODYPOSE)
     add_compile_definitions(USE_BODYPOSE)
+endif()
+
+if (USE_CLOSEDLOOP)
+    add_compile_definitions(USE_CLOSEDLOOP=1)
+else()
+    add_compile_definitions(USE_CLOSEDLOOP=0)
 endif()
 
 add_library(common_obj OBJECT ${SRC_FILES})

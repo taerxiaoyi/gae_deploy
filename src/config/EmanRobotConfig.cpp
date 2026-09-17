@@ -140,6 +140,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     head_gimbal_control_hz      = root_["head_gimbal_control_hz"].as<float>();
     body_pose_pub_hz            = root_["body_pose_pub_hz"].as<float>();
     model_heart_pub_hz          = root_["model_heart_pub_hz"].as<float>();
+    GAE_status_pub_hz           = root_["GAE_status_pub_hz"].as<float>();
     print_interval              = root_["print_interval"].as<int>();
     policy_dt                   = simulation_dt * control_decimation;
     robot_id                    = root_["robot_id"].as<int>();
@@ -243,6 +244,7 @@ EmanRobotConfig::EmanRobotConfig(const std::string& yaml_path)
     inference_topic                 = withSuffix("inference_topic");
     log_gae_topic                   = withSuffix("log_gae_topic");
     model_heart_topic               = withSuffix("model_heart_topic");
+    GAE_status_topic                = withSuffix("GAE_status_topic");
     robot_ue5_web_topic             = withSuffix("robot_ue5_web_topic");
     body_pose_topic                 = withSuffix("body_pose_topic");
 

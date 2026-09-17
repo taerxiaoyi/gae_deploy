@@ -306,6 +306,7 @@ hands_control_hz: 150.0
 head_gimbal_control_hz: 100.0
 body_pose_pub_hz: 30.0
 model_heart_pub_hz: 1.0
+GAE_status_pub_hz: 1.0
 print_interval: 300
 domain_id: 0
 mocap_domain_id: 1
@@ -392,6 +393,7 @@ inference_topic: WR/Inference
 log_gae_topic: WR/LogGAE
 body_pose_topic: WR/BodyPose
 model_heart_topic: WR/ModelHeart
+GAE_status_topic: WR/GAERobotStatus
 
 __required_fields__:
     kps

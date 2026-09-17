@@ -13,7 +13,11 @@
 #include "client/msg/ModelSwitchMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
+#if USE_CLOSEDLOOP
+#include "client/msg/ModelListMsgV2.h"
+#else
 #include "client/msg/ModelListMsg.h"
+#endif
 #include "client/msg/BodyPoseMsg.h"
 #include "client/msg/ModelHeartMsg.h"
 
@@ -291,12 +295,20 @@ int main(int argc, char** argv) {
                     msg->model._buffer[i].version = strdup(version_.c_str());
                     std::string description_ = "description";
                     msg->model._buffer[i].description = strdup(description_.c_str());
+#if USE_CLOSEDLOOP
+                    std::string bone_version = "Cyborg15v1";
+                    msg->model._buffer[i].bone_version = strdup(bone_version.c_str());
+#endif
                 }
 
                 for (uint32_t i = 0; i < msg->model._length; ++i) {
                     std::cout << "Model id: " << msg->model._buffer[i].id
                             << ", name: " << msg->model._buffer[i].name
-                            << ", version " << msg->model._buffer[i].version << std::endl;
+                            << ", version " << msg->model._buffer[i].version
+#if USE_CLOSEDLOOP
+                            << ", bone_version " << msg->model._buffer[i].bone_version 
+#endif
+                            << std::endl;
                 }
 
                 model_list_response_pub.Write(*msg);
@@ -306,6 +318,9 @@ int main(int argc, char** argv) {
                     free(msg->model._buffer[i].name);
                     free(msg->model._buffer[i].version);
                     free(msg->model._buffer[i].description);
+#if USE_CLOSEDLOOP
+                    free(msg->model._buffer[i].bone_version);
+#endif
                 }
                 free(msg->model._buffer);
                 free(msg);

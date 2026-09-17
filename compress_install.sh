@@ -47,7 +47,7 @@ if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
             POLICY_DIR="${POLICY_DEPLOY_DIR}/resources/policies/g1"
             ;;
         wlrobot_o1)
-            RESOURCE_DIR="${POLICY_DEPLOY_DIR}/resources/robots/o1_hand"
+            RESOURCE_DIR="${POLICY_DEPLOY_DIR}/resources/robots/o1"
             POLICY_DIR="${POLICY_DEPLOY_DIR}/resources/policies/o1"
             ;;
         engine_pm01)

@@ -13,7 +13,11 @@
 #include "client/msg/InferenceMsg.h"
 #include "client/msg/LogGAEMsg.h"
 #include "client/msg/ModelSwitchMsg.h"
+#if USE_CLOSEDLOOP
+#include "client/msg/ModelListMsgV2.h"
+#else
 #include "client/msg/ModelListMsg.h"
+#endif
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
 #include "client/msg/BodyPoseMsg.h"
@@ -70,6 +74,9 @@ void PrintModelList(const WR_GAE_ModelList_Msg& msg) {
                   << ", name: " << (m.name ? m.name : "") 
                   << ", version: " << (m.version ? m.version : "") 
                   << ", description: " << (m.description ? m.description : "") 
+#if USE_CLOSEDLOOP
+                  << ", bone_version: " << (m.bone_version ? m.bone_version : "") 
+#endif
                   << "\n";
     }
 }

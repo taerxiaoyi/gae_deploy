@@ -8,14 +8,21 @@
 #include "utility/cxxopts.hpp"
 #include "utility/tools.h"
 #include "client/body_pose.h"
+#include "client/status_GAE.h"
 #include "client/log_GAE.h"
+
 #include "client/msg/FaultCodeMsg.h"
 #include "client/msg/InferenceMsg.h"
 #include "client/msg/LogGAEMsg.h"
 #include "client/msg/ModelSwitchMsg.h"
 #include "client/msg/SpecCmdsMsg.h"
 #include "client/msg/WebCmdsMsg.h"
+#include "client/msg/GAERobotStatusMsg.h"
+#if USE_CLOSEDLOOP
+#include "client/msg/ModelListMsgV2.h"
+#else
 #include "client/msg/ModelListMsg.h"
+#endif
 
 #include "custom/robot/channel/channel_publisher.hpp"
 #include "custom/robot/channel/channel_subscriber.hpp"
@@ -30,12 +37,15 @@ struct ModelTmp {
     std::string config_name;
     std::string version;
     std::string description;
+    std::string bone_version;
 };
 std::vector<ModelTmp> models;
+WR_GAE_GAERobotStatus_Msg GAE_status_msg;
 
 cxxopts::ParseResult g_result;
 std::shared_ptr<BaseRobotConfig> cfg = nullptr;
 std::shared_ptr<LogGAE> log_GAE = nullptr;
+std::shared_ptr<GAERobotStatus> status_GAE = nullptr;
 std::shared_ptr<BodyPose> body_pose = nullptr;
 
 std::unique_ptr<custom::ChannelSubscriber<WR_GAE_ModelList_Msg>> model_list_sub;
@@ -297,6 +307,8 @@ void ProcessLogLine(std::string& line, uint64_t generation) {
         // 当前进程已经结束，丢弃队列里属于该进程的剩余旧日志。
         process_generation.fetch_add(1, std::memory_order_relaxed);
         ClearPendingLogLines();
+
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_MODEL_ERROR;
     }
 
     // ========== 2. 计算日志级别 ==========
@@ -400,6 +412,28 @@ void ProcessLogLine(std::string& line, uint64_t generation) {
             }
             fault_code_pub->Write(fault_code_msg_);
         }
+    } else if (line.find("[60120002]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_WAIT_MOCAP;
+    } else if (line.find("[60120003]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_WAIT_HAND;
+    } else if (line.find("[60120004]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_RECEIVE_MOCAP;
+    } else if (line.find("[60120005]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_RECEIVE_HAND;
+    } else if (line.find("[60120006]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_DEBUG;
+    } else if (line.find("[60120007]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_MODEL_READY;
+    } else if (line.find("[60120008]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_ZERO_TORQUE;
+    } else if (line.find("[60120009]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_READY_POSE;
+    } else if (line.find("[60120010]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_MODEL_RUN;
+    } else if (line.find("[60120012]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_STOP;
+    } else if (line.find("[60120013]") != std::string::npos) {
+        GAE_status_msg.state = WR_GAE_GAERobotStatus_CROUNCH;
     }
 
     // ========== 4. 日志输出 ==========
@@ -442,6 +476,30 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     dropped_log_count.store(0, std::memory_order_relaxed);
     ClearPendingLogLines();
 
+    // 给config_name赋值
+    std::string config_name = name;
+    for (const auto& model : models) {
+        std::cout << "model.publish_name: " << model.publish_name << ", config_name: " << model.config_name << std::endl;
+        if (model.publish_name == name) {
+            config_name = model.config_name;
+            {
+                GAE_status_msg.model_info.id = model.id;
+                GAE_status_msg.model_info.name = strdup(model.publish_name.c_str());
+                GAE_status_msg.model_info.version = strdup(model.version.c_str());
+                GAE_status_msg.model_info.description = strdup(model.description.c_str());
+                GAE_status_msg.model_info.bone_version = strdup(model.bone_version.c_str());
+                GAE_status_msg.state = WR_GAE_GAERobotStatus_IDLE;
+                if (hand == WR_GAE_ModelSwitch_NOFINGER) GAE_status_msg.hand_type = 0;
+                else if (hand == WR_GAE_ModelSwitch_DEX3) GAE_status_msg.hand_type = 1;
+                else if (hand == WR_GAE_ModelSwitch_WUJI) GAE_status_msg.hand_type = 2;
+                else if (hand == WR_GAE_ModelSwitch_RESERVE1) GAE_status_msg.hand_type = 3;
+                else if (hand == WR_GAE_ModelSwitch_RESERVE2) GAE_status_msg.hand_type = 4;
+                else GAE_status_msg.hand_type = 0;
+            }
+            break;
+        }
+    }
+
     // ======== 从命令行参数读取 ========
     std::string mode        = g_result["mode"].as<std::string>();
     std::string device      = g_result["device"].as<std::string>();
@@ -451,16 +509,6 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
     std::string hands_type  = g_result["hands_type"].as<std::string>();
     std::string topic_name  = g_result["topic_name"].as<std::string>();
     std::string lang        = g_result["lang"].as<std::string>();
-
-    // 给config_name赋值
-    std::string config_name;
-    for (const auto& model : models) {
-        FRC_INFO("[switch_model.StartProcess] model.publish_name: " << model.publish_name << ", config_name: " << model.config_name);
-        if (model.publish_name == name) {
-            config_name = model.config_name;
-            break;
-        }
-    }
 
     // ======== 更新 BodyPose 中的手部配置 ========
     if (hand == WR_GAE_ModelSwitch_NOFINGER) hands_type = "box";
@@ -622,8 +670,7 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
         char buffer[512];
         std::string line;
 
-        while (is_running.load() &&
-               generation == process_generation.load(std::memory_order_relaxed)) {
+        while (is_running.load() && generation == process_generation.load(std::memory_order_relaxed)) {
             ssize_t n = read(reader_fd, buffer, sizeof(buffer));
             if (n <= 0) break;
 
@@ -647,6 +694,7 @@ void StartProcess(char * name, WR_GAE_ModelSwitch_HAND hand) {
         // 避免旧 reader 退出时把新启动的进程误标记为 stopped。
         if (generation == process_generation.load(std::memory_order_relaxed)) {
             is_running.store(false);
+            if (GAE_status_msg.state != WR_GAE_GAERobotStatus_MODEL_ERROR) GAE_status_msg.state = WR_GAE_GAERobotStatus_STOP;
         }
 
         if (generation == process_generation.load(std::memory_order_relaxed)) {
@@ -684,6 +732,8 @@ void StopProcess() {
     // 使已经入队但尚未处理的旧日志失效，并立即释放队列空间。
     process_generation.fetch_add(1, std::memory_order_relaxed);
     ClearPendingLogLines();
+
+    GAE_status_msg.state = WR_GAE_GAERobotStatus_ESTOP;
 }
 
 void ModelHandler(const WR_GAE_ModelSwitch_Msg& msg) {
@@ -728,6 +778,7 @@ void ModelListUpdate() {
             tmp.config_name = "publish/" + entry.path().stem().string();
             tmp.version = yaml["publish_version"] ? yaml["publish_version"].as<std::string>() : "";
             tmp.description = yaml["publish_description"] ? yaml["publish_description"].as<std::string>() : "";
+            tmp.bone_version = yaml["bone_version"] ? yaml["bone_version"].as<std::string>() : "";
 
             models.push_back(tmp);
 
@@ -771,6 +822,9 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         msg->model._buffer[i].name = strdup(models[i].publish_name.c_str());
         msg->model._buffer[i].version = strdup(models[i].version.c_str());
         msg->model._buffer[i].description = strdup(models[i].description.c_str());
+#if USE_CLOSEDLOOP
+        msg->model._buffer[i].bone_version = strdup(models[i].bone_version.c_str());
+#endif
     }
 
     // 发送
@@ -784,6 +838,9 @@ void ModelListHandler(const WR_GAE_ModelList_Msg& info) {
         free(msg->model._buffer[i].name);
         free(msg->model._buffer[i].version);
         free(msg->model._buffer[i].description);
+#if USE_CLOSEDLOOP
+        free(msg->model._buffer[i].bone_version);
+#endif
     }
     free(msg->model._buffer);
     free(msg);
@@ -827,6 +884,7 @@ int main(int argc, char** argv) {
     } 
 
     log_GAE = std::make_shared<LogGAE>(cfg);
+    status_GAE = std::make_shared<GAERobotStatus>(cfg, GAE_status_msg);
 
     body_pose = std::make_shared<BodyPose>(cfg);
     body_pose->startPubBodyPose();

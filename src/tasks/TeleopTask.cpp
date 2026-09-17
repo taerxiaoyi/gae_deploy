@@ -68,7 +68,15 @@ void TeleopTask::resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::
 void TeleopTask::resolveSelfObservation(const CustomTypes::RobotData& raw_obs) {
     BaseTask::resolveSelfObservation(raw_obs);
     // add heading 
-    float heading = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
+    float heading;
+#ifdef USE_WEBCTRL
+    if(cfg_->enable_webctrl) {
+        heading = tools::getHeadingFromQuat(raw_obs.root_rot, false);
+    } else 
+#endif    
+    {
+        heading = tools::getHeadingFromQuat(raw_obs.root_rot, is_warm_up_);
+    }
     float scaled_heading = heading * teleop_cfg_->self_obs_scale_heading_;
 
     for (int i = observation.size() - 1; i > 0; --i){
