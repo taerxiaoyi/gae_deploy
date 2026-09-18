@@ -1,3 +1,6 @@
 [submodule "library/robot_shared"]
 	path = library/robot_shared
 	url = git@172.23.8.199:locomotion/robot_shared.git
+[submodule "resources/robots"]
+	path = resources/robots
+	url = git@172.23.8.199:locomotion/robots_xml.git

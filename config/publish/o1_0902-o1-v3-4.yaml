@@ -27,11 +27,11 @@ num_actions: 29
 robot_name: wlrobot_o1
 log_name: o1_eman
 xml_variants:
-    box: resources/robots/o1/scene_29dof.xml
-    dex3: resources/robots/o1/o1_29dof_with_unitree_dex3_hand/scene_o1_29dof_with_unitree_dex3_hand.xml
-    wuji: resources/robots/o1/o1_29dof_with_wuji_hand/scene_o1_29dof_with_wuji_hand.xml
-    inspire_dfx: resources/robots/o1/o1_29dof_with_inspire_dfx_hand/scene_o1_29dof_with_inspire_dfx_hand.xml
-    brainco_revo2: resources/robots/o1/o1_29dof_with_brainco_revo2_hand/scene_o1_29dof_with_brainco_revo2_hand.xml
+    box: resources/robots/o1/o1_29dof.xml
+    dex3: resources/robots/o1/o1_29dof_with_dex3.xml
+    wuji: resources/robots/o1/o1_29dof_with_wuji.xml
+    inspire_dfx: resources/robots/o1/o1_29dof_with_inspire_dfx.xml
+    brainco_revo2: resources/robots/o1/o1_29dof_with_brainco_revo2.xml
 gamepad_type: logitech
 task_registers:
     - task: MocapTask

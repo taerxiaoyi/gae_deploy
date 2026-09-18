@@ -63,7 +63,7 @@ if(USE_CYCLONEDDS)
     )
 endif()
 
-##################### Copy config and resources #####################
+##################### Copy config #####################
 if(EXISTS ${CMAKE_SOURCE_DIR}/config)
     install(DIRECTORY
         ${CMAKE_SOURCE_DIR}/config/
@@ -71,6 +71,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/config)
     )
 endif()
 
+##################### Copy policies #####################
 if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/g1)
     install(
         DIRECTORY ${CMAKE_SOURCE_DIR}/resources/policies/g1/
@@ -99,7 +100,15 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/resources/policies/green)
     )
 endif()
 
+##################### Copy robots xml #####################
 if (USE_MUJOCO)
+    if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/hands)
+        install(
+            DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/hands/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/robots/hands
+        )
+    endif()
+
     if (EXISTS ${CMAKE_SOURCE_DIR}/resources/robots/g1)
         install(
             DIRECTORY ${CMAKE_SOURCE_DIR}/resources/robots/g1/

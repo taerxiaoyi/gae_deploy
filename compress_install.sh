@@ -54,6 +54,10 @@ if [[ "$webctrl_answer" =~ ^[Yy]$ ]]; then
             RESOURCE_DIR="${POLICY_DEPLOY_DIR}/resources/robots/pm01"
             POLICY_DIR="${POLICY_DEPLOY_DIR}/resources/policies/pm01"
             ;;
+       sber_green)
+            RESOURCE_DIR="${POLICY_DEPLOY_DIR}/resources/robots/green"
+            POLICY_DIR="${POLICY_DEPLOY_DIR}/resources/policies/green"
+            ;;
         *)
             err "unsupported robot_name=${ROBOT_NAME} in ${TASK_CONFIG}"
             exit 1
