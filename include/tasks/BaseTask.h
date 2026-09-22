@@ -19,6 +19,24 @@
 #include "client/msg/WebCmdsMsg.h"
 #endif
 
+#include "utility/data_buffer.h"
+
+#include <nlohmann/json.hpp>
+#include <fstream>
+
+
+using json = nlohmann::json;
+
+#include <array>
+#include <deque>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
+#include <fstream>
+#include <filesystem>
+#include <cmath>
+
 // #include "inference_engine/BasePolicyInferenceEngine.h"
 
 class BasePolicyInferenceEngine;
@@ -174,9 +192,10 @@ public:
               const std::string& device,
               const std::string& inference_engine_type,
               const std::string& precision,
+              std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr,
               bool mocap_quat_init = false);
               
-    virtual ~BaseTask() = default;
+    virtual ~BaseTask();
     virtual CustomTypes::Action getAction(const CustomTypes::RobotData &robotData);
     virtual CustomTypes::Action getActionWarmUp(const CustomTypes::RobotData &robotData);
     
@@ -187,6 +206,9 @@ public:
     const Eigen::VectorXf& getVisualization() const;
     void processAdditionalState(const Eigen::VectorXf& visualization);
     virtual void changeFlags() {};
+
+    MocapUE_Msg msg_file_{};
+    std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr_;
 
 protected:
     virtual void resolveSelfObservation(const CustomTypes::RobotData& robotData);
@@ -204,6 +226,94 @@ protected:
     // mocap related
     Eigen::VectorXf visualization_;
     bool mocap_quat_init_ = false;
-};
 
+
+
+
+    struct InferenceSaveFrame
+    {
+        // msg.timestamp
+        int64_t tick = -1;
+
+        // 15 * (xyz 3 + wxyz 4) = 105
+        std::array<float, 15 * 7> mocap{};
+
+        // robot state
+        std::array<float, 3> root_xyz{};
+        std::array<float, 4> root_wxyz{};
+        std::array<float, 3> root_ang_vel{};
+
+        std::array<float, 29> joint_pos{};
+        std::array<float, 29> joint_vel{};
+
+        // policy action
+        std::array<float, 29> action{};
+    };
+
+    enum class SavePacketType
+    {
+        Start,
+        Frame,
+        MujocoResetOn,
+        MujocoResetOff
+    };
+
+
+    struct SavePacket
+    {
+        SavePacketType type = SavePacketType::Frame;
+
+        // Start / MujocoResetOn 时使用
+        int fpsRounded = 0;
+
+        // Frame 时使用
+        InferenceSaveFrame frame{};
+    }; 
+
+    std::deque<SavePacket> saveQueue_;
+
+    std::mutex saveMutex_;
+    std::condition_variable saveCv_;
+
+    std::thread saveThread_;
+
+    bool saveThreadRunning_ = false;
+
+
+    // 保存文件是否已经创建，以及当前文件对应的 fps id
+    bool saveFileStarted_ = false;
+    int currentSaveFps_ = -1;
+
+    // 是否正处于 msg.timestamp == -1 的 reset 段
+    bool timestampNegativeActive_ = false;
+
+
+    // 最大缓存帧数
+    size_t maxSaveQueueSize_ = 2000;
+
+
+    // 丢帧数量
+    std::atomic<uint64_t> droppedSaveFrames_{0};
+
+
+    // 后台多少帧 flush 一次
+    int flushEveryNFrames_ = 50;
+
+
+    void startAsyncSaver();
+
+    void stopAsyncSaver();
+
+    void saveWorker();
+
+    bool loadMujocoResetCmd(
+        int fpsRounded,
+        CustomTypes::MujocoStateCmd &cmd);
+
+    void saveInferenceDataAsync(
+        const MocapUE_Msg &msg,
+        const CustomTypes::RobotData &robotData,
+        const Eigen::VectorXf &action);
+
+};
 

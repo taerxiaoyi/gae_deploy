@@ -29,6 +29,8 @@ public:
     void stepWarmUp();
     std::shared_ptr<DataBuffer<robotStatus>> getRobotStatusBufferPtr() const {return robot_status_buffer_;}
     std::shared_ptr<DataBuffer<jointCMD>> getJointCMDBufferPtr() const {return joint_cmd_buffer_;}
+    std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> getMujocoStateCMDBufferPtr() const { return mujocoStateCMDBufferPtr_; }
+    
     const Eigen::VectorXf& getTaskVisualization();
     void changeTaskFlags();
 
@@ -48,6 +50,7 @@ protected:
     int jointDim_, handsDim_, actuatorDim_;
     std::shared_ptr<DataBuffer<robotStatus>> robot_status_buffer_;
     std::shared_ptr<DataBuffer<jointCMD>> joint_cmd_buffer_;
+    std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr_;
 
     CustomTypes::Action robot_action_;
     CustomTypes::RobotData robot_data_;

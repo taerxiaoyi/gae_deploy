@@ -190,4 +190,15 @@ namespace CustomTypes {
         RPY = Eigen::Vector3f::Zero();
       }
     };
+
+    struct MujocoStateCmd
+    {
+        int tag = 0;
+
+        Eigen::Vector3f root_xyz; // 3
+        Eigen::Vector4f root_wxyz; //4
+
+        Eigen::VectorXf joint_pos; //29 
+        Eigen::VectorXf joint_vel; //29
+    };
 };

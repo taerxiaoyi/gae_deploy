@@ -11,6 +11,7 @@ StateMachine::StateMachine(std::shared_ptr<const BaseRobotConfig> cfg, std::shar
   // interface with robot
   robot_status_buffer_     = std::make_shared<DataBuffer<robotStatus>>();
   joint_cmd_buffer_        = std::make_shared<DataBuffer<jointCMD>>();
+  mujocoStateCMDBufferPtr_ = std::make_shared<DataBuffer<CustomTypes::MujocoStateCmd>>();
 
   // initialization
   robot_action_            = CustomTypes::zeroAction(jointDim_, handsDim_);
@@ -43,7 +44,7 @@ void StateMachine::createTasks()
       throw std::runtime_error("Invalid task name: " + task_name);
     }
     FRC_INFO("[StateMachine.createTasks] Create task: " << task_name);
-    auto task = TaskFactory::create(task_name, cfg_, terminal_cfg.device, cfg_->hands_type, terminal_cfg.inference_engine_type, terminal_cfg.precision);
+    auto task = TaskFactory::create(task_name, cfg_, terminal_cfg.device, cfg_->hands_type, terminal_cfg.inference_engine_type, terminal_cfg.precision, mujocoStateCMDBufferPtr_);
     tasks_[task_name] = task;
     task_key_map_[task_name] = key;
     task_name_list_.push_back(task_name);

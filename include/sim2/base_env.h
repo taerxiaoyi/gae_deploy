@@ -48,6 +48,7 @@ protected:
   std::shared_ptr<StateMachine> state_machine_ = nullptr;
   std::shared_ptr<DataBuffer<jointCMD>> jointCMDBufferPtr_;
   std::shared_ptr<DataBuffer<robotStatus>> robotStatusBufferPtr_;
+  std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr_;
 
   std::atomic_bool running_{true};
   
@@ -73,6 +74,5 @@ protected:
   CustomTypes::HeadGimbalBackendRawCmd head_gimbal_backend_raw_cmd_;
   std::unique_ptr<MocapMsgSubscriber> head_gimbal_mocap_subscriber_;
 };
-
 
 

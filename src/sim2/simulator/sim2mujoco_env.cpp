@@ -92,12 +92,30 @@ void Sim2MujocoEnv::run() {
   if(cfg_->enable_head_gimbal_control) head_gimbal_thread_  = std::thread(&BaseEnv::headGimbalControlLoop, this);
   
   RateLimiter renderTimer(1.0 / control_dt_, "mujoco render loop", false);
-  while (isRunning()) {
-    BaseMujoco::stepSimulation(int(control_dt_ / simulation_dt_)); 
-    BaseMujoco::renderFrame();
-    updateRobotState();
-    renderTimer.wait();  
+while (isRunning()) {
+  auto mujocoStateCmdPtr =
+      mujocoStateCMDBufferPtr_->GetData();
+
+  if (mujocoStateCmdPtr &&
+      mujocoStateCmdPtr->tag == 1) {
+
+    // tag == 1:
+    // 每一帧都摆成 DataBuffer 里给定的状态
+    BaseMujoco::applyStateCommand(
+        *mujocoStateCmdPtr);
+
+  } else {
+
+    // tag == 0:
+    // 完全走原来的 MuJoCo 仿真逻辑
+    BaseMujoco::stepSimulation(
+        int(control_dt_ / simulation_dt_));
   }
+
+  BaseMujoco::renderFrame();
+  updateRobotState();
+  renderTimer.wait();
+}
 }
 
 void Sim2MujocoEnv::integrate() {

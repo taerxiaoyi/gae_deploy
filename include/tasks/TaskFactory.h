@@ -16,7 +16,8 @@ public:
         const std::string& device,
         const std::string& hands_type,
         const std::string& inference_engine_type,
-        const std::string& precision);
+        const std::string& precision,
+        std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr);
 
    static void registerTask(
         const std::string& name,
@@ -25,7 +26,8 @@ public:
             std::string,
             std::string,    // hands type
             std::string,    // inference_engine_type
-            std::string     // precision
+            std::string,     // precision
+            std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> // mujocoStateCMDBufferPtr
         )>& ctor);
     
         static std::vector<std::string> getAvailableTaskNames();
@@ -36,6 +38,7 @@ private:
             std::string,
             std::string,
             std::string,
-            std::string
+            std::string,
+            std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>>
         )>>& registry();
 };

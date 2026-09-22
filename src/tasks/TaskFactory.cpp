@@ -11,12 +11,13 @@ std::shared_ptr<BaseTask> TaskFactory::create(
     const std::string& device,
     const std::string& hands_type,
     const std::string& inference_engine_type,
-    const std::string& precision) 
+    const std::string& precision,
+    std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr) 
 {
     if (!exists(name)) {
         throw std::runtime_error("[TaskFactory] Task not registered: " + name);
     }
-    return registry()[name](cfg, device, hands_type, inference_engine_type, precision);
+    return registry()[name](cfg, device, hands_type, inference_engine_type, precision, mujocoStateCMDBufferPtr);
 }
 
 void TaskFactory::registerTask(
@@ -26,20 +27,22 @@ void TaskFactory::registerTask(
         std::string,
         std::string,   // hands_type
         std::string,   // inference_engine_type
-        std::string    // precision
+        std::string,    // precision
+        std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>>  // mujocoStateCMDBufferPtr
     )>& ctor) 
 {
     registry()[name] = ctor;
 }
 
-std::unordered_map<std::string, std::function<std::shared_ptr<BaseTask>(std::shared_ptr<const BaseRobotConfig>, std::string, std::string, std::string, std::string)>> &TaskFactory::registry() {
+std::unordered_map<std::string, std::function<std::shared_ptr<BaseTask>(std::shared_ptr<const BaseRobotConfig>, std::string, std::string, std::string, std::string, std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>>)>> &TaskFactory::registry() {
     static std::unordered_map<std::string,
     std::function<std::shared_ptr<BaseTask>(
         std::shared_ptr<const BaseRobotConfig>,
         std::string,
         std::string,
         std::string,
-        std::string)>> instance;
+        std::string,
+        std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>>)>> instance;
     return instance;
 }
 

@@ -5,8 +5,9 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
                      const std::string& device,
                      const std::string& hands_type,
                      const std::string& inference_engine_type,
-                     const std::string& precision)
-      : BaseTask(cfg, std::make_shared<MocapTaskCfg>(cfg), device, inference_engine_type, precision, true)
+                     const std::string& precision,
+                     std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr)
+      : BaseTask(cfg, std::make_shared<MocapTaskCfg>(cfg), device, inference_engine_type, precision, mujocoStateCMDBufferPtr, true)
 {
     FRC_INFO("[MocapTask.Const] MocapTask Created!");
     mocap_cfg_ = dynamic_cast<const MocapTaskCfg*>(task_cfg_.get());
@@ -73,7 +74,7 @@ MocapTask::MocapTask(std::shared_ptr<const BaseRobotConfig> cfg,
     right_wrist_ids_ = Eigen::Map<Eigen::VectorXi>(temp_right.data(), static_cast<int>(temp_right.size()));
 
     // 5. initialize flags vector 
-    flags_ = Eigen::VectorXf::Zero(mocap_cfg_->num_flags);
+    flags_ = Eigen::VectorXf::Ones(mocap_cfg_->num_flags);
 
     initMocapUsedMsgPublisher();
 }
@@ -303,15 +304,15 @@ void MocapTask::resolveTaskObservation(const CustomTypes::RobotData& raw_obs) {
     if (mocap_cfg_->version_ == 5) self_obs_len = static_cast<int>(flags_.size() + 4 + mocap_cfg_->robot_cfg_.body_size * 3);
 
     if (mocap_cfg_->version_ >= 1 && mocap_cfg_->version_ <= 3) {
-        const auto msg15 = use_self_mocap
+        msg_file_ = use_self_mocap
             ? mocap_receiver_->subscribe15Points("self", raw_obs)
             : mocap_receiver_->subscribe15Points();
-        publishCollectionBodyFrame(msg15, raw_obs);
+        publishCollectionBodyFrame(msg_file_, raw_obs);
 
         if (mocap_cfg_->version_ == 1) {
-            resolveTaskObservationV1(self_obs_len, msg15);
+            resolveTaskObservationV1(self_obs_len, msg_file_);
         } else {
-            resolveTaskObservationV2_3(self_obs_len, msg15);
+            resolveTaskObservationV2_3(self_obs_len, msg_file_);
         }
     } else if (mocap_cfg_->version_ == 4 || mocap_cfg_->version_ == 5) {
         const auto msg23 = use_self_mocap

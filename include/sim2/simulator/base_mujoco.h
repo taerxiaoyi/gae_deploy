@@ -7,6 +7,7 @@
 #include <GLFW/glfw3.h>
 #include <mujoco/mujoco.h>
 #include "utility/tools.h"
+#include "types/CustomTypes.h"
 
 struct JointLimit {
   std::string name;
@@ -29,6 +30,8 @@ public:
 
   void stepSimulation(int num_substeps);
   virtual void computeAndApplyActuation(){};
+
+  void applyStateCommand(const CustomTypes::MujocoStateCmd& cmd);
   
   void getJointsLimits();
   const std::vector<JointLimit>& getJointLimits() const {

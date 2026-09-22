@@ -142,7 +142,8 @@ public:
               const std::string& device,
               const std::string& hands_type,
               const std::string& inference_engine_type,
-              const std::string& precision);
+              const std::string& precision,
+              std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr);
     CustomTypes::Action getAction(const CustomTypes::RobotData &robotData) override;
     void resolveKeyboardInput(char key, CustomTypes::RobotData &robotData) override;
     void resolveGamepadInput(const CommonGamepad& gamepad, CustomTypes::RobotData &robotData) override;  
@@ -183,8 +184,9 @@ bool registered = []() {
            const std::string& device,
            const std::string& hands_type,
            const std::string& inference_engine_type,
-           const std::string& precision) {
-            return std::make_shared<MocapTask>(cfg, device, hands_type, inference_engine_type, precision);
+           const std::string& precision,
+           std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr) {
+            return std::make_shared<MocapTask>(cfg, device, hands_type, inference_engine_type, precision, mujocoStateCMDBufferPtr);
         });
     return true;
 }();

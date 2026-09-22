@@ -6,7 +6,8 @@ BaseEnv::BaseEnv(std::shared_ptr<const BaseRobotConfig> cfg,
     : BaseEnvAttribute(cfg),
      state_machine_(state_machine),
      jointCMDBufferPtr_(state_machine->getJointCMDBufferPtr()),
-     robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr())
+     robotStatusBufferPtr_(state_machine_->getRobotStatusBufferPtr()),
+     mujocoStateCMDBufferPtr_(state_machine_->getMujocoStateCMDBufferPtr())
 {
     hands_backend_       = HandsBackendRegistry::instance().create(cfg);
     if(cfg->enable_head_gimbal_control) head_gimbal_backend_ = HeadGimbalBackendRegistry::instance().create(cfg);

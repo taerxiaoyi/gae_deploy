@@ -257,6 +257,7 @@ if(USE_LOCALMOCAP)
     add_policy_exec(web_gateway exec/)
     add_policy_exec(publisher_localMocapMsg exec/local_mocap/)
     add_policy_exec(subscriber_drawMocapMsg exec/local_mocap/)
+    add_policy_exec(motion_player exec/local_mocap/)
 endif()
 
 ##################### Install and CPack rules #####################

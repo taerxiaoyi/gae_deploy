@@ -5,8 +5,9 @@ TeleopTask::TeleopTask(std::shared_ptr<const BaseRobotConfig> cfg,
                        const std::string& device,
                        const std::string& hands_type,
                        const std::string& inference_engine_type,
-                       const std::string& precision)
-     : BaseTask(cfg, std::make_shared<TeleopTaskCfg>(cfg), device, inference_engine_type, precision, true),
+                       const std::string& precision,
+                       std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr)
+     : BaseTask(cfg, std::make_shared<TeleopTaskCfg>(cfg), device, inference_engine_type, precision, mujocoStateCMDBufferPtr, true),
        motion_id_(0),
        counter_(0),
        count_offset_(0),

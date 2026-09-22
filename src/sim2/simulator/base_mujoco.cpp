@@ -135,15 +135,9 @@ void BaseMujoco::renderFrame(){
 
 void BaseMujoco::stepSimulation(int num_substeps){
   for (int i = 0; i < int(num_substeps); i++) {
-    {   // or use mjcb_control to simplify this 
-      // std::lock_guard<std::mutex> stateLock(state_lock_);  
-      mj_step1(mj_model_, mj_data_); // step1: get latest qpos/qvel/contact 
-    }
+    mj_step1(mj_model_, mj_data_); // step1: get latest qpos/qvel/contact
     computeAndApplyActuation();
-    {
-      // std::lock_guard<std::mutex> stateLock(state_lock_); 
-      mj_step2(mj_model_, mj_data_);  // step2: step simulation
-    }
+    mj_step2(mj_model_, mj_data_); // step2: step simulation
   }
 }
 
@@ -201,4 +195,23 @@ BaseMujoco::~BaseMujoco(){
     }
     glfwTerminate();
   }
+}
+
+
+void BaseMujoco::applyStateCommand(const CustomTypes::MujocoStateCmd& cmd)
+{
+  if (!mj_model_ || !mj_data_) return;
+
+  // qpos = root xyz(3) + root wxyz(4) + joint position
+  for (int i = 0; i < 3; ++i) mj_data_->qpos[i] = cmd.root_xyz[i];
+  for (int i = 0; i < 4; ++i) mj_data_->qpos[3 + i] = cmd.root_wxyz[i];
+  for (int i = 0; i < cmd.joint_pos.size(); ++i) mj_data_->qpos[7 + i] = cmd.joint_pos[i];
+
+  // The command currently has no root velocity, so keep root linear/angular velocity at zero.
+  for (int i = 0; i < 6; ++i) mj_data_->qvel[i] = 0.0;
+  for (int i = 0; i < cmd.joint_vel.size(); ++i) mj_data_->qvel[6 + i] = cmd.joint_vel[i];
+
+  // Do not integrate here. Recompute MuJoCo quantities for the supplied state only.
+  mju_zero(mj_data_->ctrl, mj_model_->nu);
+  mj_forward(mj_model_, mj_data_);
 }

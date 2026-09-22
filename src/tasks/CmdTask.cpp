@@ -5,8 +5,10 @@ CmdTask::CmdTask(std::shared_ptr<const BaseRobotConfig> cfg,
                  const std::string& device,
                  const std::string& hands_type,
                  const std::string& inference_engine_type,
-                 const std::string& precision)
-    : BaseTask(cfg, std::make_shared<CmdTaskCfg>(cfg), device, inference_engine_type, precision, false) 
+                 const std::string& precision,
+                 std::shared_ptr<DataBuffer<CustomTypes::MujocoStateCmd>> mujocoStateCMDBufferPtr
+                )
+    : BaseTask(cfg, std::make_shared<CmdTaskCfg>(cfg), device, inference_engine_type, precision, mujocoStateCMDBufferPtr, false) 
 {
     FRC_INFO("[CmdTask.Const] CmdTask Created!");
     cmd_cfg_ = dynamic_cast<const CmdTaskCfg*>(task_cfg_.get());
